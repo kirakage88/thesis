@@ -1,8 +1,7 @@
 # Chapter I: Introduction
 
-## 1.1 Background of the Study
-
-> **STAGED DRAFT — JRP's edits only. Compare against `documents/01_Chapter_1_Introduction.md`.**
+> **STAGED DRAFT — hypotheses aligned with Section 3.1.7 (22 November 2026).**
+> Every hypothesis below states the same test and decision rule used in the statistical-analysis and experimental-procedures sections. If Chapter 1 and Chapter 3 ever disagree, Chapter 3 is authoritative.
 >
 > **Title alternatives (JRP task, needs adviser re-approval):**
 >
@@ -14,153 +13,161 @@
 >
 > **Approved (original):** DEVELOPMENT OF A PREDICTIVE MAINTENANCE MODEL FOR COILED EVAPORATORS IN SPLIT-TYPE AIR CONDITIONING SYSTEMS INSTALLED IN THE COLLEGE OF ENGINEERING BUILDING, FABER HALL, AND SBM AVR AT XAVIER UNIVERSITY – ATENEO DE CAGAYAN
 >
-> Changes: "Model" → "Framework" (matches 4-model architecture + conditional secondary); added "Non-Invasive Anomaly Detection" qualifier to signal actual methodology; removed specific building names from title (locations specified in 1.5 scope instead). ⚠️ Requires adviser re-approval — title deviates from the approved proposal.
+> Changes: "Model" → "Framework" (matches the four-model architecture plus the conditional supervised secondary); added "Non-Invasive Anomaly Detection" to signal the actual methodology; removed specific building names from the title (locations appear in 1.5). ⚠️ Requires adviser re-approval — the title deviates from the approved proposal.
 
 ---
 
-Air conditioning is essential for thermal comfort in hot/humid climates like the Philippines, but accounts for a large share of building energy consumption. Split-type ACs are widely used for their efficiency and compact design. The evaporator coil is critical — its condition directly affects cooling performance, energy use, and system lifespan.
+## 1.1 Background of the Study
 
-Evaporator coils degrade from dust, corrosion, microbial growth, refrigerant issues, and poor maintenance. A study by Niknami et al. (2024) shows that fouling just **30% of an evaporator surface** causes a **13.5% drop in EER**, a **6.4% increase in energy consumption**, and a **19.1% reduction in cooling load**.
+Air conditioning is essential for thermal comfort in hot, humid climates like the Philippines, but it accounts for a large share of building energy consumption. Split-type air conditioners are widely used for their efficiency and compact design. The evaporator coil is the critical component — its condition directly affects cooling performance, energy use, and system lifespan.
 
-<!-- JRP EDIT: Research gap rewritten (roadmap line 47) -->
-Scheduled preventive maintenance ensures regular cleaning every 3–4 months, but the interval between services creates an information gap: maintenance staff cannot reliably identify which specific units are experiencing early-stage performance degradation between visits without physical disassembly. This study investigates whether a non-invasive sensor system — using only external temperature, electrical, and vibration measurements, with no evaporator access — can detect anomalous operating behavior, serving as a complementary triage tool to existing preventive maintenance at Xavier University. As Xavier University develops its Campus of the Future, this study serves as a proof-of-concept for site-specific, non-invasive AC condition monitoring.
+Evaporator coils degrade from dust, corrosion, microbial growth, refrigerant-side faults, and poor maintenance. Niknami et al. (2024) show that fouling just **30% of an evaporator surface** causes a **13.5% drop in EER**, a **6.4% increase in energy consumption**, and a **19.1% reduction in cooling load**.
 
-<!-- TODO(SFS): SFS owns "Strengthen RA 11285 rationale" (roadmap line 94): add quantified energy savings estimate (~₱115,000 annual waste). -->
-This study aligns with **RA 11285** (Energy Efficiency and Conservation Act), which mandates energy-efficient technologies in both public and private sectors.
+Scheduled preventive maintenance ensures regular cleaning every three to four months, but the interval between services creates an information gap: maintenance staff cannot reliably identify which specific units are experiencing early-stage performance degradation between visits without physical disassembly. This study investigates whether a non-invasive sensor system — using only external temperature, electrical, airflow, and vibration measurements, with no evaporator access — can detect anomalous operating behavior, serving as a complementary triage tool to existing preventive maintenance at Xavier University. As Xavier University develops its Campus of the Future, this study serves as a proof-of-concept for site-specific, non-invasive air-conditioning condition monitoring.
 
-<!-- TODO(CBA): The next paragraph (PdM framing) — CBA owns "Reframe positioning as complementary triage" (roadmap line 86). The text below is the original generic PdM intro; CBA should rewrite it to emphasize that this system is a diagnostic layer that flags which units need attention between cleanings, does NOT replace scheduled preventive maintenance. -->
-Predictive Maintenance (PdM), powered by AI/ML and IoT, provides a proactive solution by analyzing real-time sensor data to anticipate failures before they occur.
+This study aligns with **RA 11285** (Energy Efficiency and Conservation Act), which mandates energy-efficient technologies in both public and private sectors. A triage layer that flags degrading units between scheduled cleanings supports the law's intent by recovering cooling capacity that would otherwise be lost to undetected fouling.
+
+Predictive Maintenance (PdM), powered by AI/ML and IoT, provides a proactive alternative to fixed-interval servicing by analyzing sensor data to anticipate failures before they occur. The system proposed here does not replace scheduled preventive maintenance. It is a diagnostic layer that ranks units by anomaly level so that maintenance staff can direct attention to the units most likely to need service before the next scheduled visit.
+
+**Evaluation strategy.** Because the retrospective known-fault comparison was dropped from the design, the formal validation layer is **controlled fault injection** on separate test units. For each of three fault types — blocked return air, reduced refrigerant, and misaligned fan — trials are recorded before injection, after injection, and after recovery. The pre-injection and post-injection trials form matched pairs, and the analysis asks whether the anomaly score rises from pre to post. This within-unit comparison replaces the earlier known-fault-versus-known-healthy framing, which would have confounded unit identity with fault status.
 
 ### Research Questions
 
-<!-- JRP EDIT: Old RQs replaced with roadmap lines 70-73 -->
+1. **RQ1:** Which non-invasive sensor groups — ambient, thermal (inlet, outlet, and coil temperature, including the supply–return differential), current, vibration, and airflow — show the strongest and most consistent increase in anomaly score from pre-injection to post-injection trials under controlled fault injection, and how large is that separation?
 
-1. **RQ1:** Which non-invasive sensor measurements (supply-return temperature differential, compressor/fan current signatures, vibration spectral features) demonstrate the strongest discriminatory power for distinguishing normal from degraded unit behavior, as measured by feature importance and anomaly score separation?
+2. **RQ2:** Which unsupervised anomaly detection model (Autoencoder, Isolation Forest, One-Class SVM, Gaussian Mixture Model) most reliably separates pre-injection from post-injection operating signatures and detects injected faults at a true positive rate of at least 80% while keeping the false positive rate at or below 15%?
 
-2. **RQ2:** Which unsupervised anomaly detection model (Autoencoder, Isolation Forest, One-Class SVM, Gaussian Mixture Model) most reliably identifies AC units exhibiting anomalous operating signatures, validated through retrospective log comparison and controlled fault injection?
+3. **RQ3 (conditional):** Does replacing the raw environmental sensor features with a single composite thermal comfort metric (PMV) preserve anomaly detection performance within three percentage points, provided the DIY airflow sensor is successfully developed and validated?
 
-3. **RQ3 (conditional):** Does replacing raw environmental sensor features with a composite thermal comfort metric (PMV) improve anomaly detection sensitivity, provided the DIY airflow sensor is successfully developed?
-
-4. **RQ4:** Does anomaly score generalize across AC units not seen during model development (unit-level evaluation), and does time-since-last-cleaning confound anomaly detection?
+4. **RQ4:** Does anomaly detection performance generalize to healthy units not seen during model development (leave-one-unit-out evaluation) within five percentage points of full-model performance, and are anomaly scores free of confounding by time since last cleaning, ambient temperature and humidity, sensor kit, and location?
 
 ### Hypotheses
 
-<!-- JRP EDIT: New subsection added. Each RQ has at least one hypothesis.
-     Tests explained:
-       - Mann-Whitney U (p<0.05): Are two groups' anomaly scores statistically different? Non-parametric.
-       - Paired bootstrap (p<0.05): Is adding a feature improving performance by more than random chance?
-       - TPR: True positive rate — raw proportion of injected faults caught.
-       - Within 3pp: Absolute performance margin check (<3 percentage points gap = negligible).
-       - McNemar's (p>0.05): Do two models on the same units disagree more than chance? p>0.05 = NO difference (what we want).
-       - Spearman's ρ (p>0.05): Rank correlation — does anomaly score move with a confound? p>0.05 = no correlation.
-       - ANOVA (p>0.05): Do mean anomaly scores differ across kit IDs? p>0.05 = kits measure consistently. -->
+<!-- JRP EDIT: Rewritten to match Section 3.1.7. Tests explained:
+       - One-sided Wilcoxon signed-rank: does the anomaly score rise from pre to post within matched trials? Non-parametric, paired.
+       - Holm step-down: controls the family-wise error rate across a pre-specified set of tests.
+       - Paired bootstrap: resamples matched trial pairs to build an interval for an effect; descriptive support for a primary test.
+       - TPR / FPR: proportion of post-injection trials flagged / proportion of held-out healthy trials flagged.
+       - AUC: probability that a randomly chosen post-injection trial scores above a randomly chosen healthy trial.
+       - McNemar: do two paired classifiers disagree more than chance on the same trials?
+       - Spearman's rho: rank correlation between anomaly score and a continuous confound.
+       - One-way ANOVA: do mean anomaly scores differ across kits or locations?
+     All tests are at the trial level. Windows are never treated as independent observations. -->
+
+All hypothesis tests operate on **trial scores**, not on individual windows. A trial is one continuous 60-second recording divided into six non-overlapping 10-second windows; the trial score is the median of the six window scores. The trial is the independent unit of analysis, and the six windows are used only to stabilize the score. Every test below is pre-specified, and the significance level is α = 0.05.
 
 #### RQ1 — Sensor measurement discriminatory power
 
-- **H1a:** At least one sensor measurement group (supply-return temperature differential, compressor/fan current signatures, vibration spectral features) demonstrates statistically significant anomaly score separation between known-fault and known-healthy units (p < 0.05, Mann-Whitney U test). <!-- Plain: Can at least one type of measurement actually tell sick from healthy? If none separate the two groups, the system is dead on arrival. -->
+- **H1a:** At least one sensor group shows a statistically significant increase in anomaly score from pre-injection to post-injection trials, pooled across the two injected units. **Test:** for each of the 5 sensor groups × 3 fault types = 15 combinations, a one-sided Wilcoxon signed-rank test on the paired differences $d_i = S_{\text{post},i} - S_{\text{pre},i}$, with Holm correction across the 15 tests. **Decision rule:** supported for a sensor group if its Holm-adjusted p-value is below 0.05 **and** both units' median differences are positive. <!-- Plain: Does at least one kind of measurement actually get worse when we break the unit on purpose? If nothing moves, the sensor suite is in question and every later experiment is exploratory. -->
 
-- **H1b:** Vibration-derived features (spectrogram CNN output or statistical features) contribute statistically significant improvement to anomaly detection over temperature-and-electrical-only features (p < 0.05, paired bootstrap). <!-- Plain: Vibration adds something the other sensors can't. If performance is the same with or without vibration, the MPU6050 and CNN-spectrogram pipeline aren't worth the effort. -->
+  Pooling is used because a per-unit analysis (30 tests, 10 pairs each) can reject only under perfect separation: with 10 pairs the smallest one-sided p-value is 1/2¹⁰ = 0.00098, which is below the first per-unit Holm threshold 0.05/30 = 0.00167, but the next attainable value, 2/2¹⁰ = 0.00195, is above it. Any single discordant pair therefore makes rejection impossible. Pooling the two units gives 20 paired differences per test in the ideal design and 16 in the fallback, with a first-step Holm cutoff of 0.05/15 = 0.0033, and because each difference is computed within a unit, unit-level baselines cancel.
+
+- **H1b:** Adding vibration features to the ambient, thermal, and current features produces a statistically significant improvement in pre/post separation. **Test:** the base variant uses the 15 ambient, thermal, and current features; the vibration variant adds the 3 vibration features (RMS, kurtosis, peak frequency). Airflow is held out of both variants so the comparison isolates vibration. Each variant's trial score is normalized by its healthy-trial standard deviation, and the paired separation difference is $\delta_i = d_{\text{vib},i} - d_{\text{base},i}$. A one-sided exact Wilcoxon signed-rank test on the $\delta_i$ is run separately for each injected unit × fault type, with Holm correction across the 3 fault types within each unit (strictest cutoff 0.05/3 ≈ 0.0167); units are never pooled. **Decision rule:** supported for a fault type if the Holm-adjusted p-value is below 0.05 **and** the 90% paired-bootstrap interval for the difference lies entirely above zero. Overall, supported if at least one fault type meets the rule for an injected unit; if the two criteria disagree, the result is inconclusive. <!-- Plain: Vibration adds something the temperature and electrical channels cannot. If the result is the same with and without vibration, the vibration channel is not earning its place in the sensor suite. -->
 
 #### RQ2 — Unsupervised model performance
 
-- **H2a:** At least one unsupervised model (Autoencoder, Isolation Forest, One-Class SVM, Gaussian Mixture Model) achieves anomaly score separation between known-fault and known-healthy units (p < 0.05, Mann-Whitney U test) AND true positive rate ≥ 80% on injected faults. <!-- Plain: At least one of the four models works — it separates scores for fault vs healthy, and catches ≥80% of the faults we deliberately create. -->
+- **H2a:** At least one of the four unsupervised models (Isolation Forest, One-Class SVM, Gaussian Mixture Model, Autoencoder) both separates pre- from post-injection trial scores and detects injected faults at TPR ≥ 80% with FPR ≤ 15%, and the best-performing model is identified by macro-averaged AUC. **Test:** a paired one-sided Wilcoxon test on pre/post model trial scores for each model × fault combination, with Holm correction across the 12 tests per injected unit; thresholds at 5% and 15% FPR from held-out healthy trials; AUC computed as the Mann–Whitney U statistic for post-injection versus held-out healthy trials, per fault and macro-averaged, with a 95% unit-clustered bootstrap interval and a paired bootstrap of each model's ΔAUC against the top model. **Decision rule:** supported if at least one model has a Holm-adjusted pre/post p < 0.05 and TPR ≥ 80% at FPR ≤ 15%; the 5% operating point is reported as the stricter result. The best model is the one with the highest macro-averaged AUC; models whose ΔAUC 95% interval includes 0 are reported as statistically tied, with ties broken by TPR at 5% FPR, then by simplicity or inference cost. If the AUC winner is not the gate passer, both results are reported. Partial AUC over FPR ≤ 15% is reported as a secondary metric. <!-- Plain: At least one of the four models works — it separates pre from post, and it catches at least 80% of the faults while flagging no more than 15% of healthy trials. Among the models that work, the winner is the one that ranks faults above healthy trials most reliably (AUC), not the one with the single best threshold score. -->
 
-- **H2b:** PCA-reduced features achieve anomaly detection performance within 3 percentage points of the full feature set AND show no statistically significant difference in unit-level anomaly ranking (p > 0.05, McNemar's test). <!-- Plain: Simplifying the features (squashing 9+ readings into fewer using PCA) doesn't break the model. "Within 3pp" = barely any gap. p>0.05 on McNemar = the two models agree; we want them to be equivalent. -->
+- **H2b:** A PCA-reduced feature set is non-inferior to the full 20-feature set for anomaly detection and preserves unit-level anomaly ranking. **Test:** PCA retains the smallest number of components reaching 95% cumulative variance; the best H2a model (highest macro-averaged AUC) is trained on the full set and on the reduced set with the same hyperparameters. **Decision rule:** supported if, for every available injected unit, the lower bound of the 90% paired-bootstrap interval for $\Delta \mathrm{AUC} = \mathrm{AUC}_{\text{PCA}} - \mathrm{AUC}_{\text{full}}$ is above −0.03, **and** the leave-unit-out Spearman ρ between unit-level median scores is at least 0.90. Per-fault TPR non-inferiority within −3 pp and the McNemar tests are reported as diagnostics and do not decide the outcome. If the AUC interval spans −0.03, the result is inconclusive rather than parity. <!-- Plain: Simplifying the features with PCA does not break detection, and it still ranks units the same way. The interval rule says "not meaningfully worse"; the rho rule says "the ranking survives." -->
 
 #### RQ3 — Composite thermal comfort metric (conditional)
 
-- **H3 (conditional):** Replacing raw environmental sensor features with a single PMV (Predicted Mean Vote) composite metric does not significantly degrade anomaly detection performance (within 3pp of raw-feature baseline). <!-- Plain: A single "comfort score" number can replace raw sensors without making the alarm worse. Conditional: only tested if the DIY airflow sensor is built. -->
+- **H3 (conditional):** Replacing the raw environmental features with a single PMV (Predicted Mean Vote) composite metric does not degrade detection performance by more than three percentage points. **Test:** PMV is computed per trial using the ISO 7730 / ASHRAE 55 formulation; the best H2a model (highest macro-averaged AUC) is trained twice, once on raw environmental features plus current and vibration and once on PMV plus current and vibration, with identical hyperparameters and thresholds. **Decision rule:** supported if |ΔTPR| ≤ 3 percentage points and the AUC difference is consistent with parity. If the airflow sensor fails validation, H3 and RQ3 are dropped and documented as a limitation, not reported as a negative result. <!-- Plain: A single "comfort score" can stand in for the raw environmental sensors without making the alarm worse. Conditional: only tested if the DIY airflow sensor is built and validated. -->
 
 #### RQ4 — Generalization and confound verification
 
-- **H4a:** Anomaly score separation on held-out units (Leave-One-Unit-Out evaluation) remains within 5 percentage points of in-sample performance (McNemar's test, p > 0.05). <!-- Plain: The model works on units it has NEVER seen during training. If performance drops >5pp on new units, the model memorized the training units instead of learning general patterns. -->
+- **H4a:** Detection performance on held-out units remains within five percentage points of full-model performance, with no significant difference in paired outcomes. **Test:** leave-one-unit-out training over the healthy units; injected units are always held out and scored by every fold model. The generalization gap is computed for TPR and for AUC, and McNemar's test is applied to the paired binary trial outcomes. **Decision rule:** supported if the absolute TPR or AUC gap is at most five percentage points and McNemar's p > 0.05. Because injected units are always held out, this measures sensitivity to healthy-unit composition rather than generalization to a new injected unit; that limit is stated in the results. <!-- Plain: The model works on units it never saw during training. If performance drops more than five points on new units, it memorized unit identities instead of learning general operating patterns. -->
 
-- **H4b:** Time-since-last-cleaning and ambient environmental variables (temperature, humidity) show no statistically significant correlation with anomaly score (p > 0.05, Spearman's ρ), and kit ID does not predict anomaly score (p > 0.05, ANOVA). <!-- Plain: The alarm isn't just detecting "this unit is dirty," "it's a hot day," or "different kit." If any of these correlate with the anomaly score, the system is detecting confounds, not faults. -->
+- **H4b:** Anomaly scores are not significantly correlated with time since last cleaning, ambient temperature, or ambient humidity, and do not differ significantly across sensor kits or locations. **Test:** Spearman's rank correlation for the three continuous confounds; one-way ANOVA for kit ID and location. **Decision rule:** supported if all tests have p > 0.05. If a confound is significant, it is added as a model feature, the model is retrained, and both the original and adjusted results are reported. <!-- Plain: The alarm is not just detecting "this unit is dirty," "it's a hot day," "this kit reads high," or "this building runs hot." If any of these track the score, the system is detecting a confound rather than a fault. -->
+
+**Table 1.1. Hypothesis-to-Test Summary**
+
+| Hypothesis | Unit of analysis | Test | Decision rule |
+|---|---|---|---|
+| H1a | Matched pre/post trial pairs, pooled across the two injected units | One-sided Wilcoxon signed-rank; Holm across 15 sensor-group × fault tests | Adjusted p < 0.05 and both units' median differences positive |
+| H1b | Matched trial pairs per injected unit × fault type | One-sided exact Wilcoxon on δ; Holm across 3 faults per unit; 90% paired bootstrap | Adjusted p < 0.05 and bootstrap interval entirely above zero |
+| H2a | Trial score per model | Paired one-sided Wilcoxon pre/post (Holm across 12); macro-averaged AUC with unit-clustered bootstrap; TPR/FPR at 5% and 15% FPR | Gate: Holm-adjusted p < 0.05 and TPR ≥ 80% at FPR ≤ 15%. Winner: highest macro-averaged AUC; ΔAUC interval excluding 0 required to separate models |
+| H2b | Trial score per variant; unit-level median scores | 90% paired bootstrap on ΔAUC; leave-unit-out Spearman ρ; McNemar diagnostic | ΔAUC lower bound > −0.03 for every unit and ρ ≥ 0.90 |
+| H3 | Trial score per variant | TPR and AUC comparison at matched thresholds | Absolute ΔTPR ≤ 3 pp and AUC consistent with parity |
+| H4a | Leave-one-unit-out model scores | TPR/AUC gap; McNemar on paired outcomes | Gap ≤ 5 pp and McNemar p > 0.05 |
+| H4b | Trial score joined with unit and visit metadata | Spearman ρ; one-way ANOVA | All p > 0.05 |
+
+Note. H1a is the gate: if no sensor group separates pre from post, later experiments are still reported but interpreted as exploratory. H3 is conditional on a validated airflow sensor. The supervised classification experiment described in Chapter 3 is a secondary analysis, not a hypothesis, and is run only if fault injection yields at least 30 labeled samples.
 
 ---
-
-<!-- ========== SECTIONS BELOW: NOT YET REWRITTEN (other owners) ========== -->
 
 ## 1.2 Main Objective
 
-<!-- TODO(CBA): This section references supervised classifiers (Hybrid RF+CNN, XGBoost, k-NN, DNN) which conflict with the unsupervised anomaly detection pivot.
-     CBA owns "Justify unsupervised over supervised" (roadmap line 108) and "Add unsupervised methodology justification — 3.3" (roadmap line 148).
-     The objective should be rewritten to reflect: unsupervised anomaly detection as primary approach, supervised as conditional secondary.
-     Current text preserved verbatim below for diff review. -->
+Design and develop a non-invasive predictive maintenance framework for coiled evaporators in split-type air conditioning systems that detects anomalous operating behavior from external sensor data and supports triage between scheduled cleanings.
 
-Design and develop a predictive maintenance model for coiled evaporators in split-type AC systems using AI techniques. Analyze critical operational parameters (air temperature, ice build-up, compressor current, supply voltage) to classify system condition as **normal** or **abnormal** and optimize maintenance schedules.
+The framework comprises a sensor and data-acquisition layer, a healthy-baseline model, four unsupervised anomaly detection models compared under a common evaluation protocol, an optional PCA-reduced representation, and a conditional PMV-based representation. The output is an anomaly score per trial and a ranking of units, not a repair diagnosis.
 
 ## 1.3 Specific Objectives
 
-<!-- TODO(CBA): Same issue as 1.2 — lists obsolete supervised models (Hybrid RF+CNN, XGBoost, k-NN, RBF SVM, DNN).
-     CBA to rewrite per roadmap: ensure objectives reflect unsupervised anomaly detection (Autoencoder, Isolation Forest, One-Class SVM, GMM)
-     with conditional secondary (RF, XGBoost, RBF SVM if ≥30 labeled samples). Current text preserved verbatim below. -->
+1. Establish a data acquisition and preprocessing pipeline that records ambient, thermal, current, airflow, and vibration measurements at the trial level, extracts a fixed 20-feature window vector, and aggregates window scores into trial scores.
 
-1. Establish a data acquisition and preprocessing pipeline with statistical feature selection/extraction to ensure input data quality and relevance.
-2. Select and validate the top-performing predictive model by comparing: **Hybrid RF+CNN, XGBoost, k-NN, RBF SVM, DNN** using precision, sensitivity, and F1 scores.
-3. Propose a Maintenance 4.0 framework using cloud-based or self-hosted workflow integrating real-time data collection, model analysis, and system monitoring.
+2. Determine which sensor groups discriminate pre-injection from post-injection operating behavior under controlled fault injection, using one-sided Wilcoxon signed-rank tests with Holm correction and a pre-specified sign-consistency rule.
+
+3. Compare four unsupervised anomaly detection models (Isolation Forest, One-Class SVM, Gaussian Mixture Model, Autoencoder) on the same features and trial-level protocol, and select the model that best separates pre from post while meeting a true positive rate of at least 80% at a false positive rate of at most 15%.
+
+4. Evaluate whether a PCA-reduced feature set is non-inferior to the full feature set for detection and preserves unit-level anomaly ranking, and whether a PMV composite can replace the raw environmental features without losing more than three percentage points of sensitivity.
+
+5. Assess generalization across healthy units through leave-one-unit-out evaluation and verify that anomaly scores are not confounded by cleaning age, ambient conditions, sensor kit, or location.
 
 ## 1.4 Conceptual Framework
 
-<!-- TODO(SFS): SFS owns "Fix variable-sensor mapping — 1.4" (roadmap line 51).
-     Remove: refrigerant leaks (no gas sensor), ice build-up (non-invasive constraint), ESP32-CAM.
-     Rename: "noise" → "vibration" (MPU6050).
-     Add: set temperature (manually recorded from thermostat/remote).
-     Create explicit mapping table: Independent Variable → Sensor → Data Type → Model Input.
-     Redraw conceptual framework diagram.
-     Current text preserved verbatim below. -->
+- **Independent variables:** ambient temperature and relative humidity; inlet, outlet, and coil temperatures and the supply–return differential; compressor and fan current; three-axis vibration; airflow velocity. Each maps to a fixed set of window features and to one of five sensor groups.
+- **Mediating variable:** the anomaly detection model — a healthy-baseline z-score model for the sensor-group tests and a learned unsupervised model for the detection tests — which converts window-level features into a trial-level anomaly score.
+- **Dependent variable:** the anomaly score and its derived decision metrics (TPR, FPR, AUC, unit-level ranking), which determine whether a unit is flagged for attention between scheduled cleanings.
 
-- **Independent variables:** Air temperature, noise, ice build-up, refrigerant leaks — operational indicators of system health.
-- **Mediating variable:** The ML model (AI techniques + IoT data acquisition) — transforms raw sensor data into actionable insights.
-- **Dependent variable:** Predictive maintenance outcome — the model's ability to accurately forecast failures and support proactive maintenance.
+Setpoint is recorded as metadata for pairing pre- and post-injection trials and is not a model feature. Unit identifier, visit identifier, kit identifier, and location are also metadata: they are used for grouping, unit-level splits, and confound checks, never as model inputs.
 
-The framework emphasizes that the AI model is the mechanism that translates raw sensor readings into maintenance decisions.
+| Independent variable | Sensor | Data type | Model input |
+|---|---|---|---|
+| Ambient temperature, ambient relative humidity | BME280 | Continuous, 10 Hz | Ambient group (4 features) |
+| Inlet, outlet, coil temperature | DS18B20 probes | Continuous, 10 Hz | Thermal group (8 features, including ΔT) |
+| Compressor and fan current | Current sensor | Continuous, 10 Hz | Current group (3 features) |
+| Vibration | MPU6050 | Three-axis acceleration, 100 Hz | Vibration group (3 features) |
+| Airflow velocity | DIY airflow sensor (conditional) | Continuous, 10 Hz | Airflow group (2 features) |
+| Thermostat setpoint | Manual reading | Metadata | Not a model input; pair matching only |
 
-## 1.5 Limitations
+The framework's premise is that the model, not the individual sensor, is the mechanism that converts raw readings into a maintenance decision — but the model is only credible if the sensor groups it relies on are shown to respond to induced faults, which is why H1a precedes the model comparison.
 
-<!-- TODO(SFS): SFS owns "Update scope and limitations for non-invasive approach — 1.5" (roadmap line 100).
-     Rewrite to reflect: non-invasive external sensors only; 30-40 units across 3 locations; weekly visits with 2 portable kits;
-     anomaly detection as triage tool; long-term Campus of the Future vision.
-     Acknowledge: cannot directly observe evaporator; model detects proxy signals; weekly sampling misses transients;
-     portable kit mounting variability (mitigated by protocol + kit ID); fault injection is experimental design, not deployment.
-     Also add scope diagram (roadmap line 116).
-     Current text preserved verbatim below. -->
+## 1.5 Scope and Limitations
 
-1. **Time-constrained data collection:** Natural coil fouling takes weeks/months. The study uses cloth/mesh to simulate fouling in a short timeframe, which doesn't perfectly replicate real dust accumulation or corrosion.
-2. **Budget sensor accuracy:** Low-cost sensors with ±2–5% error margins introduce noise into the dataset, increasing false alarm/missed fault risk.
-3. **Setup cost and integration challenges:** Multiple sensor installation and coordination is technically and financially demanding. Limited infrastructure constrains integration complexity.
-4. **Modeling complexity vs. student expertise:** Models are limited to binary classification (normal/abnormal). Regression-based approaches require more advanced skills and higher-precision sensors.
+**Scope.** The study covers 30–40 healthy split-type air conditioning units across three sites (SBM AVR, the College of Engineering Building, and Faber Hall), each visited six times over a six-month rotation (five visits under the fallback schedule) with two portable sensor kits, plus one to two separate units reserved for controlled fault injection. Each healthy visit yields 10 trials of 60 seconds. Each injected unit is measured under three fault types (blocked return air, reduced refrigerant, misaligned fan) in three phases (pre, post, recovery) with 10 ideal or 8 fallback trials per phase. All sensors are external and non-invasive; the evaporator is never opened, accessed, or modified for measurement.
 
-Despite these limitations, the study provides a viable foundation for PdM in coiled evaporators using readily available resources.
+**Limitations.**
+
+1. **No direct observation of the evaporator.** The system infers condition from external proxies. It cannot distinguish among faults with the same external signature, and it does not measure refrigerant charge, coil surface condition, or internal pressures directly.
+
+2. **Only one to two injected units.** Controlled fault injection is performed on one to two units, not on the healthy sample. H1a therefore pools the two units' paired differences, which increases the number of paired trials but not the number of independent units. Significance applies to these two units; generalization across units is evaluated separately under H4a, and trials within a unit are repeated measures that are not fully independent.
+
+3. **Visit cadence misses transients.** Six visits over six months capture slow degradation, not short-lived events such as a temporarily blocked filter or a cycling fault. A fault that appears and resolves between visits is invisible to the design.
+
+4. **Portable kit variability.** Two kits rotate across sites, so mounting position, probe placement, and sensor aging differ between visits. The protocol fixes placement and records kit identity; H4b tests whether kit or location predicts the anomaly score, and a significant result triggers a retrained, adjusted model rather than a silent correction.
+
+5. **Fault injection is an experimental analogue.** Blocked return air, reduced refrigerant, and fan misalignment approximate common field faults but are induced under controlled conditions and at controlled severity. They do not reproduce the full range of severity, combined faults, or long-term corrosion seen in service.
+
+6. **Low-cost sensor accuracy.** The BME280, DS18B20, MPU6050, and current sensor have error margins and calibration offsets. Calibration factors are applied in firmware, but residual drift adds noise and raises both false alarms and missed detections.
+
+7. **Conditional airflow channel.** H3 and RQ3 depend on a validated DIY airflow sensor. If that sensor fails validation, the hypothesis is dropped and documented rather than replaced with a substitute measurement.
+
+8. **Dropped retrospective layer.** The original design included a retrospective comparison against maintenance logs. That layer was dropped because the logs did not provide a reliable known-fault label; the formal validation is controlled fault injection. Results therefore describe performance under induced faults, not under historical field failures.
+
+Despite these limitations, the study provides a viable foundation for non-invasive predictive maintenance of coiled evaporators using readily available sensors and a pre-specified, reproducible analysis.
 
 ## 1.6 Definition of Terms
 
-<!-- TODO(SFS): Terms "Ice Build-Up", "Refrigerant Leak", "Noise (acoustic)" need removal or replacement
-     as part of SFS's 1.4 variable-sensor mapping fix. Current text preserved verbatim below. -->
-
-Key terms defined include: Anomaly Detection, Artificial Intelligence, Coiled Evaporator, CNN, Dataset, Feature Extraction, Heat Map, Ice Build-Up, IoT, Machine Learning, Model Accuracy, Neural Network, Noise (acoustic), Overfitting, Predictive Maintenance, Random Forest, Refrigerant Leak, Sensor Data, Split-Type AC System, Temperature, and Validation.
+Key terms defined in this study include: Anomaly Detection, Anomaly Score, Artificial Intelligence, Autoencoder, Coiled Evaporator, Controlled Fault Injection, Delta T (Supply–Return Differential), False Positive Rate, Feature Extraction, Gaussian Mixture Model, Holm Correction, Isolation Forest, Internet of Things, Leave-One-Unit-Out Evaluation, Machine Learning, Median Trial Score, One-Class SVM, Overfitting, Paired Difference, PCA (Principal Component Analysis), PMV (Predicted Mean Vote), Predictive Maintenance, Principal Component, Setpoint, Split-Type Air Conditioning System, Trial, True Positive Rate, Unit, Visit, Wilcoxon Signed-Rank Test, Window, and z-Score.
 
 ---
 
-## TODO (other owners)
+## Open items
 
-Summary of Chapter 1 tasks **not yet completed** — belonging to SFS and CBA. Each task references the exact roadmap line for details.
-
-### Simon Sulibio (SFS)
-
-| Roadmap line | Section | Task |
-|--------------|---------|------|
-| 51 | 1.4 | Fix variable-sensor mapping: remove refrigerant leaks, ice build-up, ESP32-CAM; rename "noise" → "vibration"; add set temperature; create mapping table; redraw diagram |
-| 94 | 1.1 | Strengthen RA 11285 rationale: add quantified energy savings (~₱115,000 annual waste) |
-| 100 | 1.5 | Update scope and limitations for non-invasive approach (see roadmap for full text) |
-| 116 | 1.5 | Add scope diagram (in scope vs. out of scope, non-invasive focus) |
-| — | 1.6 | Remove/replace "Ice Build-Up", "Refrigerant Leak", "Noise (acoustic)" from Definition of Terms |
-
-### Collin Brandon Asio (CBA)
-
-| Roadmap line | Section | Task |
-|--------------|---------|------|
-| 61 | 1.1 / 3.1 | Add operational definition of Normal/Degraded |
-| 86 | 1.1 | Reframe positioning as complementary triage: explicitly state system does NOT replace scheduled PM; reference maintenance logs as evidence |
-| 108 | 1.5 or 3.3 | Justify unsupervised over supervised: walk through 13-in-2,599 data constraint |
-| — | 1.2, 1.3 | Rewrite Main/Specific Objectives to reflect unsupervised primary + supervised conditional secondary |
+| Owner | Section | Item |
+|---|---|---|
+| JRP | 1.1 / front matter | Adviser re-approval of the revised title (Options A–C). |
+| SFS | 1.1 | Quantify the RA 11285 rationale with an estimated annual energy waste figure. |
+| SFS | 1.5 | Add the scope diagram (in scope vs. out of scope, non-invasive boundary). |
+| All | 1.6 | Expand each term into a full definition; the list above is only the term inventory. |

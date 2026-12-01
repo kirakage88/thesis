@@ -214,11 +214,15 @@ H1a is the only confirmatory gate that uses a 15-test Holm family. The other hyp
 |---|---|---|
 | H1a | One-sided Wilcoxon per group × fault | 15 per unit |
 | H1b | Paired bootstrap on the vibration gap | per fault type/unit |
-| H2a | Wilcoxon per model × fault + TPR/FPR/AUC | 12 per unit + metrics |
-| H2b | ΔTPR + McNemar (full vs PCA) | 1 |
+| H2a | Wilcoxon per model × fault (gate) + macro-averaged AUC selection | 12 per injected unit + 3 model-difference comparisons |
+| H2b | ΔAUC bootstrap CI + leave-unit-out Spearman ρ; McNemar diagnostic | 1 |
 | H3 | ΔTPR (PMV vs raw) | 1 (conditional) |
 | H4a | ΔTPR/AUC + McNemar (LOUO) | 1 |
 | H4b | Spearman + ANOVA for confounds | 5 |
+
+### H2a's AUC selection
+
+H2a's confirmatory gate remains the paired Wilcoxon test. The model ranking is a separate step: the winner is the model with the highest **macro-averaged AUC**, computed from post-injection versus held-out healthy trials. AUC is the Mann–Whitney \(U\) statistic divided by \(n_+ n_-\), so it is a rank statistic like the Wilcoxon test and does not depend on the models' raw score scales. Models whose \(\Delta\mathrm{AUC}\) 95% bootstrap interval includes 0 are reported as tied. The full procedure is in `h2a_model_comparison_explained.md`.
 
 ---
 

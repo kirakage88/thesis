@@ -141,9 +141,9 @@ Each phase below now opens with a **Goal**, followed by an **In plain terms** li
      
   \*\*RQ2 — Unsupervised model performance:\*\*  
      
-  \- \*\*H2a:\*\* At least one unsupervised model (Autoencoder, Isolation Forest, One-Class SVM, Gaussian Mixture Model) achieves anomaly score separation between known-fault and known-healthy units (p \< 0.05, Mann-Whitney U test) AND true positive rate ≥ 80% on injected faults.  
+  \- \*\*H2a:\*\* At least one unsupervised model (Autoencoder, Isolation Forest, One-Class SVM, Gaussian Mixture Model) both separates pre- from post-injection trial scores (Holm-adjusted p \< 0.05, one-sided Wilcoxon) and detects injected faults at TPR ≥ 80% with FPR ≤ 15%; the best model is the one with the highest macro-averaged AUC (post-injection vs. held-out healthy trials).  
      
-  \- \*\*H2b:\*\* PCA-reduced features achieve anomaly detection performance within 3 percentage points of the full feature set AND show no statistically significant difference in unit-level anomaly ranking (p \> 0.05, McNemar's test).  
+  \- \*\*H2b:\*\* A PCA-reduced feature set is non-inferior to the full 20-feature set for anomaly detection and preserves unit-level anomaly ranking (90% paired-bootstrap CI lower bound for ΔAUC \> −0.03, and leave-unit-out Spearman ρ ≥ 0.90).  
      
   \*\*RQ3 — Composite thermal comfort metric (conditional):\*\*  
      
@@ -161,9 +161,9 @@ Each phase below now opens with a **Goal**, followed by an **In plain terms** li
      
     \- \*\*H1b:\*\* Adding the vibration sensor actually helps detect anomalies, beyond what temperature and electrical readings alone can catch.  
      
-    \- \*\*H2a:\*\* At least one of the four models can both tell healthy and faulty units apart, and catch real injected faults at least 80% of the time.  
+    \- \*\*H2a:\*\* At least one of the four models can both tell pre from post and catch real injected faults at least 80% of the time, and the best model is the one with the highest macro-averaged AUC.  
      
-    \- \*\*H2b:\*\* Compressing the features with PCA doesn't meaningfully hurt performance — so a simpler feature set is a viable option.  
+    \- \*\*H2b:\*\* Compressing the features with PCA doesn't meaningfully hurt detection, and it still ranks units the same way — so a simpler feature set is a viable option.  
      
     \- \*\*H3 (conditional):\*\* If the DIY airflow sensor works, swapping in a single PMV comfort score instead of raw temperature/humidity/airflow doesn't meaningfully hurt performance either.  
      
@@ -322,7 +322,7 @@ Each phase below now opens with a **Goal**, followed by an **In plain terms** li
 
   **Validation Layer 2: Controlled Fault Injection** — keep, but **renumber to "Validation Layer 1"** (it's now first in the 4-layer sequence), and fix two things:
 
-* To test the system's diagnostic reliability and sensitivity, controlled physical faults will be deliberately introduced on 2 to 3 test units. These actions include blocking the return air, reducing refrigerant via a licensed technician, and temporarily misaligning the fan. Each unit's readings are recorded before and after the intervention as a paired sample. The model's reliability is confirmed on two fronts: first, that the anomaly score shows a statistically significant rise between the paired pre- and post-injection readings, tested via Wilcoxon signed-rank (H1a, p\<0.05); and second, that the model achieves a True Positive Rate of ≥80% in flagging the injected faults (H2a). 
+* To test the system's diagnostic reliability and sensitivity, controlled physical faults will be deliberately introduced on 2 to 3 test units. These actions include blocking the return air, reducing refrigerant via a licensed technician, and temporarily misaligning the fan. Each unit's readings are recorded before and after the intervention as a paired sample. The model's reliability is confirmed on two fronts: first, that the anomaly score shows a statistically significant rise between the paired pre- and post-injection readings, tested via Wilcoxon signed-rank (H1a, p\<0.05); and second, that the model achieves a True Positive Rate of ≥80% in flagging the injected faults (H2a); the best model is then selected by macro-averaged AUC. 
 
 - [ ] 🟠 **Define Validation Procedures for each sensor (Calibration Procedures)**— `3.1.6 SIMON SULIBIO`
 
@@ -721,13 +721,13 @@ Each phase below now opens with a **Goal**, followed by an **In plain terms** li
   *→ Maps every H1a-H4b hypothesis to a specific statistical test and pass threshold — the scoreboard without which "success" would be subjective rather than checkable.*  
      
      
-  \- \*\*H1a \+ H2a-MW:\*\* Anomaly score separation (known-fault vs. known-healthy): Mann-Whitney U test, p\<0.05.    
+  \- \*\*H1a \+ H2a gate:\*\* Paired pre/post separation: one-sided Wilcoxon signed-rank test, Holm-corrected, p\<0.05.    
      
   \- \*\*H1b:\*\* Vibration feature contribution: paired bootstrap, p\<0.05.    
      
-  \- \*\*H2a-TPR:\*\* True positive rate on injected faults: ≥ 80%. False positive rate on known-healthy: ≤ 15%.    
+  \- \*\*H2a selection:\*\* Macro-averaged AUC (post-injection vs. held-out healthy); highest AUC wins, with a 95% bootstrap interval and ΔAUC comparisons against the top model. TPR ≥ 80% at FPR ≤ 15% remains the gate.    
      
-  \- \*\*H2b:\*\* PCA parity: within 3pp \+ McNemar's p\>0.05.    
+  \- \*\*H2b:\*\* PCA non-inferiority: ΔAUC 90% CI lower bound \> −0.03 and leave-unit-out Spearman ρ ≥ 0.90; McNemar is a diagnostic.    
      
   \- \*\*H3 (conditional):\*\* PMV parity: within 3pp.    
      
@@ -1026,19 +1026,19 @@ Each phase below now opens with a **Goal**, followed by an **In plain terms** li
 
 *What this covers: running every planned statistical test against the trained models to check whether the hypotheses from Phase 1 hold up — the section that answers "did it actually work?"*
 
-- [ ] 🔴 **🤖 Layer 1 — Retrospective log validation** *(H1a \+ H2a-MW)*  
-  *→ Runs the first validation layer: comparing anomaly scores on the 13 known-fault units against the healthy fleet — this directly produces the H1a and H2a-MW results.*  
+- [ ] 🔴 **🤖 Layer 1 — Retrospective log validation** *(H1a \+ H2a gate)*  
+  *→ Runs the first validation layer: comparing anomaly scores on the 13 known-fault units against the healthy fleet — this directly produces the H1a and H2a gate results.*  
      
      
   \- Deploy kit to known-fault units (1-2 visits each).    
      
   \- \*\*H1a:\*\* Anomaly score separation per sensor measurement group (supply-return temp differential, compressor/fan current signatures, vibration spectral features) between known-fault and known-healthy units. Mann-Whitney U, p \\\< 0.05.  
      
-  \- \*\*H2a-MW:\*\* All 4 models tested for anomaly score separation between known-fault and known-healthy units. Mann-Whitney U, p \\\< 0.05.  
+  \- \*\*H2a gate:\*\* All 4 models tested for pre/post separation. One-sided Wilcoxon, Holm across 12 model × fault tests per unit, p \\\< 0.05; TPR ≥ 80% at FPR ≤ 15%.  
      
   \- Report: mean anomaly score per group, effect size (Cohen's d).  
      
-- [ ] 🔴 **🤖 H2b — PCA parity test**  
+- [ ] 🔴 **🤖 H2b — PCA non-inferiority test**  
   *→ Checks whether using the PCA-compressed feature set loses meaningful performance compared to the full feature set — if not, it justifies using the simpler, smaller feature set going forward.*  
      
      
@@ -1060,13 +1060,13 @@ Each phase below now opens with a **Goal**, followed by an **In plain terms** li
      
   \- Paired bootstrap (1,000+ resamples): compute performance gap per resample. If 95%+ of gaps \\\> 0 → p \\\< 0.05 → vibration contributes significantly.    
      
-- [ ] 🔴 **🤖 Layer 2 — Controlled fault injection validation** *(H2a-TPR)*  
-  *→ Runs the second validation layer: checking that anomaly scores actually rose after the deliberately-injected faults from Phase 6, producing the true-positive-rate evidence for H2a.*  
+- [ ] 🔴 **🤖 Layer 2 — Controlled fault injection validation** *(H2a detection gate)*  
+  *→ Runs the second validation layer: checking that anomaly scores actually rose after the deliberately-injected faults from Phase 6, producing the true-positive-rate evidence for the H2a gate.*  
      
      
   \- Run all 4 models on pre-fault → post-fault → recovery data.    
      
-  \- \*\*H2a-TPR:\*\* Anomaly score must rise post-injection for each fault type. True positive rate ≥ 80% across injected faults.    
+  \- \*\*H2a-TPR:\*\* Anomaly score must rise post-injection for each fault type. True positive rate ≥ 80% across injected faults; FPR ≤ 15% on held-out healthy units. The model ranking uses macro-averaged AUC.    
      
   \- False positive rate on known-healthy fleet ≤ 15%.  
      
@@ -1106,9 +1106,9 @@ Each phase below now opens with a **Goal**, followed by an **In plain terms** li
      
   \- Comparison table: Isolation Forest vs. One-Class SVM vs. GMM vs. Autoencoder.    
      
-  \- Metrics: TPR on injected faults, FPR on healthy fleet, anomaly score separation (effect size), agreement with technician.    
+  \- Metrics: macro-averaged AUC (primary selection), per-fault AUC, TPR on injected faults, FPR on healthy fleet, partial AUC (FPR ≤ 15%), anomaly score separation (effect size), agreement with technician.    
      
-  \- Ranking: which model performs best overall? Report per H2a: at least one must achieve p\<0.05 (Mann-Whitney) AND TPR ≥80%.  
+  \- Ranking: highest macro-averaged AUC wins; models whose ΔAUC 95% bootstrap interval includes 0 are tied. Report per H2a: at least one must achieve a Holm-adjusted p\<0.05 AND TPR ≥80% at FPR ≤15%.  
      
 - [ ] 🟠 **🤖 H4a — Unit-level generalization (Leave-One-Unit-Out)**  
   *→ Tests the winning model on AC units it never saw during training, to confirm it learned general fault patterns rather than memorizing the specific 30-40 units in the study.*  
