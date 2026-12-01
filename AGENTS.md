@@ -1,8 +1,17 @@
 # AGENTS.md
 
-Bachelor's thesis — Predictive Maintenance for Coiled Evaporators: ESP32-C3 + BME280/DS18B20/MPU6050 sensors, ESP-NOW, ST7789 TFT, Supabase, and ML.
+Bachelor's thesis — Predictive Maintenance for Coiled Evaporators: ESP32-C3 + BME280/DS18B20/SCT-013/MPU6050/airflow sensors, ESP-NOW, ST7789 TFT, Supabase, and ML.
 
-**Architecture:** unsupervised anomaly detection is primary (Autoencoder, Isolation Forest, One-Class SVM, GMM); supervised classification is secondary/conditional. `THESIS ROADMAP.md` (with a space) is the authoritative 10-phase plan. Scripts `0`–`5` in `codes/python/machine learning/` are Iris textbook exercises — no sensor-data or anomaly-detection pipeline is implemented yet.
+**Architecture:** unsupervised anomaly detection only (Autoencoder, Isolation Forest, One-Class SVM, GMM); no supervised experiment is planned. A vibration spectrogram CNN and PMV (H3, only if the airflow sensor passes validation) are optional/conditional.
+
+**Sources of truth** (updated 2026-12-01):
+
+1. `Thesis II Proposal Draft.docx` (repo root) — local copy of the SharePoint proposal, replaced from time to time, so re-read it before relying on details. It wins over everything else here.
+2. The Google Doc [THESIS ROADMAP](https://docs.google.com/document/d/1H-MVjj99Le9qZt49boVRJQHz27qde1EQ16uz9E26pyY/edit) — current 10-phase plan.
+
+`THESIS ROADMAP.md`, `thesis_proposal.md`, and `Thesis Proposal.pdf` in the repo are old versions. Parts of the draft itself are still old (3.2–3.6 and parts of Chapter 1 describe the earlier supervised, voltage-based design); follow 3.1 where they conflict.
+
+Scripts `0`–`5` in `codes/python/machine learning/` are Iris textbook exercises — no sensor-data or anomaly-detection pipeline is implemented yet.
 
 ## Agent workflow
 
@@ -20,11 +29,17 @@ Bachelor's thesis — Predictive Maintenance for Coiled Evaporators: ESP32-C3 + 
 
 ## Current data / analysis design
 
-Read these before changing features, statistics, or mock data:
+Read the Proposal Draft's sections 3.1.2–3.1.6 before changing features, statistics, or mock data. The files below are background and may lag behind it:
 
-- `documents/draft/03_Chapter_3a_Data_Collection.md` — current sampling plan and feature exclusions.
-- `documents/draft/statistical_analysis_reference.md`, `h1b_vibration_ablation_explained.md`, `h2a_model_comparison_explained.md`, `h2b_pca_non_inferiority_explained.md` — current hypothesis tests.
+- `documents/draft/03_Chapter_3a_Data_Collection.md` — earlier sampling plan.
+- `documents/draft/statistical_analysis_reference.md`, `h1b_vibration_ablation_explained.md`, `h2a_model_comparison_explained.md`, `h2b_pca_non_inferiority_explained.md` — explanations of the hypothesis tests.
 - `documents/notes/statistics.md` — short working notes.
+
+Sampling:
+
+- 31 healthy units (fallback 20) at SBM-AVR and the College of Engineering Building; split-type only. One portable kit.
+- 6 visits per healthy unit ideal, 5 minimum; 10 trials of 60 s per visit. 10 Hz for all channels except vibration (100 Hz).
+- 1–2 separate fault-injection units (campus, or residential as fallback), never used for fitting. Faults: blocked return air, reduced refrigerant, misaligned fan; pre/post/recovery, 10 trials each.
 
 Key rules:
 
@@ -32,8 +47,21 @@ Key rules:
 - 20-feature window vector: 4 ambient + 8 thermal + 3 current (mean/std/slope) + 3 vibration (RMS/kurtosis/peak frequency) + 2 airflow (mean/std). A 60-s trial = six 10-s windows.
 - Exclude barometric pressure, voltage, and power. Store `setpoint` only as metadata (`setpoint_meta`) for pre/post pairing, never as a model feature.
 - Window score → trial score = median of the six window scores. Hypothesis tests use trial scores; windows are correlated and are not independent samples.
-- H1a: one-sided Wilcoxon signed-rank, Holm across 5 groups × 3 faults = 15 tests per injected unit, minimum 9 pre/post pairs (8 pairs cannot clear the 0.05/15 cutoff). Analyze injected units separately; never pool.
-- H1b: base = ambient + thermal + current; vibration variant adds vibration; airflow is held out of both so the comparison isolates vibration.
+- Fit the scaler, PCA, and models on healthy training windows only; split by unit, not by window.
+- H1a: one-sided Wilcoxon signed-rank on post − pre, **pooled across the two injected units** (10 + 10 = 20 pairs), Holm across 5 groups × 3 faults = 15 tests. Supported only if adjusted p < 0.05 and both units' median differences are positive.
+- H1b: base = ambient + thermal + current; vibration variant adds vibration; airflow is held out of both. Normalize each variant by its healthy-trial SD, then one-sided exact Wilcoxon on δ = d_vib − d_base per injected unit × fault; Holm across the 3 faults; units never pooled; at least 6 pairs needed.
+- H2a: threshold from held-out healthy trials (95th percentile; 85th as the 15% ceiling). Pass = TPR ≥ 80% at FPR ≤ 15% and a paired one-sided Wilcoxon p < 0.05 (Holm across 12 model × fault tests per unit). Best model by pooled AUC, bootstrap interval resampling units. Orient scores so higher = more abnormal.
+- H2b: PCA (≥ 95% variance) vs. full 20 features: |ΔTPR| ≤ 3 pp and McNemar p > 0.05; Spearman on unit-level medians as support.
+- H4a: leave-one-unit-out within 5 pp of in-sample. H4b: confound checks. H3, H4a, H4b have no full write-up in the draft yet.
+
+Open conflicts in the draft — ask the researchers, don't pick silently:
+
+- Kit count: Limitations and 3.1.1 say one; 3.1.4, 3.1.7, and the fallback text say two.
+- Minimum visits appears as both 5 and 3; "30–40 units" still appears.
+- H1a pools the injected units, but 3.1.2 says each is analyzed separately.
+- H2a FPR: text uses held-out healthy trials, the equation uses pre-injection trials.
+- H2b is called non-inferiority, but a non-significant McNemar does not show it.
+- Airflow is in the 20-feature vector but also "only if built".
 
 ## Firmware (Arduino / ESP32)
 
@@ -44,6 +72,8 @@ Key rules:
 - **Prioritize this in any firmware work:** do **not** add BME280 barometric `pressure` or voltage/power features to Serial/CSV/ESP-NOW payloads. Analysis is current-only. Existing sketches may still print pressure or voltage until updated.
 
 ### Hardcoded calibration
+
+These are the values in the current firmware and are **provisional**. Draft 3.1.9 defines new experiments (DS18B20, BME280, SCT-013, airflow, MPU6050 offset) whose linear fits with intercepts are to replace them. Don't change firmware constants until new results exist. Draft Chapter 4's Probe B output (1.844, 0.968) does not match the firmware value below. The ESP-NOW payloads below carry no current or airflow readings yet.
 
 | Sensor | Formula |
 |--------|---------|
@@ -97,7 +127,7 @@ pip install -r ../requirements.txt
 ## Docs and helper scripts
 
 - `scripts/*.py` are one-off Google Docs publishers, not part of the firmware/ML workflow. They hardcode the old path `D:/School/1 Projects/thesis/thesis_roadmap.md` (old directory, lowercase filename) and load an OAuth token from `~/AppData/Local/hermes/google_token.json`; their Google API dependencies are not in `requirements.txt`. Don't run or fix them unless the task is about the docs pipeline.
-- `documents/draft/` — working chapter drafts; `documents/original/` — baseline copies; `documents/suggestions/` — review notes; `documents/notes/` — working notes written **by hand by the researchers only; never create or edit files there** (put agent-generated material elsewhere, e.g. `documents/handoff/`). `documents/handoff/claude_web_handoff.md` — handoff from the claude.ai project; partly conflicts with the repo, so treat it as reference, not authoritative. `03_Chapter_3a_Data_Collection.md` currently contains only the updated 3.1.3 sampling plan; the rest of Chapter 3a still lives in `documents/original/` and needs reconciliation.
+- `documents/draft/` — working chapter drafts; `documents/suggestions/` — review notes; `documents/notes/` — working notes written **by hand by the researchers only; never create or edit files there** (put agent-generated material elsewhere, e.g. `documents/handoff/`). `documents/handoff/claude_web_handoff.md` — handoff from the claude.ai project; partly conflicts with the repo, so treat it as reference, not authoritative. `03_Chapter_3a_Data_Collection.md` contains only an earlier 3.1.3 sampling plan.
 
 ## Layout
 
@@ -107,4 +137,4 @@ pip install -r ../requirements.txt
 - `mock_data/` — synthetic H1 fixture + `examples/` showing one 10-s window at 10 Hz.
 - `calibration/` — MPU6050 raw capture.
 - `designs/tft_display/` — TFT mockups/pinout; `schematics/` — Fritzing/KiCad.
-- `THESIS ROADMAP.md` — authoritative plan.
+- `Thesis II Proposal Draft.docx` — current proposal copy. `THESIS ROADMAP.md` — old roadmap; use the Google Doc.

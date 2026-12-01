@@ -254,23 +254,23 @@ The calibration holds for resistive loads (power factor approximately 1) within 
 
 ## 3.1.10.4 Offset Correction Procedure for the MPU6050 Accelerometer
 
-The purpose of this experiment is to determine and remove the stationary offset of the three accelerometer axes of the MPU6050, including the deviation of the vertical axis from gravity. No reference vibration sensor is available, so this is an offset correction only. It is not a validity experiment, and it does not establish the accuracy of the vibration measurement.
+The purpose of this experiment is to determine and remove the stationary offset of the three accelerometer axes of the MPU6050, so that all three axes read zero when the sensor is at rest in its mounting orientation. No reference vibration sensor is available, so this is an offset correction only. It is not a validity experiment, and it does not establish the accuracy of the vibration measurement.
 
 ### Sensor Setup
 
-The MPU6050 shall be placed flat on a level, rigid surface that is free from vibration, with the +Z axis pointing up. The accelerometer range `[TO CONFIRM: for example ±2 g]` and the digital low-pass filter setting `[TO CONFIRM]` shall be the same as in data collection. The sensor shall be powered for at least 5 minutes before logging.
+The MPU6050 shall be placed sideways against a rigid surface that is free from vibration, in the same orientation as on the indoor unit, with the +Z axis pointing outward, away from the right side of the unit, and the cable pointing downward. The accelerometer range `[TO CONFIRM: for example ±2 g]` and the digital low-pass filter setting `[TO CONFIRM]` shall be the same as in data collection. The sensor shall be powered for at least 5 minutes before logging.
 
 ### Procedure
 
-- Confirm that the surface is level and that nothing touches the sensor or its cable.
+- Confirm that the sensor is in its mounting orientation and that nothing touches the sensor or its cable.
 - Record 200 stationary samples of the three axes.
 - Compute the mean of each axis.
 
 ### Offset Computation
 
-With the sensor stationary and level, the expected readings are 0 m/s² on X and Y and +9.81 m/s² (gravity) on Z. The offset of each axis is the difference between the mean reading and the expected value:
+With the sensor stationary in its mounting orientation, the offset of each axis is its mean reading, so that all three corrected axes read 0 m/s² at rest. This removes both the sensor bias and the gravity component:
 
-$$b_x = \bar{a}_x, \qquad b_y = \bar{a}_y, \qquad b_z = \bar{a}_z - 9.81$$
+$$b_x = \bar{a}_x, \qquad b_y = \bar{a}_y, \qquad b_z = \bar{a}_z$$
 
 The corrected reading of each axis is the raw reading minus its offset:
 
@@ -278,9 +278,9 @@ $$a_c = a_{raw} - b$$
 
 ### Check After Correction
 
-The offsets are applied and a second set of 200 stationary samples is recorded in the same position. The corrected means are reported against 0, 0, and 9.81 m/s². This check confirms that the offsets were applied correctly; it is not an independent validation.
+The offsets are applied and a second set of 200 stationary samples is recorded in the same position. The corrected means are reported against 0 m/s² on all three axes. This check confirms that the offsets were applied correctly; it is not an independent validation.
 
-The offsets are determined with the sensor flat and are applied unchanged after mounting. During data collection, the sensor is mounted sideways on the indoor unit, so gravity acts along a different axis. The mean of each 10-second window is therefore removed from each axis before the vibration features are computed.
+The offsets are determined in the mounting orientation. A small difference in mounting angle can leave a residual on any axis, so the mean of each 10-second window is removed from each axis before the vibration features are computed.
 
 ### Data Recording
 
@@ -288,13 +288,13 @@ The offsets are determined with the sensor flat and are applied unchanged after 
 |---|---|---|---|---|
 | X | 0 | | | |
 | Y | 0 | | | |
-| Z | 9.81 | | | |
+| Z | 0 | | | |
 
 *Table 3.14 Format table for MPU6050 offset correction.*
 
 ### Limitation
 
-A single level position cannot separate the sensor offset from a small tilt of the surface, and the scale of each axis and its response to vibration are not checked. The vibration features are therefore interpreted as relative indicators for comparing readings from the same node and mounting, not as validated vibration measurements.
+A single position cannot separate the sensor offset from the gravity component, and the offsets apply only to the orientation in which they were determined. The scale of each axis and its response to vibration are not checked. The vibration features are therefore interpreted as relative indicators for comparing readings from the same node and mounting, not as validated vibration measurements.
 
 ---
 
