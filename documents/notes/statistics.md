@@ -1,4 +1,4 @@
-## xxxxHypothesis 1A - Pre v Post
+## Hypothesis 1A - Pre v Post
 
 - Only the faulty set will be used.
 - When using standardizing, the mean and stdev of the healthy will be used.
@@ -25,6 +25,8 @@
 - There will be a total of 3 Wilcoxon tests base on fault type. A Holm Correction will also be used.  
 
 ## Hypothesis 2A Model Comparison
+
+
 
 - 2 units x 3 Faults x 2 Phases x 10 Trials x 6 Windows where 1 pair = 2 Phases x 1 Trial.
 
