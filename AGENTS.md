@@ -2,7 +2,7 @@
 
 Bachelor's thesis — Predictive Maintenance for Coiled Evaporators: ESP32-C3 + BME280/DS18B20/SCT-013/MPU6050/airflow sensors, ESP-NOW, ST7789 TFT, Supabase, and ML.
 
-**Architecture:** unsupervised anomaly detection only (Autoencoder, Isolation Forest, One-Class SVM, GMM); no supervised experiment is planned. A vibration spectrogram CNN and PMV (H3, only if the airflow sensor passes validation) are optional/conditional.
+**Architecture:** unsupervised anomaly detection only (Autoencoder, Isolation Forest, One-Class SVM, GMM); no supervised experiment is planned. A vibration spectrogram CNN is optional. PMV (H3) uses a separately measured room air speed and does not depend on the airflow sensor.
 
 **Sources of truth** (updated 2026-12-01):
 
@@ -15,9 +15,9 @@ Scripts `0`–`5` in `codes/python/machine learning/` are Iris textbook exercise
 
 ## Agent workflow
 
-- **Claude (Sonnet) plans and reviews; Opencode writes.** Claude plans code, architecture, structure, and documents, and reviews what Opencode produces. It does not write or edit project files unless the user says so.
-- Plans live in `documents/plans/` (one file per task). A plan names the files to touch, the exact changes, constraints from this file, and what "done" looks like. Opencode implements the plan as written and flags anything that doesn't fit instead of improvising.
-- Reviews are reported as findings (file, problem, suggested fix), not applied silently.
+- **Claude (Sonnet) plans, writes, and reviews.** Opencode is no longer used; work that used to go to it is done by Claude. Claude plans code, architecture, structure, and documents, then implements them and reviews its own changes.
+- Plans live in `documents/plans/` (one file per task). A plan names the files to touch, the exact changes, constraints from this file, and what "done" looks like. Implement the plan as written and flag anything that doesn't fit instead of improvising. Older plans that name Opencode as implementer are historical.
+- Reviews are reported as findings (file, problem, suggested fix); don't apply review fixes silently.
 - `documents/notes/` stays hand-written by the researchers only.
 
 ## Start here
@@ -37,7 +37,7 @@ Read the Proposal Draft's sections 3.1.2–3.1.6 before changing features, stati
 
 Sampling:
 
-- 31 healthy units (fallback 20) at SBM-AVR and the College of Engineering Building; split-type only. One portable kit.
+- 31 healthy units (fallback 20) at SBM-AVR and the College of Engineering Building; split-type only. One portable kit only (confirmed 2026-12-05), so there is no kit-ID confound check or kit-to-kit comparison; draft 3.1.4, 3.1.5 (Table 3.5), and 3.1.7 still describe two kits and need fixing.
 - 6 visits per healthy unit ideal, 5 minimum; 10 trials of 60 s per visit. 10 Hz for all channels except vibration (100 Hz).
 - 1–2 separate fault-injection units (campus, or residential as fallback), never used for fitting. Faults: blocked return air, reduced refrigerant, misaligned fan; pre/post/recovery, 10 trials each.
 
@@ -51,16 +51,15 @@ Key rules:
 - H1a: one-sided Wilcoxon signed-rank on post − pre, **pooled across the two injected units** (10 + 10 = 20 pairs), Holm across 5 groups × 3 faults = 15 tests. Supported only if adjusted p < 0.05 and both units' median differences are positive.
 - H1b: base = ambient + thermal + current; vibration variant adds vibration; airflow is held out of both. Normalize each variant by its healthy-trial SD, then one-sided exact Wilcoxon on δ = d_vib − d_base per injected unit × fault; Holm across the 3 faults; units never pooled; at least 6 pairs needed.
 - H2a (decided 2026-12; see `documents/plans/2026-12-04_statistics_conflicts_h1a_h2a.md`, which overrides the draft here until the draft is updated): threshold = 95th percentile of leave-one-unit-out healthy trial scores; FPR from nested leave-one-unit-out; 85th percentile reported only. Pass = TPR ≥ 80% and measured FPR ≤ 15% and a paired one-sided Wilcoxon p < 0.05, **pooled across the two injected units** (20 pairs; Holm across 12 model × fault tests; one significant fault type is enough for a model). TPR is pooled over both units and all three faults. Best model by pooled AUC, bootstrap interval resampling units. Orient scores so higher = more abnormal.
-- H2b: PCA (≥ 95% variance) vs. full 20 features: |ΔTPR| ≤ 3 pp and McNemar p > 0.05; Spearman on unit-level medians as support.
-- H4a: leave-one-unit-out within 5 pp of in-sample. H4b: confound checks. H3, H4a, H4b have no full write-up in the draft yet.
+- H2b (decided 2026-12; see `documents/plans/2026-12-04_h2b_auc_non_inferiority.md`, which overrides the draft here until the draft is updated): PCA (≥ 95% variance) vs. full 20 features on the highest-AUC H2a model; ΔAUC = AUC_PCA − AUC_full on pre/post trials pooled over both injected units; supported only if the lower end of the 90% paired bootstrap interval (pairs resampled within unit × fault, B = 2000) is above −0.03; not supported if the upper end is below −0.03; otherwise inconclusive. TPR/FPR are descriptive. No McNemar, no Spearman ranking. `documents/draft/h2b_pca_non_inferiority_explained.md` describes an older design.
+- H3 (decided 2026-12, pending adviser agreement; see `documents/plans/2026-12-04_h3_pmv_improvement.md`, which overrides the draft here until the draft is updated): one PMV value per window (ISO 7730; 1.1 met, 0.7 clo, radiant = air temperature) replaces the 4 ambient features, keeping airflow (17 features; 18 vs. 15 if the airflow sensor fails), on the highest-AUC H2a model. Room air speed per session from, in order, a low-speed thermal anemometer, the lab rotating vane if it passes a room check, or a constant 0.1 m/s; one method for the whole study. ΔAUC = AUC_PMV − AUC_raw; supported only if the lower end of the 95% paired bootstrap interval (same resampling as H2b) is above 0. TPR/FPR are descriptive.
+- H4a (decided 2026-12; see `documents/plans/2026-12-05_h4_generalization_and_confounds.md`, which overrides the draft here until the draft is updated): ΔFPR = nested leave-one-unit-out FPR − in-sample FPR (final model on all healthy units against the same τ as H2a), highest-AUC H2a model; unit bootstrap, B = 2000, 90% interval; supported if upper end ≤ 5 pp, not supported if lower end > 5 pp, otherwise inconclusive.
+- H4b: confound analysis, descriptive only (no pass rule): healthy visit scores against ambient temperature, RH, time of day (morning/afternoon), and site. Cooling load and time since cleaning are not measured or examined.
+- Residential injected units (H2a, descriptive): compare their ambient temperature and RH with the campus healthy range, report AUC per unit, and label a unit's TPR as not attributable to the fault alone if more than 15% of its pre-injection trials exceed the threshold.
 
 Open conflicts in the draft — ask the researchers, don't pick silently:
 
-- Kit count: Limitations and 3.1.1 say one; 3.1.4, 3.1.7, and the fallback text say two.
 - Minimum visits appears as both 5 and 3; "30–40 units" still appears.
-- H1a pools the injected units, but 3.1.2 says each is analyzed separately.
-- H2a FPR: text uses held-out healthy trials, the equation uses pre-injection trials.
-- H2b is called non-inferiority, but a non-significant McNemar does not show it.
 - Airflow is in the 20-feature vector but also "only if built".
 
 ## Firmware (Arduino / ESP32)
