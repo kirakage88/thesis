@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1200" height="900" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="24" font-weight="bold" fill="#111">Split-Type Indoor Unit (Exploded View) and Injected Faults</text>
+
+  <!-- assembly guide lines -->
+  <path d="M120 200 V720 M680 200 V720 M770 145 V665" stroke="#bbb" stroke-dasharray="5 6" fill="none"/>
+
+  <!-- 1 FRONT PANEL (F3) -->
+  <g stroke="#333" stroke-width="1.5">
+    <polygon points="120,130 210,75 770,75 680,130" fill="#fbe3e0"/>
+    <polygon points="680,130 770,75 770,145 680,200" fill="#e3aaa3"/>
+    <rect x="120" y="130" width="560" height="70" fill="#f3c6c0"/>
+    <!-- latches -->
+    <rect x="170" y="188" width="34" height="18" fill="#c0392b"/>
+    <rect x="596" y="188" width="34" height="18" fill="#c0392b"/>
+  </g>
+
+  <!-- 2 RETURN AIR FILTER (F1) -->
+  <g stroke="#333" stroke-width="1.5">
+    <polygon points="120,300 210,245 770,245 680,300" fill="#d6e6fb"/>
+    <polygon points="680,300 770,245 770,259 680,314" fill="#8fb3e6"/>
+    <rect x="120" y="300" width="560" height="14" fill="#a9c6ee"/>
+    <path d="M200 300 L290 245 M280 300 L370 245 M360 300 L450 245 M440 300 L530 245 M520 300 L610 245 M600 300 L690 245 M142 286 H702 M165 273 H725 M188 259 H747" stroke="#5b84bd" stroke-width="1" fill="none"/>
+    <path d="M400 300 L490 245" stroke="#333" stroke-width="4"/>
+    <!-- blocking sheet over half of the filter -->
+    <polygon points="120,300 210,245 490,245 400,300" fill="#1f5fbf" fill-opacity="0.55" stroke="#123c7c"/>
+  </g>
+  <text x="305" y="278" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">cover sheet</text>
+
+  <!-- 3 EVAPORATOR COIL -->
+  <g stroke="#333" stroke-width="1.5">
+    <polygon points="120,420 210,365 770,365 680,420" fill="#e8e8e8"/>
+    <polygon points="680,420 770,365 770,425 680,480" fill="#b9b9b9"/>
+    <rect x="120" y="420" width="560" height="60" fill="#d4d4d4"/>
+    <path d="M140 420V480 M160 420V480 M180 420V480 M200 420V480 M220 420V480 M240 420V480 M260 420V480 M280 420V480 M300 420V480 M320 420V480 M340 420V480 M360 420V480 M380 420V480 M400 420V480 M420 420V480 M440 420V480 M460 420V480 M480 420V480 M500 420V480 M520 420V480 M540 420V480 M560 420V480 M580 420V480 M600 420V480 M620 420V480 M640 420V480 M660 420V480" stroke="#888" stroke-width="1" fill="none"/>
+    <path d="M120 430 C90 430 90 446 120 446 M120 454 C90 454 90 470 120 470" stroke="#b8732e" stroke-width="5" fill="none"/>
+  </g>
+
+  <!-- 4 BLOWER WHEEL AND FAN MOTOR (F2) -->
+  <g stroke="#333" stroke-width="1.5">
+    <rect x="150" y="552" width="440" height="76" fill="#ffe3b8"/>
+    <path d="M170 552 L190 628 M200 552 L220 628 M230 552 L250 628 M260 552 L280 628 M290 552 L310 628 M320 552 L340 628 M350 552 L370 628 M380 552 L400 628 M410 552 L430 628 M440 552 L460 628 M470 552 L490 628 M500 552 L520 628 M530 552 L550 628 M560 552 L580 628" stroke="#b9770e" fill="none"/>
+    <ellipse cx="150" cy="590" rx="16" ry="38" fill="#f5c477"/>
+    <ellipse cx="590" cy="590" rx="16" ry="38" fill="#f5c477"/>
+    <rect x="606" y="586" width="20" height="8" fill="#555"/>
+    <rect x="626" y="558" width="80" height="64" rx="6" fill="#e69b2f"/>
+    <ellipse cx="706" cy="590" rx="12" ry="32" fill="#c97f16"/>
+  </g>
+
+  <!-- 5 CHASSIS, OUTLET AND LOUVER -->
+  <g stroke="#333" stroke-width="1.5">
+    <polygon points="120,720 210,665 770,665 680,720" fill="#efefef"/>
+    <polygon points="680,720 770,665 770,745 680,800" fill="#bdbdbd"/>
+    <rect x="120" y="720" width="560" height="80" fill="#dcdcdc"/>
+    <rect x="160" y="745" width="480" height="34" fill="#444"/>
+    <polygon points="160,768 640,768 628,790 172,790" fill="#f7f7f7"/>
+  </g>
+
+  <!-- airflow arrows -->
+  <g stroke="#2e86c1" stroke-width="4" fill="#2e86c1">
+    <path d="M55 245 V335" fill="none"/><polygon points="47,335 63,335 55,352"/>
+    <path d="M300 808 V842" fill="none"/><polygon points="292,842 308,842 300,859"/>
+    <path d="M500 808 V842" fill="none"/><polygon points="492,842 508,842 500,859"/>
+  </g>
+  <text x="55" y="232" text-anchor="middle" font-size="14" fill="#2e86c1">Return air</text>
+  <text x="400" y="878" text-anchor="middle" font-size="14" fill="#2e86c1">Supply air</text>
+
+  <!-- leader lines -->
+  <g stroke="#333" stroke-width="1.5" fill="none">
+    <path d="M740 130 H830"/>
+    <path d="M730 275 H830"/>
+    <path d="M730 420 H830"/>
+    <path d="M718 590 H830"/>
+    <path d="M730 735 H830"/>
+  </g>
+
+  <!-- labels -->
+  <g font-size="14" fill="#111">
+    <rect x="830" y="92" width="345" height="84" rx="6" fill="#fdf0ee" stroke="#c0392b" stroke-width="2"/>
+    <text x="845" y="115" font-size="16" font-weight="bold">Front panel and latches</text>
+    <text x="845" y="138" font-weight="bold" fill="#c0392b">F3: Loose front panel</text>
+    <text x="845" y="160">Latches released, panel stays attached</text>
+
+    <rect x="830" y="233" width="345" height="84" rx="6" fill="#eef4fd" stroke="#1f5fbf" stroke-width="2"/>
+    <text x="845" y="256" font-size="16" font-weight="bold">Return air filter</text>
+    <text x="845" y="279" font-weight="bold" fill="#1f5fbf">F1: Blocked return air</text>
+    <text x="845" y="301">Part of the filter covered</text>
+
+    <rect x="830" y="390" width="345" height="60" rx="6" fill="#f5f5f5" stroke="#999"/>
+    <text x="845" y="415" font-size="16" font-weight="bold">Evaporator coil</text>
+    <text x="845" y="437" fill="#555">Monitored; no fault applied</text>
+
+    <rect x="830" y="548" width="345" height="84" rx="6" fill="#fff5e6" stroke="#b9770e" stroke-width="2"/>
+    <text x="845" y="571" font-size="16" font-weight="bold">Blower wheel and fan motor</text>
+    <text x="845" y="594" font-weight="bold" fill="#9a6200">F2: Reduced fan speed</text>
+    <text x="845" y="616">Maximum changed to low (simulated)</text>
+
+    <rect x="830" y="705" width="345" height="60" rx="6" fill="#f5f5f5" stroke="#999"/>
+    <text x="845" y="730" font-size="16" font-weight="bold">Chassis, air outlet and louver</text>
+    <text x="845" y="752" fill="#555">No fault applied</text>
+  </g>
+
+  <text x="1175" y="878" text-anchor="end" font-size="12" fill="#666">Schematic only, not to scale. Outdoor unit and compressor not shown.</text>
+</svg>

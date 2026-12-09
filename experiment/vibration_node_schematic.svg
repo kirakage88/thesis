@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 660" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <rect width="1060" height="660" fill="#f6f4ee"/>
+  <text x="30" y="34" font-size="20" font-weight="600" fill="#222">Vibration node (temporary schematic): ESP32-C3 Super Mini + MPU6050, battery powered</text>
+
+  <!-- ============ TP4056 ============ -->
+  <rect x="60" y="100" width="160" height="200" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="140" y="85" text-anchor="middle" fill="#8b1a1a" font-weight="600">U1  TP4056 (USB-C)</text>
+  <text x="70" y="145" fill="#8b1a1a">IN+</text>
+  <text x="70" y="265" fill="#8b1a1a">IN-</text>
+  <text x="168" y="145" fill="#8b1a1a">OUT+</text>
+  <text x="168" y="265" fill="#8b1a1a">OUT-</text>
+  <text x="84" y="292" fill="#8b1a1a">B+</text>
+  <text x="164" y="292" fill="#8b1a1a">B-</text>
+  <!-- USB input stubs -->
+  <line x1="30" y1="140" x2="60" y2="140" stroke="#c00" stroke-width="2"/>
+  <line x1="30" y1="260" x2="60" y2="260" stroke="#222" stroke-width="2"/>
+  <text x="6" y="132" fill="#555" font-size="11">USB 5V</text>
+  <text x="6" y="252" fill="#555" font-size="11">USB GND</text>
+
+  <!-- ============ Battery ============ -->
+  <rect x="60" y="380" width="160" height="60" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="140" y="415" text-anchor="middle" fill="#222">BT1  18650 Li-ion 3.7 V</text>
+  <text x="104" y="397" fill="#c00" font-weight="700">+</text>
+  <text x="176" y="397" fill="#222" font-weight="700">-</text>
+  <line x1="100" y1="300" x2="100" y2="380" stroke="#c00" stroke-width="2"/>
+  <line x1="180" y1="300" x2="180" y2="380" stroke="#222" stroke-width="2"/>
+
+  <!-- ============ DPDT push switch ============ -->
+  <rect x="330" y="100" width="110" height="160" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="385" y="85" text-anchor="middle" fill="#8b1a1a" font-weight="600">SW1  DPDT push</text>
+  <text x="340" y="145" fill="#8b1a1a">A-COM</text>
+  <text x="394" y="145" fill="#8b1a1a">A-ON</text>
+  <text x="385" y="182" text-anchor="middle" fill="#555" font-size="11">pole A: power</text>
+  <text x="340" y="225" fill="#8b1a1a">B</text>
+  <text x="420" y="225" fill="#8b1a1a">B</text>
+  <text x="385" y="248" text-anchor="middle" fill="#555" font-size="11">pole B unused</text>
+  <!-- switch blade -->
+  <!-- unused pole B pins -->
+  <line x1="330" y1="220" x2="318" y2="220" stroke="#777" stroke-width="2"/>
+  <line x1="440" y1="220" x2="452" y2="220" stroke="#777" stroke-width="2"/>
+  <path d="M312 214l12 12M324 214l-12 12M446 214l12 12M458 214l-12 12" stroke="#1a3d8f" stroke-width="2"/>
+
+  <!-- OUT+ -> SW A-COM -->
+  <line x1="220" y1="140" x2="330" y2="140" stroke="#c00" stroke-width="2"/>
+  <!-- SW A-ON -> ESP 5V -->
+  <line x1="440" y1="140" x2="560" y2="140" stroke="#c00" stroke-width="2"/>
+
+  <!-- ============ ESP32-C3 ============ -->
+  <rect x="560" y="100" width="180" height="260" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="650" y="85" text-anchor="middle" fill="#8b1a1a" font-weight="600">U2  ESP32-C3 Super Mini</text>
+  <text x="570" y="145" fill="#8b1a1a">5V</text>
+  <text x="696" y="145" fill="#8b1a1a">3V3</text>
+  <text x="640" y="205" fill="#8b1a1a">GPIO8 (SDA)</text>
+  <text x="636" y="245" fill="#8b1a1a">GPIO9 (SCL)</text>
+  <text x="650" y="350" text-anchor="middle" fill="#8b1a1a">GND</text>
+  <text x="650" y="300" text-anchor="middle" fill="#555" font-size="11">sketch: 100 Hz sample</text>
+  <text x="650" y="316" text-anchor="middle" fill="#555" font-size="11">+ ESP-NOW batches</text>
+
+  <!-- ============ MPU6050 ============ -->
+  <rect x="860" y="100" width="140" height="260" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="930" y="85" text-anchor="middle" fill="#8b1a1a" font-weight="600">U3  MPU6050 (GY-521)</text>
+  <text x="870" y="145" fill="#8b1a1a">VCC</text>
+  <text x="870" y="205" fill="#8b1a1a">SDA</text>
+  <text x="870" y="245" fill="#8b1a1a">SCL</text>
+  <text x="870" y="285" fill="#8b1a1a">AD0</text>
+  <text x="930" y="350" text-anchor="middle" fill="#8b1a1a">GND</text>
+  <text x="930" y="316" text-anchor="middle" fill="#555" font-size="11">INT, XDA, XCL: nc</text>
+
+  <!-- ESP -> MPU wires -->
+  <line x1="740" y1="140" x2="860" y2="140" stroke="#d2691e" stroke-width="2"/>
+  <line x1="740" y1="200" x2="860" y2="200" stroke="#1a3d8f" stroke-width="2"/>
+  <line x1="740" y1="240" x2="860" y2="240" stroke="#1a7a2a" stroke-width="2"/>
+  <text x="800" y="132" text-anchor="middle" fill="#d2691e" font-size="11">3.3 V</text>
+  <text x="800" y="192" text-anchor="middle" fill="#1a3d8f" font-size="11">SDA</text>
+  <text x="800" y="232" text-anchor="middle" fill="#1a7a2a" font-size="11">SCL</text>
+
+  <!-- ============ GND rail ============ -->
+  <line x1="220" y1="260" x2="260" y2="260" stroke="#222" stroke-width="2"/>
+  <line x1="260" y1="260" x2="260" y2="500" stroke="#222" stroke-width="2"/>
+  <line x1="260" y1="500" x2="1000" y2="500" stroke="#222" stroke-width="2"/>
+  <line x1="650" y1="360" x2="650" y2="500" stroke="#222" stroke-width="2"/>
+  <line x1="930" y1="360" x2="930" y2="500" stroke="#222" stroke-width="2"/>
+  <line x1="860" y1="280" x2="830" y2="280" stroke="#222" stroke-width="2"/>
+  <line x1="830" y1="280" x2="830" y2="500" stroke="#222" stroke-width="2"/>
+  <!-- GND symbol -->
+  <line x1="260" y1="500" x2="260" y2="515" stroke="#222" stroke-width="2"/>
+  <line x1="246" y1="515" x2="274" y2="515" stroke="#222" stroke-width="2"/>
+  <line x1="252" y1="521" x2="268" y2="521" stroke="#222" stroke-width="2"/>
+  <line x1="257" y1="527" x2="263" y2="527" stroke="#222" stroke-width="2"/>
+  <text x="283" y="520" fill="#222">GND</text>
+  <!-- junction dots -->
+  <circle cx="650" cy="500" r="4" fill="#222"/>
+  <circle cx="830" cy="500" r="4" fill="#222"/>
+  <circle cx="930" cy="500" r="4" fill="#222"/>
+  <circle cx="260" cy="260" r="4" fill="#222"/>
+
+  <!-- ============ Notes ============ -->
+  <rect x="30" y="545" width="1000" height="95" fill="#fffbe6" stroke="#c9c2a8"/>
+  <text x="44" y="566" fill="#222" font-weight="600">Notes</text>
+  <text x="44" y="585" fill="#333">1. SW1 pole A breaks TP4056 OUT+ (battery voltage, 3.0 to 4.2 V) to the Super Mini 5V pin; its onboard regulator makes 3.3 V and holds down to about 3.5 V battery.</text>
+  <text x="44" y="603" fill="#333">2. MPU6050 GY-521 runs from the ESP32 3V3 pin. AD0 to GND sets address 0x68. I2C pull-ups are already on the GY-521 board. Keep SDA/SCL wires under 20 cm.</text>
+  <text x="44" y="621" fill="#333">3. Use a TP4056 module with DW01 protection (OUT+/OUT- separate from B+/B-) so the cell cannot over-discharge. USB only charges the cell.</text>
+  <text x="44" y="635" fill="#333">4. Mount the board and MPU6050 rigidly on the indoor unit casing; a loose mount adds its own vibration.</text>
+</svg>

@@ -4,6 +4,8 @@ Roadmap item: "Rewrite 1.1 around the research gap" (Critical, 1.1, 1.2, 1.5). S
 
 Checked against `Thesis II Proposal Draft.docx` as read on 2026-12-06. Figures come from `ACU RECORDS.xlsx` (see `documents/handoff/2026-12-06_acu_records_analysis.md`). The old `#ACU MASTERLIST 2024NOV26.xlsx` double-counts its units and is superseded.
 
+**Update 2026-12-07:** edits 1 to 6 are replaced by `2026-12-07_chapter1_1_revision.md`. Only edits 7 and 8 of this plan still apply.
+
 ## Decision
 
 The gap is stated in 1.1 from three facts: units are cleaned less often than scheduled and are not examined in between, PPO records hold no operating measurements, and labeled operating data do not exist. The study is a proof-of-concept toward continuous per-unit monitoring (Campus of the Future); it tests detection at weekly visits and does not claim continuous monitoring or failure forecasting.
@@ -16,7 +18,7 @@ The gap is stated in 1.1 from three facts: units are cleaned less often than sch
 
 ## Confirm before editing
 
-1. **PPO records.** Ask the Physical Plant Office to confirm that the cleaning log (to Nov 2026) and repair log are complete, and who owns them. Cite the file, owner, and date accessed in the proposal. If PPO supplies newer data, re-run the figures in the handoff note.
+1. **PPO records.** The records are PPO's own, shared with the researchers (confirmed 2026-12-07). Cite the file, owner, and date shared in the proposal.
 2. **31 units.** The draft says 31 units were identified at the two sites. The records list 67 units there, 57 of them split-type. State that 31 is the selected subset, or correct the number.
 3. **Literature gap.** The bracketed sentence in Edit 2 waits for the Chapter II rewrite. Do not fill it with a claim about prior work that Chapter II does not support.
 
@@ -90,7 +92,7 @@ This replaces the 13-MAR-23 example. Keep it as a one-clause example only if the
 
 ## Edit 8: 1.3, specific objectives 5 and 6
 
-Objective 1 stays: "at least one sensor measurement group" matches Hypothesis 1A.
+Objective 1 is reworded in edit 3 of `2026-12-07_chapter1_1_revision.md`.
 
 **Find:**
 
@@ -108,34 +110,22 @@ Objective 1 stays: "at least one sensor measurement group" matches Hypothesis 1A
 
 > To determine whether the false positive rate on held-out units stays within 5 percentage points of the in-sample rate.
 
-## Edit 9: 1.5, class-imbalance limitation
+## Edits 9 and 10: moved
 
-**Find** the figures "2,599 air conditioning units deployed campus-wide", "only 13 documented known-fault units", and "sample size of 30 to 40 units … only 0 to 3 naturally occurring abnormal observations".
-
-**Replace with** the records-based statement: PPO records list about 1,231 units and repair work orders for 105 of them, with no operating measurements, so labeled fault data cannot be assembled for training. Remove the "0 to 3" estimate; it no longer has a source. Keep the unsupervised-learning argument that follows.
-
-## Edit 10: 1.5, monitoring-frequency limitation
-
-**Find:**
-
-> This sampling frequency may cause transient or short-term failures occurring between visits to be missed.
-
-**Replace with:**
-
-> This sampling frequency may cause transient or short-term failures occurring between visits to be missed. Fault injection tests whether faults can be detected under controlled conditions; it does not show early detection of naturally developing degradation between visits.
+The 1.5 class-imbalance and monitoring-frequency changes are now part of `2026-12-05_limitations_rewrite.md`, which replaces the whole of 1.5. Make no 1.5 edits from this plan.
 
 ---
 
 ## Other sections affected
 
-| Section | Change | Roadmap item |
-|---|---|---|
-| 1.4 conceptual framework | Still lists voltage and set temperature as inputs | "Update the questions, objectives, and framework" |
-| Chapter II | Add the literature gap and comparison table; supplies the bracketed sentence in Edit 2 | "Add the comparison table and research gaps" |
-| 3.1 and 3.1.3 | The "13 known-fault units" claim and "30 to 40 units" wording | "Remove the claim that known-fault units will validate the system" |
-| 3.1.6 | H4a and H4b sections are missing; Objective 6 depends on them | "Apply the decisions from Stage 1 and write the procedures and pass rules for H3, H4a, and H4b" |
-| 3.1.1 | Check the research design overview for the old "close the gap" wording (not yet read) | none; add if found |
-| Chapter IV | The discussion should return to the gap and say what the results show about it | none yet |
+| Section                  | Change                                                                                 | Roadmap item                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 1.4 conceptual framework | Still lists voltage and set temperature as inputs                                      | "Update the questions, objectives, and framework"                                               |
+| Chapter II               | Add the literature gap and comparison table; supplies the bracketed sentence in Edit 2 | "Add the comparison table and research gaps"                                                    |
+| 3.1 and 3.1.3            | The "13 known-fault units" claim and "30 to 40 units" wording                          | "Remove the claim that known-fault units will validate the system"                              |
+| 3.1.6                    | H4a and H4b sections are missing; Objective 6 depends on them                          | "Apply the decisions from Stage 1 and write the procedures and pass rules for H3, H4a, and H4b" |
+| 3.1.1                    | Check the research design overview for the old "close the gap" wording (not yet read)  | none; add if found                                                                              |
+| Chapter IV               | The discussion should return to the gap and say what the results show about it         | none yet                                                                                        |
 
 ## Done when
 

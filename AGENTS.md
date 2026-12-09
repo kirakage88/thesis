@@ -4,10 +4,10 @@ Bachelor's thesis — Predictive Maintenance for Coiled Evaporators: ESP32-C3 + 
 
 **Architecture:** unsupervised anomaly detection only (Autoencoder, Isolation Forest, One-Class SVM, GMM); no supervised experiment is planned. A vibration spectrogram CNN is optional. PMV (H3) uses a separately measured room air speed and does not depend on the airflow sensor.
 
-**Sources of truth** (updated 2026-12-01):
+**Sources of truth** (updated 2026-12-07):
 
 1. `Thesis II Proposal Draft.docx` (repo root) — local copy of the SharePoint proposal, replaced from time to time, so re-read it before relying on details. It wins over everything else here.
-2. The Google Doc [THESIS ROADMAP](https://docs.google.com/document/d/1H-MVjj99Le9qZt49boVRJQHz27qde1EQ16uz9E26pyY/edit) — current 10-phase plan.
+2. The Google Doc [THESIS ROADMAP](https://docs.google.com/document/d/1H-MVjj99Le9qZt49boVRJQHz27qde1EQ16uz9E26pyY/edit) — current plan is the "Clean Roadmap" tab (6 stages, 61 checkbox steps; synced to the 2026-12-07 plans, plus the airflow spec correction added 2026-12-09). The first tab is the older roadmap. The Docs API can't read or set checkbox ticks: view them in the document preview, and the researchers tick boxes themselves.
 
 `THESIS ROADMAP.md`, `thesis_proposal.md`, and `Thesis Proposal.pdf` in the repo are old versions. Parts of the draft itself are still old (3.2–3.6 and parts of Chapter 1 describe the earlier supervised, voltage-based design); follow 3.1 where they conflict.
 
@@ -19,6 +19,25 @@ Scripts `0`–`5` in `codes/python/machine learning/` are Iris textbook exercise
 - Plans live in `documents/plans/` (one file per task). A plan names the files to touch, the exact changes, constraints from this file, and what "done" looks like. Implement the plan as written and flag anything that doesn't fit instead of improvising. Older plans that name Opencode as implementer are historical.
 - Reviews are reported as findings (file, problem, suggested fix); don't apply review fixes silently.
 - `documents/notes/` stays hand-written by the researchers only.
+
+## Firmware overhaul (decided 2026-12-07)
+
+- All firmware is being rewritten from scratch. **New work goes in `codes/calibration/` and `codes/experiment/` (Arduino sketches, each with its own vendored `libraries/`), the root `calibration/` (raw capture CSVs), and the root `experiment/` (schematics and notes for the new nodes).** Everything else (`codes/prototyping/`, `codes/testing/`, `mock_data/`, `designs/`, `schematics/`, etc.) is read-only reference: don't edit or build on it unless asked.
+- Write new sketches only when asked; otherwise help with interfacing, wiring, review, and plans. Sketch folder name must equal the `.ino` name.
+- Written so far (both compile with core 3.3.12 as of 2026-12-08; filter change not yet run on the board): `codes/calibration/mpu6050_check/` (bring-up: detects the sensor, prints 3-axis data with an OK/NO DATA/STUCK/IMPLAUSIBLE verdict) and `codes/calibration/mpu6050_offset/` (offset correction; plans `documents/plans/2026-12-07_mpu6050_check_firmware.md` and `..._mpu6050_offset_firmware.md`). Schematic: `experiment/vibration_node_schematic.jpg` (+ `.svg`): TP4056, 18650, DPDT push switch, ESP32-C3 Super Mini, MPU6050.
+- `codes/calibration/airflow_check/` (2026-12-09): on serial command `s`, outputs 100 samples at 10 Hz from GPIO3 (pin volts mean/min/max, sensor volts, airspeed); `capture_airflow.ps1` in the same folder saves them to `calibration/airflow_raw_<timestamp>.csv`. Run on the board 2026-12-09: still cups read 0.07 m/s mean (`airflow_raw_20261209_025338.csv`); household fan on fastest read 7.32 m/s mean, SD 0.62 (`..._025118.csv`). Electrical noise is small, and the output appears to update only every 2 s. Accuracy not yet validated. `codes/calibration/airflow_live/` is the continuous live view (Serial Monitor/Plotter, no command). Schematic: `experiment/airflow_node_schematic.svg`. Plan: `documents/plans/2026-12-09_airflow_check_firmware.md`.
+- **The vibration sensor is an MPU6500, not an MPU6050** (`WHO_AM_I` 0x70; found and kept 2026-12-08). This overrides "MPU6050" and "44 Hz" elsewhere in this file and in the draft. Accelerometer low-pass = register 0x1D (`ACCEL_CONFIG2`) = 0x03, about 41 Hz; `setFilterBandwidth()` does not filter this chip's accelerometer. It needs the Adafruit_MPU6050 copy in `codes/calibration/libraries/` (accepts 0x70). Sketch folder names keep `mpu6050_`. Plan: `documents/plans/2026-12-08_mpu6500_filter.md`.
+- MPU6050 settings decided 2026-12-07: **±4 g range, 44 Hz low-pass (`MPU6050_BAND_44_HZ`)**, identical in the check sketch, the offset sketch, and the data-collection firmware; changing either means re-running the offset calibration. Offset procedure (proposal draft, "Offset Correction Procedure for the MPU6050 Accelerometer"): +X up, +Z outward, +Y front; 5-min warm-up; 200 samples at 100 Hz; offset = mean of each axis, so corrected X, Y and Z are all 0 at rest (the X offset includes gravity, about +9.81 m/s²); a second 200 samples as a check. It is an offset correction only (no scale or frequency validation). `documents/plans/2026-12-01_mpu6050_calibration_section.md` (six-position) is superseded.
+- The old MPU6050 biases in the "Hardcoded calibration" section are superseded once the new offset run has results. The old sketches disagree with each other (±2 g vs. ±4 g, both with 21 Hz); don't copy their settings. The researchers update the proposal draft themselves; write draft text only when asked.
+- Vibration and airflow are separate ESP32-C3 nodes, because their placements clash: the MPU6050 node sits on or beside the indoor unit, and the airflow meter sits 3 m straight out from the louver (for now; changed from 5 m on 2026-12-07). The MPU6050 node goes on the right side of the unit as seen when facing it.
+- Four sensor nodes (decided 2026-12-07): Ambient (BME280 + three DS18B20), Current (SCT-013), Vibration (MPU6050 only; ESP32-C3 Super Mini: SDA GPIO8, SCL GPIO9, AD0 to GND, 0x68), Airflow. One receiver.
+- Airflow sensor: ready-made ZTS-3000-FSJT-V05 three-cup anemometer (not DIY), always implemented. Own 12 V DC outlet supply; ESP32-C3 on a 3.7 V cell at its 5V pin; two 10 kΩ divider on the signal; grounds joined. Validation text: `documents/draft/03_Chapter_3_1_10_5_Airflow_Sensor_Validation.docx`. The "conditional"/"if it passes validation" wording in the proposal draft is outdated; what happens to H3 if validation fails is not yet decided.
+- Fault set chosen "for now" 2026-12-07, pending adviser and technician agreement (`documents/plans/2026-12-07_fault_injection_F1_F3.md`): blocked return air, reduced fan speed, loose front panel. **Reduced refrigerant is kept as a fallback fault; do not mention it as a fallback in the proposal draft or draft text.** This overrides the draft's fault list until it is updated.
+- Both inverter and non-inverter split-type units are included (changed 2026-12-07; earlier non-inverter-only wording is superseded). Operating condition: cooling, 20 °C, maximum fan (except during the reduced-fan-speed fault), louver fixed with swing off, doors and windows closed; 5-min warm-up and stabilization (confirm in a pilot). Procedure text: `documents/plans/2026-12-07_experimental_procedure_3_1_10.md`.
+- Data collection (`documents/plans/2026-12-07_receiver_data_collection.md`): nodes → ESP-NOW → receiver → USB → laptop Python logger → one folder of raw CSVs per trial. No database for now. Code not yet written. DS18B20 sampling rate is undecided (12-bit cannot do 10 Hz).
+- Illustrations: `experiment/fault_injection_3d.html` (interactive, all candidate faults) and `experiment/fault_injection_diagram.svg`.
+- Vibration needs 100 Hz sampling on a fixed 10 ms timer, accelerometer filter 0x1D = 0x03 (about 41 Hz), batched ESP-NOW packets (≤ 250 bytes), and a sequence number plus start timestamp per batch. Nodes must be time-aligned within each 60-s trial.
+- The sections below that describe `codes/prototyping/` (Firmware, ESP-NOW, TFT) describe the old generation. `accel_sender` samples at ~0.33 Hz with a 21 Hz filter and is unusable for vibration.
 
 ## Start here
 
@@ -39,7 +58,7 @@ Sampling:
 
 - 31 healthy units (fallback 20) at SBM-AVR and the College of Engineering Building; split-type only. One portable kit only (confirmed 2026-12-05), so there is no kit-ID confound check or kit-to-kit comparison; draft 3.1.4, 3.1.5 (Table 3.5), and 3.1.7 still describe two kits and need fixing.
 - 6 visits per healthy unit ideal, 5 minimum; 10 trials of 60 s per visit. 10 Hz for all channels except vibration (100 Hz).
-- 1–2 separate fault-injection units (campus, or residential as fallback), never used for fitting. Faults: blocked return air, reduced refrigerant, misaligned fan; pre/post/recovery, 10 trials each.
+- 1–2 separate fault-injection units (campus, or residential as fallback), never used for fitting. Faults: blocked return air, reduced fan speed, loose front panel; pre/post/recovery, 10 trials each.
 
 Key rules:
 
@@ -60,7 +79,7 @@ Key rules:
 Open conflicts in the draft — ask the researchers, don't pick silently:
 
 - Minimum visits appears as both 5 and 3; "30–40 units" still appears.
-- Airflow is in the 20-feature vector but also "only if built".
+- The draft still treats airflow as conditional ("only if built", H3 tested only if it passes validation), although the sensor is now always implemented.
 
 ## Firmware (Arduino / ESP32)
 

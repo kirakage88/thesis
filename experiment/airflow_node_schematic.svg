@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 680" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <rect width="1060" height="680" fill="#f6f4ee"/>
+  <text x="30" y="34" font-size="20" font-weight="600" fill="#222">Airflow node (temporary schematic): ESP32-C3 Super Mini + ZTS-3000-FSJT-V05 anemometer</text>
+
+  <!-- ============ TP4056 ============ -->
+  <rect x="60" y="100" width="160" height="200" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="140" y="85" text-anchor="middle" fill="#8b1a1a" font-weight="600">U1  TP4056 (USB-C)</text>
+  <text x="70" y="145" fill="#8b1a1a">IN+</text>
+  <text x="70" y="265" fill="#8b1a1a">IN-</text>
+  <text x="168" y="145" fill="#8b1a1a">OUT+</text>
+  <text x="168" y="265" fill="#8b1a1a">OUT-</text>
+  <text x="84" y="292" fill="#8b1a1a">B+</text>
+  <text x="164" y="292" fill="#8b1a1a">B-</text>
+  <line x1="30" y1="140" x2="60" y2="140" stroke="#c00" stroke-width="2"/>
+  <line x1="30" y1="260" x2="60" y2="260" stroke="#222" stroke-width="2"/>
+  <text x="6" y="132" fill="#555" font-size="11">USB 5V</text>
+  <text x="6" y="252" fill="#555" font-size="11">USB GND</text>
+
+  <!-- ============ Battery ============ -->
+  <rect x="60" y="380" width="160" height="60" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="140" y="415" text-anchor="middle" fill="#222">BT1  18650 Li-ion 3.7 V</text>
+  <text x="104" y="397" fill="#c00" font-weight="700">+</text>
+  <text x="176" y="397" fill="#222" font-weight="700">-</text>
+  <line x1="100" y1="300" x2="100" y2="380" stroke="#c00" stroke-width="2"/>
+  <line x1="180" y1="300" x2="180" y2="380" stroke="#222" stroke-width="2"/>
+
+  <!-- ============ DPDT push switch ============ -->
+  <rect x="310" y="100" width="110" height="160" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="365" y="85" text-anchor="middle" fill="#8b1a1a" font-weight="600">SW1  DPDT push</text>
+  <text x="320" y="145" fill="#8b1a1a">A-COM</text>
+  <text x="374" y="145" fill="#8b1a1a">A-ON</text>
+  <text x="365" y="182" text-anchor="middle" fill="#555" font-size="11">pole A: power</text>
+  <text x="320" y="225" fill="#8b1a1a">B</text>
+  <text x="400" y="225" fill="#8b1a1a">B</text>
+  <text x="365" y="248" text-anchor="middle" fill="#555" font-size="11">pole B unused</text>
+  <line x1="310" y1="220" x2="298" y2="220" stroke="#777" stroke-width="2"/>
+  <line x1="420" y1="220" x2="432" y2="220" stroke="#777" stroke-width="2"/>
+  <path d="M292 214l12 12M304 214l-12 12M426 214l12 12M438 214l-12 12" stroke="#1a3d8f" stroke-width="2"/>
+
+  <line x1="220" y1="140" x2="310" y2="140" stroke="#c00" stroke-width="2"/>
+  <line x1="420" y1="140" x2="500" y2="140" stroke="#c00" stroke-width="2"/>
+
+  <!-- ============ ESP32-C3 ============ -->
+  <rect x="500" y="100" width="180" height="260" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="590" y="85" text-anchor="middle" fill="#8b1a1a" font-weight="600">U2  ESP32-C3 Super Mini</text>
+  <text x="510" y="145" fill="#8b1a1a">5V</text>
+  <text x="670" y="245" text-anchor="end" fill="#8b1a1a">GPIO3 (ADC1)</text>
+  <text x="590" y="350" text-anchor="middle" fill="#8b1a1a">GND</text>
+  <text x="590" y="300" text-anchor="middle" fill="#555" font-size="11">full sketch (not written):</text>
+  <text x="590" y="316" text-anchor="middle" fill="#555" font-size="11">10 Hz airspeed + ESP-NOW</text>
+
+  <!-- ============ Anemometer ============ -->
+  <rect x="860" y="100" width="170" height="200" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="945" y="85" text-anchor="middle" fill="#8b1a1a" font-weight="600">U3  ZTS-3000-FSJT-V05</text>
+  <text x="945" y="140" text-anchor="middle" fill="#555" font-size="11">three-cup anemometer</text>
+  <text x="945" y="157" text-anchor="middle" fill="#555" font-size="11">0 to 30 m/s, 0 to 5 V out</text>
+  <text x="870" y="245" fill="#8b1a1a">Blue = SIG (+)</text>
+  <text x="870" y="200" fill="#8b1a1a">Yellow = SIG (-)</text>
+  <path d="M860 195H850V500" fill="none" stroke="#c9a000" stroke-width="3"/>
+  <circle cx="850" cy="500" r="4" fill="#222"/>
+  <text x="900" y="290" text-anchor="middle" fill="#8b1a1a">Black</text>
+  <text x="990" y="290" text-anchor="middle" fill="#8b1a1a">Brown</text>
+
+  <!-- ============ 12 V supply ============ -->
+  <rect x="860" y="380" width="170" height="70" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="900" y="398" text-anchor="middle" fill="#222" font-weight="700">-</text>
+  <text x="990" y="398" text-anchor="middle" fill="#c00" font-weight="700">+</text>
+  <text x="945" y="422" text-anchor="middle" fill="#222">PS1  12 V DC adapter</text>
+  <text x="945" y="440" text-anchor="middle" fill="#555" font-size="11">wall outlet, sensor only</text>
+  <line x1="900" y1="300" x2="900" y2="380" stroke="#222" stroke-width="2"/>
+  <line x1="990" y1="300" x2="990" y2="380" stroke="#7a4a1e" stroke-width="3"/>
+  <text x="982" y="345" text-anchor="end" fill="#7a4a1e" font-size="11">12 V</text>
+
+  <!-- ============ Voltage divider ============ -->
+  <line x1="860" y1="240" x2="810" y2="240" stroke="#1a5fd0" stroke-width="2"/>
+  <rect x="750" y="230" width="60" height="20" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="780" y="220" text-anchor="middle" fill="#8b1a1a">R1 10 kΩ</text>
+  <line x1="680" y1="240" x2="750" y2="240" stroke="#1a3d8f" stroke-width="2"/>
+  <line x1="720" y1="240" x2="720" y2="380" stroke="#1a3d8f" stroke-width="2"/>
+  <rect x="710" y="380" width="20" height="60" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="740" y="415" fill="#8b1a1a">R2 10 kΩ</text>
+  <line x1="720" y1="440" x2="720" y2="500" stroke="#222" stroke-width="2"/>
+  <circle cx="720" cy="240" r="4" fill="#1a3d8f"/>
+  <text x="844" y="260" text-anchor="end" fill="#1a5fd0" font-size="11">0 to 5 V</text>
+  <text x="726" y="268" fill="#1a3d8f" font-size="11">0 to 2.5 V</text>
+
+  <!-- ============ GND rail ============ -->
+  <line x1="220" y1="260" x2="260" y2="260" stroke="#222" stroke-width="2"/>
+  <line x1="260" y1="260" x2="260" y2="500" stroke="#222" stroke-width="2"/>
+  <line x1="260" y1="500" x2="900" y2="500" stroke="#222" stroke-width="2"/>
+  <line x1="590" y1="360" x2="590" y2="500" stroke="#222" stroke-width="2"/>
+  <line x1="900" y1="450" x2="900" y2="500" stroke="#222" stroke-width="2"/>
+  <line x1="260" y1="500" x2="260" y2="515" stroke="#222" stroke-width="2"/>
+  <line x1="246" y1="515" x2="274" y2="515" stroke="#222" stroke-width="2"/>
+  <line x1="252" y1="521" x2="268" y2="521" stroke="#222" stroke-width="2"/>
+  <line x1="257" y1="527" x2="263" y2="527" stroke="#222" stroke-width="2"/>
+  <text x="283" y="520" fill="#222">GND (common)</text>
+  <circle cx="260" cy="260" r="4" fill="#222"/>
+  <circle cx="590" cy="500" r="4" fill="#222"/>
+  <circle cx="720" cy="500" r="4" fill="#222"/>
+
+  <!-- ============ Notes ============ -->
+  <rect x="30" y="545" width="1000" height="118" fill="#fffbe6" stroke="#c9c2a8"/>
+  <text x="44" y="566" fill="#222" font-weight="600">Notes</text>
+  <text x="44" y="585" fill="#333">1. Wire colours follow an Arduino Forum user's report for this model, not a manufacturer manual. Blue = signal, yellow = signal ground.</text>
+  <text x="44" y="603" fill="#333">2. R1 and R2 halve the signal. Airspeed (m/s) = 12 × volts at GPIO3. Starting wind speed is 0.4 to 0.8 m/s; accuracy is ±3% of reading.</text>
+  <text x="44" y="621" fill="#333">3. 12 V powers the sensor only; never connect it to the ESP32-C3. Join the 12 V negative, black, yellow and the ESP32 GND.</text>
+  <text x="44" y="639" fill="#333">4. The cell feeds the 5V pin (never 3V3) through SW1. Switch SW1 off before connecting USB to the ESP32. USB on the TP4056 only charges the cell.</text>
+  <text x="44" y="655" fill="#333">5. Use a TP4056 module with DW01 protection (OUT+/OUT- separate from B+/B-).</text>
+</svg>
