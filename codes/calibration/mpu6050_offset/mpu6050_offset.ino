@@ -3,10 +3,14 @@
 // Plans: documents/plans/2026-12-07_mpu6050_offset_firmware.md, 2026-12-08_mpu6500_filter.md
 // Procedure: "Offset Correction Procedure for the MPU6050 Accelerometer" in the proposal draft.
 //
-// Orientation: sensor against a rigid vertical surface, +X up, +Z outward, +Y to the front.
-// Target after correction: X = 0, Y = 0, Z = 0. Gravity (about +9.81 m/s^2 on X)
-// is removed together with the X offset.
-//
+// Orientation (the paper's frame): sensor against a rigid vertical surface, +X up,
+// +Z outward, +Y to the front. As mounted, the chip's own X and Y arrows point the opposite
+// way (they read negative), so the sketch multiplies X and Y by -1 right after reading
+// (SIGN_X, SIGN_Y). Everything printed and every offset is in the paper's frame:
+// gravity reads about +9.81 m/s^2 on X.
+// Target after correction: X = 0, Y = 0, Z = 0. Gravity is removed together with the X offset.
+// The same sign flip must be used in the data-collection firmware.
+
 // Board: ESP32-C3 Super Mini. SDA = GPIO8, SCL = GPIO9, AD0 -> GND (0x68).
 // Serial monitor: 115200, line ending "Newline". If nothing prints, set USB CDC On Boot > Enabled.
 //
@@ -36,6 +40,8 @@ constexpr uint32_t SAMPLE_PERIOD_US = 10000;  // 100 Hz
 constexpr uint32_t WARMUP_S = 300;
 
 const float EXPECTED[3] = {0.0f, 0.0f, 0.0f};  // target after correction
+constexpr float SIGN_X = -1.0f;  // chip X reads opposite to the paper's +X
+constexpr float SIGN_Y = -1.0f;  // chip Y reads opposite to the paper's +Y
 const char AXIS_NAME[3] = {'X', 'Y', 'Z'};
 
 Adafruit_MPU6050 mpu;
@@ -99,7 +105,7 @@ bool record(const char *stage, Stats &out) {
 
     sensors_event_t a, g, temp;
     mpu.getEvent(&a, &g, &temp);
-    float v[3] = {a.acceleration.x, a.acceleration.y, a.acceleration.z};
+    float v[3] = {SIGN_X * a.acceleration.x, SIGN_Y * a.acceleration.y, a.acceleration.z};
 
     for (int k = 0; k < 3; k++) {
       sum[k] += v[k];
@@ -152,11 +158,11 @@ void doBefore() {
   printTiming(s);
   if (warmupSkipped) Serial.println(F("NOTE: warm-up was skipped; do not use these offsets for the thesis."));
   if (fabsf(s.mean[1]) > 3.0f || fabsf(s.mean[2]) > 3.0f || s.mean[0] < 7.0f) {
-    Serial.println(F("WARNING: sensor is probably not in the +X-up orientation (+Z out, +Y front)."));
+    Serial.println(F("WARNING: sensor is probably not in the +X-up orientation (+Z out, +Y front); X should read about +9.81 after the sign flip."));
   }
 
   Serial.println();
-  Serial.println(F("Paste-ready constants (AX_OFFSET includes gravity):"));
+  Serial.println(F("Paste-ready constants (AX_OFFSET includes gravity, about +9.81):"));
   Serial.printf("const float AX_OFFSET = %.6f;\n", offset[0]);
   Serial.printf("const float AY_OFFSET = %.6f;\n", offset[1]);
   Serial.printf("const float AZ_OFFSET = %.6f;\n", offset[2]);
@@ -227,7 +233,7 @@ void setup() {
   }
 
   Serial.println(F("Range +/-4 g, filter 41 Hz, 100 Hz sampling."));
-  Serial.println(F("Mount: vertical surface, +X up, +Z outward, +Y to the front. Do not touch it."));
+  Serial.println(F("Mount: vertical surface, +X up, +Z outward, +Y to the front (chip X/Y read negative; flipped in code). Do not touch it."));
   Serial.printf("Warm-up: %lu s.\n", (unsigned long)WARMUP_S);
   warmupStartMs = millis();
   lastCountdownMs = warmupStartMs;
