@@ -1,0 +1,236 @@
+// ESP-NOW test sender (throwaway). Flash on boards 1 to 4 (Ambient, Current, Vibration, Airflow).
+// Plan: documents/plans/2026-12-16_espnow_tests.md. Procedures: calibration/espnow/.
+// ESP32 Arduino core 3.x, ESP32-C3 Super Mini, USB CDC On Boot: Enabled, Serial 115200.
+//
+// Change ONLY the SETTINGS block, then flash. Never connects to a Wi-Fi network.
+
+#include <WiFi.h>
+#include <esp_now.h>
+#include <esp_wifi.h>
+#include "espnow_proto.h"
+
+// ======================= SETTINGS =======================
+#define NODE_ID 1  // 1 ambient, 2 current, 3 vibration, 4 airflow (the board's role in the tests)
+#define CHANNEL 1  // same on every board
+
+// MAC address of board R (the receiver). Read it from R's Serial output at boot ("BOOT,R,<mac>").
+// The sketch refuses to run until this is set.
+static const uint8_t RECEIVER_MAC[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+
+// What traffic to send:
+#define TEST_T1A 0       // T1a: 100-byte packets, 10 per second
+#define TEST_PLANNED 1   // T2a/T3/T4: this node's planned packet size and rate
+#define TEST_DOUBLE 2    // T2b: planned traffic at twice the packet rate
+#define TEST_MAXSIZE 3   // T2c: 250-byte packets, 20 per second
+#define TEST_MODE TEST_PLANNED
+
+#define START_MODE 0     // 0 = free-run from boot (T1 to T3); 1 = wait for START from the receiver (T4, T5)
+#define TRIAL_SECONDS 60 // START_MODE 1 only: stop after this many seconds (0 = run until ABORT)
+#define SEND_DATA 1      // 0 = echo commands only, send no data (T1b)
+
+// #define TX_POWER WIFI_POWER_19_5dBm  // uncomment only for the T3 transmit-power test
+// ========================================================
+
+// Planned traffic per node (fake counters). Packet bytes = 13 header + samples * values * bytesPer.
+struct Profile {
+  uint8_t samples;   // samples per packet
+  uint8_t values;    // values per sample
+  uint8_t bytesPer;  // bytes per value (2 or 4)
+  uint16_t rateHz;   // samples per second
+};
+static const Profile PROFILES[4] = {
+    {10, 2, 4, 10},   // 1 ambient:   93 bytes, 1 packet/s
+    {10, 1, 4, 10},   // 2 current:   53 bytes, 1 packet/s
+    {25, 3, 2, 100},  // 3 vibration: 163 bytes, 4 packets/s
+    {10, 1, 4, 10},   // 4 airflow:   53 bytes, 1 packet/s
+};
+
+static uint8_t buf[MAX_PACKET];
+
+// traffic parameters derived from TEST_MODE
+static uint8_t curSamples, curValues, curBytes;
+static uint16_t rateEff;      // effective samples per second
+static uint32_t intervalUs;   // time between packets
+static size_t fixedTotal = 0; // > 0 = fixed-size test packet of this many bytes
+
+// state
+static volatile bool running = false;
+static volatile bool startReq = false, abortReq = false;
+static volatile uint16_t startTrialReq = 0;
+static volatile uint32_t startRxUs = 0;
+static uint16_t trialId = 0;
+static uint16_t seq = 0;
+static uint32_t sampleIdx = 0;
+static uint32_t t0Ms = 0, nextSendUs = 0;
+static uint32_t sentTotal = 0, okCount = 0, failCount = 0, ignoredStarts = 0;
+static uint32_t lastStatMs = 0;
+
+// echo queue (callback pushes, loop pops)
+static volatile uint16_t echoQ[32];
+static volatile uint8_t echoHead = 0, echoTail = 0;
+
+static void onSent(const wifi_tx_info_t *info, esp_now_send_status_t status) {
+  if (status == ESP_NOW_SEND_SUCCESS) okCount++; else failCount++;
+}
+
+// Keep the callback minimal: copy what is needed and set flags.
+static void onRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  if (len < (int)HEADER_SIZE) return;
+  const PacketHeader *h = (const PacketHeader *)data;
+  if (h->version != PROTO_VERSION) return;
+  if (h->msg_type == MSG_CMD) {
+    uint8_t next = (echoHead + 1) & 31;
+    if (next != echoTail) { echoQ[echoHead] = h->seq; echoHead = next; }
+  } else if (h->msg_type == MSG_START) {
+    if (running && h->trial_id == trialId) { ignoredStarts++; return; }  // repeated START, same trial: ignore
+    startRxUs = micros();
+    startTrialReq = h->trial_id;
+    startReq = true;
+  } else if (h->msg_type == MSG_ABORT) {
+    abortReq = true;
+  }
+}
+
+static void sendHeaderOnly(uint8_t type, uint16_t trial, uint16_t s, const uint8_t *extra, size_t extraLen) {
+  PacketHeader *h = (PacketHeader *)buf;
+  h->version = PROTO_VERSION; h->msg_type = type; h->node_id = NODE_ID; h->flags = 0;
+  h->trial_id = trial; h->seq = s; h->t_first_ms = millis() - t0Ms; h->count = 0;
+  if (extra && extraLen) memcpy(buf + HEADER_SIZE, extra, extraLen);
+  esp_now_send(RECEIVER_MAC, buf, HEADER_SIZE + extraLen);
+}
+
+static void sendData() {
+  PacketHeader *h = (PacketHeader *)buf;
+  h->version = PROTO_VERSION; h->msg_type = MSG_DATA; h->node_id = NODE_ID; h->flags = 0;
+  h->trial_id = trialId; h->seq = seq;
+  uint32_t nowMs = millis() - t0Ms;
+  size_t len;
+  if (fixedTotal > 0) {
+    h->t_first_ms = nowMs; h->count = 0;
+    for (size_t i = HEADER_SIZE; i < fixedTotal; i++) buf[i] = (uint8_t)(seq + i);
+    len = fixedTotal;
+  } else {
+    uint32_t span = (uint32_t)(curSamples - 1) * 1000UL / rateEff;
+    h->t_first_ms = (nowMs > span) ? (nowMs - span) : 0;
+    h->count = curSamples;
+    uint8_t *p = buf + HEADER_SIZE;
+    for (uint8_t s = 0; s < curSamples; s++) {
+      uint32_t v = sampleIdx + s;  // the "reading" is just the sample counter
+      for (uint8_t k = 0; k < curValues; k++) {
+        if (curBytes == 2) { uint16_t w = (uint16_t)v; memcpy(p, &w, 2); }
+        else { memcpy(p, &v, 4); }
+        p += curBytes;
+      }
+    }
+    len = p - buf;
+    sampleIdx += curSamples;
+  }
+  esp_err_t r = esp_now_send(RECEIVER_MAC, buf, len);
+  if (r != ESP_OK) failCount++;
+  sentTotal++;
+  seq++;
+}
+
+static void beginRun(uint16_t trial) {
+  trialId = trial; seq = 0; sampleIdx = 0; sentTotal = 0;
+  t0Ms = millis();
+  nextSendUs = micros() + intervalUs;
+  running = true;
+}
+
+static void setupTraffic() {
+  const Profile &pr = PROFILES[NODE_ID - 1];
+  curSamples = pr.samples; curValues = pr.values; curBytes = pr.bytesPer; rateEff = pr.rateHz;
+#if TEST_MODE == TEST_T1A
+  fixedTotal = 100; intervalUs = 100000;
+#elif TEST_MODE == TEST_MAXSIZE
+  fixedTotal = MAX_PACKET; intervalUs = 50000;
+#elif TEST_MODE == TEST_DOUBLE
+  rateEff = pr.rateHz * 2;
+  intervalUs = (uint32_t)((uint64_t)pr.samples * 1000000ULL / rateEff);
+#else
+  intervalUs = (uint32_t)((uint64_t)pr.samples * 1000000ULL / rateEff);
+#endif
+}
+
+void setup() {
+  Serial.begin(115200);
+  uint32_t w = millis();
+  while (!Serial && millis() - w < 2000) delay(10);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect();
+  esp_wifi_set_ps(WIFI_PS_NONE);
+  esp_wifi_set_channel(CHANNEL, WIFI_SECOND_CHAN_NONE);
+#ifdef TX_POWER
+  WiFi.setTxPower(TX_POWER);
+#endif
+
+  setupTraffic();
+  Serial.printf("BOOT,%d,%s,ch%d,test%d,start%d,pkt_us%u\n", NODE_ID, WiFi.macAddress().c_str(), CHANNEL, TEST_MODE, START_MODE, (unsigned)intervalUs);
+
+  if (esp_now_init() != ESP_OK) { Serial.println("ERR,esp_now_init failed"); while (true) delay(1000); }
+  esp_now_register_send_cb(onSent);
+  esp_now_register_recv_cb(onRecv);
+
+  esp_now_peer_info_t peer = {};
+  memcpy(peer.peer_addr, RECEIVER_MAC, 6);
+  peer.channel = CHANNEL;
+  peer.ifidx = WIFI_IF_STA;
+  peer.encrypt = false;
+  if (esp_now_add_peer(&peer) != ESP_OK) Serial.println("ERR,add_peer failed");
+
+#if START_MODE == 0
+  beginRun(0);
+#endif
+}
+
+void loop() {
+  static const uint8_t zeroMac[6] = {0, 0, 0, 0, 0, 0};
+  if (memcmp(RECEIVER_MAC, zeroMac, 6) == 0) {
+    Serial.println("ERR,set RECEIVER_MAC in the SETTINGS block, then reflash");
+    delay(2000);
+    return;
+  }
+
+  // echo numbered commands back (T1b)
+  while (echoTail != echoHead) {
+    uint16_t s = echoQ[echoTail];
+    echoTail = (echoTail + 1) & 31;
+    sendHeaderOnly(MSG_ECHO, trialId, s, nullptr, 0);
+  }
+
+  if (abortReq) {
+    abortReq = false;
+    running = false;
+    Serial.printf("ABORT,%d,trial%u,sent%lu\n", NODE_ID, trialId, (unsigned long)sentTotal);
+  }
+
+  if (startReq) {
+    startReq = false;
+    uint32_t rx = startRxUs;
+    beginRun(startTrialReq);
+    sendHeaderOnly(MSG_START_ACK, trialId, 0, (const uint8_t *)&rx, 4);
+    Serial.printf("START,%d,trial%u\n", NODE_ID, trialId);
+  }
+
+#if SEND_DATA
+  if (running && (int32_t)(micros() - nextSendUs) >= 0) {
+    sendData();
+    nextSendUs += intervalUs;
+    if ((int32_t)(micros() - nextSendUs) > (int32_t)(5 * intervalUs)) nextSendUs = micros() + intervalUs;  // resync if far behind
+  }
+#endif
+
+#if START_MODE == 1 && TRIAL_SECONDS > 0
+  if (running && millis() - t0Ms >= (uint32_t)TRIAL_SECONDS * 1000UL) {
+    running = false;
+    Serial.printf("DONE,%d,trial%u,sent%lu,ok%lu,fail%lu\n", NODE_ID, trialId, (unsigned long)sentTotal, (unsigned long)okCount, (unsigned long)failCount);
+  }
+#endif
+
+  if (millis() - lastStatMs >= 5000) {
+    lastStatMs = millis();
+    Serial.printf("STAT,%d,ms%lu,sent%lu,ok%lu,fail%lu,ignoredSTART%lu\n", NODE_ID, (unsigned long)lastStatMs, (unsigned long)sentTotal, (unsigned long)okCount, (unsigned long)failCount, (unsigned long)ignoredStarts);
+  }
+}
