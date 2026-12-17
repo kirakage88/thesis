@@ -10,7 +10,7 @@
 #include "espnow_proto.h"
 
 // ======================= SETTINGS =======================
-#define NODE_ID 1  // 1 ambient, 2 current, 3 vibration, 4 airflow (the board's role in the tests)
+#define NODE_ID 0  // 0 = pick by this board's MAC (table below); 1 ambient, 2 current, 3 vibration, 4 airflow to force
 #define CHANNEL 1  // same on every board
 
 // MAC address of board R (the receiver). Read it from R's Serial output at boot ("BOOT,R,<mac>").
@@ -28,7 +28,8 @@ static const uint8_t RECEIVER_MAC[6] = {0x48, 0xF6, 0xEE, 0x11, 0xF2, 0x6C};
 #define TRIAL_SECONDS 60 // START_MODE 1 only: stop after this many seconds (0 = run until ABORT)
 #define SEND_DATA 1      // 0 = echo commands only, send no data (T1b)
 
-// #define TX_POWER WIFI_POWER_19_5dBm  // uncomment only for the T3 transmit-power test
+#define LONG_RANGE 1  // 1 = ESP-NOW long-range mode (T3 test, 2026-12-17); use the same value on R and the nodes
+#define TX_POWER WIFI_POWER_8_5dBm  // used since T1 (2026-12-17); comment out for default power
 // ========================================================
 
 // Planned traffic per node (fake counters). Packet bytes = 13 header + samples * values * bytesPer.
@@ -44,6 +45,15 @@ static const Profile PROFILES[4] = {
     {25, 3, 2, 100},  // 3 vibration: 163 bytes, 4 packets/s
     {10, 1, 4, 10},   // 4 airflow:   53 bytes, 1 packet/s
 };
+
+// MACs of boards 1 to 4 as read in T1 (used when NODE_ID is 0).
+static const uint8_t BOARD_MACS[4][6] = {
+    {0xE0, 0x72, 0xA1, 0x72, 0x22, 0x94},  // 1 ambient
+    {0xE0, 0x72, 0xA1, 0x6F, 0xF8, 0x6C},  // 2 current
+    {0xE0, 0x72, 0xA1, 0x72, 0x29, 0x00},  // 3 vibration
+    {0xB8, 0x1F, 0x3F, 0xE4, 0xC7, 0x78},  // 4 airflow
+};
+static uint8_t nodeId = NODE_ID;
 
 static uint8_t buf[MAX_PACKET];
 
@@ -69,6 +79,16 @@ static uint32_t lastStatMs = 0;
 static volatile uint16_t echoQ[32];
 static volatile uint8_t echoHead = 0, echoTail = 0;
 
+// ESP-NOW long-range mode: send to this peer with Espressif's LR modulation (250 kbit/s).
+static void useLongRange(const uint8_t *mac) {
+#if LONG_RANGE
+  esp_now_rate_config_t rc = {};
+  rc.phymode = WIFI_PHY_MODE_LR;
+  rc.rate = WIFI_PHY_RATE_LORA_250K;
+  if (esp_now_set_peer_rate_config(mac, &rc) != ESP_OK) Serial.println("ERR,long-range rate not set");
+#endif
+}
+
 static void onSent(const wifi_tx_info_t *info, esp_now_send_status_t status) {
   if (status == ESP_NOW_SEND_SUCCESS) okCount++; else failCount++;
 }
@@ -93,7 +113,7 @@ static void onRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len
 
 static void sendHeaderOnly(uint8_t type, uint16_t trial, uint16_t s, const uint8_t *extra, size_t extraLen) {
   PacketHeader *h = (PacketHeader *)buf;
-  h->version = PROTO_VERSION; h->msg_type = type; h->node_id = NODE_ID; h->flags = 0;
+  h->version = PROTO_VERSION; h->msg_type = type; h->node_id = nodeId; h->flags = 0;
   h->trial_id = trial; h->seq = s; h->t_first_ms = millis() - t0Ms; h->count = 0;
   if (extra && extraLen) memcpy(buf + HEADER_SIZE, extra, extraLen);
   esp_now_send(RECEIVER_MAC, buf, HEADER_SIZE + extraLen);
@@ -101,7 +121,7 @@ static void sendHeaderOnly(uint8_t type, uint16_t trial, uint16_t s, const uint8
 
 static void sendData() {
   PacketHeader *h = (PacketHeader *)buf;
-  h->version = PROTO_VERSION; h->msg_type = MSG_DATA; h->node_id = NODE_ID; h->flags = 0;
+  h->version = PROTO_VERSION; h->msg_type = MSG_DATA; h->node_id = nodeId; h->flags = 0;
   h->trial_id = trialId; h->seq = seq;
   uint32_t nowMs = millis() - t0Ms;
   size_t len;
@@ -139,7 +159,7 @@ static void beginRun(uint16_t trial) {
 }
 
 static void setupTraffic() {
-  const Profile &pr = PROFILES[NODE_ID - 1];
+  const Profile &pr = PROFILES[nodeId - 1];
   curSamples = pr.samples; curValues = pr.values; curBytes = pr.bytesPer; rateEff = pr.rateHz;
 #if TEST_MODE == TEST_T1A
   fixedTotal = 100; intervalUs = 100000;
@@ -162,12 +182,21 @@ void setup() {
   WiFi.disconnect();
   esp_wifi_set_ps(WIFI_PS_NONE);
   esp_wifi_set_channel(CHANNEL, WIFI_SECOND_CHAN_NONE);
+#if LONG_RANGE
+  // allow LR as well as normal Wi-Fi, so normal packets can still be received
+  if (esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_LR) != ESP_OK) Serial.println("ERR,long-range protocol not set");
+#endif
 #ifdef TX_POWER
   WiFi.setTxPower(TX_POWER);
 #endif
 
+  uint8_t own[6];
+  WiFi.macAddress(own);
+  for (int n = 0; nodeId == 0 && n < 4; n++) if (memcmp(own, BOARD_MACS[n], 6) == 0) nodeId = n + 1;
+  while (nodeId == 0) { Serial.printf("ERR,unknown board %s: add it to BOARD_MACS or set NODE_ID\n", WiFi.macAddress().c_str()); delay(2000); }
+
   setupTraffic();
-  Serial.printf("BOOT,%d,%s,ch%d,test%d,start%d,pkt_us%u\n", NODE_ID, WiFi.macAddress().c_str(), CHANNEL, TEST_MODE, START_MODE, (unsigned)intervalUs);
+  Serial.printf("BOOT,%d,%s,ch%d,test%d,start%d,pkt_us%u,lr%d\n", nodeId, WiFi.macAddress().c_str(), CHANNEL, TEST_MODE, START_MODE, (unsigned)intervalUs, LONG_RANGE);
 
   if (esp_now_init() != ESP_OK) { Serial.println("ERR,esp_now_init failed"); while (true) delay(1000); }
   esp_now_register_send_cb(onSent);
@@ -179,6 +208,7 @@ void setup() {
   peer.ifidx = WIFI_IF_STA;
   peer.encrypt = false;
   if (esp_now_add_peer(&peer) != ESP_OK) Serial.println("ERR,add_peer failed");
+  useLongRange(RECEIVER_MAC);
 
 #if START_MODE == 0
   beginRun(0);
@@ -203,7 +233,7 @@ void loop() {
   if (abortReq) {
     abortReq = false;
     running = false;
-    Serial.printf("ABORT,%d,trial%u,sent%lu\n", NODE_ID, trialId, (unsigned long)sentTotal);
+    Serial.printf("ABORT,%d,trial%u,sent%lu\n", nodeId, trialId, (unsigned long)sentTotal);
   }
 
   if (startReq) {
@@ -211,7 +241,7 @@ void loop() {
     uint32_t rx = startRxUs;
     beginRun(startTrialReq);
     sendHeaderOnly(MSG_START_ACK, trialId, 0, (const uint8_t *)&rx, 4);
-    Serial.printf("START,%d,trial%u\n", NODE_ID, trialId);
+    Serial.printf("START,%d,trial%u\n", nodeId, trialId);
   }
 
 #if SEND_DATA
@@ -225,12 +255,12 @@ void loop() {
 #if START_MODE == 1 && TRIAL_SECONDS > 0
   if (running && millis() - t0Ms >= (uint32_t)TRIAL_SECONDS * 1000UL) {
     running = false;
-    Serial.printf("DONE,%d,trial%u,sent%lu,ok%lu,fail%lu\n", NODE_ID, trialId, (unsigned long)sentTotal, (unsigned long)okCount, (unsigned long)failCount);
+    Serial.printf("DONE,%d,trial%u,sent%lu,ok%lu,fail%lu\n", nodeId, trialId, (unsigned long)sentTotal, (unsigned long)okCount, (unsigned long)failCount);
   }
 #endif
 
   if (millis() - lastStatMs >= 5000) {
     lastStatMs = millis();
-    Serial.printf("STAT,%d,ms%lu,sent%lu,ok%lu,fail%lu,ignoredSTART%lu\n", NODE_ID, (unsigned long)lastStatMs, (unsigned long)sentTotal, (unsigned long)okCount, (unsigned long)failCount, (unsigned long)ignoredStarts);
+    Serial.printf("STAT,%d,ms%lu,sent%lu,ok%lu,fail%lu,ignoredSTART%lu\n", nodeId, (unsigned long)lastStatMs, (unsigned long)sentTotal, (unsigned long)okCount, (unsigned long)failCount, (unsigned long)ignoredStarts);
   }
 }

@@ -26,6 +26,8 @@ try {
     $serial.Open()
     Start-Sleep -Milliseconds 1500
     $serial.DiscardInBuffer()
+    $serial.Write("r`n")  # reset R's counters so the live numbers belong to this run only
+    Start-Sleep -Milliseconds 300
     if ($Send -ne "") { $serial.Write($Send + "`n") }
     Write-Host "Capturing $Seconds s to $outFile"
     $end = (Get-Date).AddSeconds($Seconds)

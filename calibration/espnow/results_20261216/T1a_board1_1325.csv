@@ -1,0 +1,25 @@
+# label=T1a_board1 date=2026-12-17T13:25:02 seconds=60 send=
+TX,SENT,ok0,fail0,err0
+Q,5000,0,0
+TX,SENT,ok0,fail0,err0
+Q,10000,0,0
+TX,SENT,ok0,fail0,err0
+Q,15000,0,0
+TX,SENT,ok0,fail0,err0
+Q,20000,0,0
+TX,SENT,ok0,fail0,err0
+Q,25000,0,0
+TX,SENT,ok0,fail0,err0
+Q,30000,0,0
+TX,SENT,ok0,fail0,err0
+Q,35000,0,0
+TX,SENT,ok0,fail0,err0
+Q,40000,0,0
+TX,SENT,ok0,fail0,err0
+Q,45000,0,0
+TX,SENT,ok0,fail0,err0
+Q,50000,0,0
+TX,SENT,ok0,fail0,err0
+Q,55000,0,0
+TX,SENT,ok0,fail0,err0
+Q,60000,0,0

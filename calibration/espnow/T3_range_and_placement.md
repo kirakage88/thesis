@@ -66,7 +66,7 @@ Channel check:
 
 ## Pass / fail
 - **Pass (per real position):** RSSI better than about −80 dBm and 0 missing over the 1-minute run (600 packets); the outside-the-room run (at least 20 m, with walls) also has RSSI better than about −80 dBm and 0 missing, which shows spare margin beyond the real positions (proposed).
-- **If P1 fails, in order:** (1) antenna outside the metal box; (2) clamp the unit's supply cable elsewhere in the room (changes 3.1.7); (3) move R (USB extension, about 5 m); (4) raise TX power; (5) a relay board last. Record which fix worked.
+- **If P1 fails, in order:** (1) antenna outside the metal box; (2) clamp the unit's supply cable elsewhere in the room (changes 3.1.7); (3) move R (USB extension, about 5 m); (4) raise TX power; (5) a relay board; (6) special case for the current node only: connect it to Wi-Fi and upload to Supabase (`documents/plans/2026-12-17_current_node_wifi_supabase_fallback.md`). Record which fix worked.
 
 ## Decides
 The channel, the receiver's position, the current node's mount, and whether a relay or higher power is needed. Write a one-page summary with RSSI per position and the chosen channel in `results_20261216/summary.md`.

@@ -7,18 +7,18 @@ Two sketches and two helper scripts, all in `codes/experiment/`. Both sketches u
 | Board | Role | Open this sketch | Set at the top (SETTINGS block) |
 |---|---|---|---|
 | **R** | Receiver | `codes/experiment/espnow_test_receiver/espnow_test_receiver.ino` | `CHANNEL`; `NODE_MACS` (boards 1 to 4); `START_BROADCAST` |
-| **1** | Ambient node | `codes/experiment/espnow_test_sender/espnow_test_sender.ino` | `NODE_ID 1`; `RECEIVER_MAC` = R's MAC; `TEST_MODE`; `START_MODE`; `SEND_DATA` |
-| **2** | Current node | same sender sketch | `NODE_ID 2`; same settings |
-| **3** | Vibration node | same sender sketch | `NODE_ID 3`; same settings |
-| **4** | Airflow node | same sender sketch | `NODE_ID 4`; same settings |
+| **1** | Ambient node | `codes/experiment/espnow_test_sender/espnow_test_sender.ino` | `NODE_ID 0`; `RECEIVER_MAC` = R's MAC; `TEST_MODE`; `START_MODE`; `SEND_DATA` |
+| **2** | Current node | same sender sketch | same settings |
+| **3** | Vibration node | same sender sketch | same settings |
+| **4** | Airflow node | same sender sketch | same settings |
 
-One sender sketch serves all four nodes: change `NODE_ID` and flash. `NODE_ID` picks that node's planned packet size and rate (table below). Keep `espnow_proto.h` identical in both folders (it is a copy).
+One sender sketch serves all four nodes. With `NODE_ID 0` (default) the board picks its number from its MAC (`BOARD_MACS` in the sketch), so no edit is needed between boards. The number sets that node's planned packet size and rate (table below). Keep `espnow_proto.h` identical in both folders (it is a copy). Since T1 the nodes use 8.5 dBm (`TX_POWER`).
 
 ## Order of setup
 
 1. Flash the **receiver** on R. Open Serial: the first line is `BOOT,R,<MAC>,...`. Write R's MAC down.
 2. In the sender sketch set `RECEIVER_MAC` to R's MAC (as `0xAA, 0xBB, ...`).
-3. Flash the sender on board 1 (`NODE_ID 1`), read its `BOOT,1,<MAC>` line, write it down. Repeat for boards 2, 3, 4 (change `NODE_ID` each time).
+3. Flash the sender on each node and check its `BOOT,<number>,<MAC>` line against the board's label. For a new board, add its MAC to `BOARD_MACS` (or set `NODE_ID` 1 to 4).
 4. Put boards 1 to 4's MACs into `NODE_MACS` in the receiver sketch and reflash R. This is needed for the T1b command test and for unicast START; broadcast START works without it.
 
 The sender prints `ERR,set RECEIVER_MAC...` until `RECEIVER_MAC` is set.

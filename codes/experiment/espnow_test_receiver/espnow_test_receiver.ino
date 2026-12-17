@@ -26,6 +26,7 @@
 
 // ======================= SETTINGS =======================
 #define CHANNEL 1  // same on every board
+#define LONG_RANGE 1  // 1 = ESP-NOW long-range mode (T3 test, 2026-12-17); use the same value on R and the nodes
 
 // MAC addresses of boards 1 to 4 (from each node's "BOOT,<node>,<mac>" line). Needed for the c command,
 // and for START/ABORT when START_BROADCAST is 0. A row of zeros = unknown node.
@@ -101,6 +102,16 @@ static bool macKnown(const uint8_t *m) {
   return false;
 }
 
+// ESP-NOW long-range mode: send to this peer with Espressif's LR modulation (250 kbit/s).
+static void useLongRange(const uint8_t *mac) {
+#if LONG_RANGE
+  esp_now_rate_config_t rc = {};
+  rc.phymode = WIFI_PHY_MODE_LR;
+  rc.rate = WIFI_PHY_RATE_LORA_250K;
+  if (esp_now_set_peer_rate_config(mac, &rc) != ESP_OK) Serial.println("ERR,long-range rate not set");
+#endif
+}
+
 static void addPeer(const uint8_t *mac) {
   esp_now_peer_info_t p = {};
   memcpy(p.peer_addr, mac, 6);
@@ -108,6 +119,7 @@ static void addPeer(const uint8_t *mac) {
   p.ifidx = WIFI_IF_STA;
   p.encrypt = false;
   esp_now_add_peer(&p);
+  useLongRange(mac);
 }
 
 static void sendHeader(const uint8_t *mac, uint8_t type, uint16_t trial, uint16_t seq) {
@@ -163,7 +175,7 @@ static void handleItem(const RxItem &it) {
 }
 
 static void printSettings() {
-  Serial.printf("BOOT,R,%s,ch%d,start_bcast%d,queue%d\n", WiFi.macAddress().c_str(), CHANNEL, START_BROADCAST, QUEUE_LEN);
+  Serial.printf("BOOT,R,%s,ch%d,start_bcast%d,queue%d,lr%d\n", WiFi.macAddress().c_str(), CHANNEL, START_BROADCAST, QUEUE_LEN, LONG_RANGE);
   for (int n = 1; n <= 4; n++)
     Serial.printf("# node%d mac %s\n", n, macKnown(NODE_MACS[n]) ? "set" : "NOT SET (c command and unicast START unavailable)");
 }
@@ -219,6 +231,10 @@ void setup() {
   WiFi.disconnect();
   esp_wifi_set_ps(WIFI_PS_NONE);
   esp_wifi_set_channel(CHANNEL, WIFI_SECOND_CHAN_NONE);
+#if LONG_RANGE
+  // allow LR as well as normal Wi-Fi, so normal packets can still be received
+  if (esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_LR) != ESP_OK) Serial.println("ERR,long-range protocol not set");
+#endif
 #ifdef TX_POWER
   WiFi.setTxPower(TX_POWER);
 #endif
