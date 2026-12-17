@@ -1,19 +1,19 @@
-# Plan: Receiver firmware, Python logger (Option A) and status page (Option B) (2026-12-15)
+# Plan: Receiver firmware, Python logger (Option A) and live dashboard (Option B) (2026-12-15, Option B revised 2026-12-16)
 
 **Status:** design only; no code written. Written when the researchers ask for sketches. Items marked **TBD** need a decision or a bench test.
 
-**Builds on** `documents/plans/2026-12-07_receiver_data_collection.md` (messages, packet header, DATA payloads, logger folder layout, build order). That plan stays the protocol reference; this plan adds the order of work, the receiver's two modes, and the status page. Where they differ, this plan wins:
+**Builds on** `documents/plans/2026-12-07_receiver_data_collection.md` (messages, packet header, DATA payloads, logger folder layout, build order). That plan stays the protocol reference; this plan adds the order of work, and the live dashboard. Where they differ, this plan wins:
 
 - The vibration accelerometer filter is about 41 Hz (`ACCEL_CONFIG2` 0x1D = 0x03, MPU6500), not `MPU6050_BAND_44_HZ`.
 - The TFT is removed (decided 2026-12-15). "Defense extras (live display)" are replaced by Option B below.
-- "No Wi-Fi router" still holds for Option A. Option B makes the receiver a soft access point, but nothing else depends on it.
+- "No Wi-Fi router" holds for both options. The receiver has no access point and no web code (revised 2026-12-16; replaces the soft-AP status page).
 
 ## Decisions (2026-12-15)
 
 1. **Option A, the Python logger over USB, is built first** and is the data-collection path. Time is limited, and it is needed right after the ESP-NOW range check (Step 0).
-2. **Option B, a status and config page served by the receiver, is second.** It holds no data and is never required for collection.
+2. **Option B, a live dashboard served by the Python logger on the laptop, is second** (revised 2026-12-16). Python alone reads the COM port and saves the data; the page only displays. It is never required for collection.
 3. **TFT is removed.** `codes/prototyping/tft_complete/` stays as read-only reference. The roadmap step "Connect the touch screen" is deleted.
-4. **Supabase is not used now.** When it comes back, the laptop logger uploads, not the receiver (see Supabase below).
+4. **Supabase is not used now.** After the thesis (decided 2026-12-17), the receiver uploads to Supabase itself; that is its purpose in the product. During the experiment/thesis the receiver does not upload: data goes over USB to the Python logger. See Supabase below.
 5. The page is minimal HTML, CSS and JS in the style of the final dashboard design, which the researcher will supply.
 
 ## Step 0. ESP-NOW range and link check (2026-12-16, before any of the below)
@@ -28,7 +28,7 @@ The current node is the risk: it sits at the electrical panel, probably a metal 
 
 ## Shared design (both options)
 
-- **Receiver firmware:** `codes/experiment/receiver_node/receiver_node.ino`, own vendored `libraries/`, core 3.x. One compile flag, `ENABLE_DASHBOARD`, off for Option A. Option B must never be able to break Option A.
+- **Receiver firmware:** `codes/experiment/receiver_node/receiver_node.ino`, own vendored `libraries/`, core 3.x. The same firmware serves both options. Option B must never be able to break Option A.
 - **Receive callback:** copy the packet into a FreeRTOS queue and return. Never parse or print inside it. Queue depth sized for four nodes arriving together (**TBD**, about 32 to 64 packets).
 - **Fixed channel:** the same value set explicitly on every node and the receiver (`esp_wifi_set_channel()`, and `peerInfo.channel` equal to it).
 - **Serial output, one line per packet, text:** `D,<node_id>,<trial_id>,<seq>,<t_first_ms>,<n>,<payload fields>` plus the RSSI of the packet as a trailing field. STATUS lines `S,<node_id>,<flags>,<rssi>`. Exact fields **TBD** with the sketches; keep the line format in one place (the logger's parser and the receiver's printer must be changed together). No pressure, voltage or power fields anywhere.
@@ -52,7 +52,7 @@ The current node is the risk: it sits at the electrical panel, probably a metal 
 - Send START, collect lines for 60 s plus a short tail, remove duplicates by `(node_id, trial_id, seq)`.
 - Write `vibration.csv, ambient.csv, probes.csv, current.csv, airflow.csv, metadata.json` into a new folder; never overwrite a folder. Raw only: offsets and calibration are applied later in the pipeline.
 - Print expected vs. received packets per node and mark the trial complete or incomplete. Print RSSI and gap counts live.
-- Keep the logger a single file with plain functions; no GUI. Run it with the `.venv` from `codes/python/`; add `pyserial` (already pinned).
+- Keep the logger a single file with plain functions; no GUI (the Option B page is a separate, optional file). Run it with the `.venv` from `codes/python/`; add `pyserial` (already pinned).
 
 ### Phases (A)
 1. **A1, vibration + receiver + logger.** Done: ten 60-s trials, each 6,000 samples, no missing packets, sample interval close to 10 ms.
@@ -61,41 +61,38 @@ The current node is the risk: it sits at the electrical panel, probably a metal 
 
 If Step 0 fails for the current node, A1 and A2 still proceed with the other nodes.
 
-## Option B. Status and config page on the receiver (second)
+## Option B. Live dashboard served by the logger (second; revised 2026-12-16)
 
-**Goal:** a minimal, modern-looking page to check the system without a laptop screen: MACs, node status, link quality, logger status. It holds no data and is not needed to collect data.
+**Goal:** see node status and link quality in a browser on the laptop. Data path: nodes -> ESP-NOW -> receiver -> USB -> Python logger -> CSVs, and the logger also serves the page. The page never opens the COM port.
 
 ### Behaviour
-- **Soft AP** with a fixed SSID and password (**TBD**, for example `EVAP-RX`; keep the password out of any file that is shared), on the same channel as ESP-NOW. Receiver runs `WIFI_AP` (or `AP_STA` only if needed); it never joins another network.
-- **Server:** the ESP32 core's built-in `WebServer`, or `esp_http_server`, unless the design needs more (vendor `ESPAsyncWebServer` into the sketch's `libraries/` only then). At most two clients.
-- **Endpoints:** `GET /` page; `GET /status.json` (polled every 1 to 2 s); `POST /config` (small JSON). Static files served gzipped with a cache header.
-- **Status shown:** receiver MAC and each node's MAC; per node online/offline, last-packet age, RSSI, packets per second, missing sequence count, sensor error flags; logger connected (the logger sends a heartbeat line over serial, e.g. `H` every 2 s); Supabase status field, fixed to "disabled (saving locally)" for now; current trial id and elapsed time (read-only, started by the logger).
-- **Config in v1 (kept short):** node enabled/disabled, node display name, session label. Stored in NVS (Preferences); survives reboot. Not on the page: calibration constants (corrections live in one file, applied in firmware or the pipeline, never both) and the ESP-NOW channel.
-- **Sending config to nodes** uses the same ESP-NOW peers as START. Only when a setting truly has to reach a node; v1 settings can live on the receiver alone.
+- **Server:** Python's standard `http.server` in a background thread of the logger, bound to `127.0.0.1` only. No new dependencies. Turned on with a `--dashboard` option; off by default.
+- **Endpoints:** `GET /` the page; `GET /status.json`, polled every 1 to 2 s.
+- **Status shown:** receiver and node MACs; per node online/offline, last-packet age, RSSI, packets per second, missing sequence count, sensor error flags; current trial id and elapsed time; folder of the last trial and whether it was complete; "Supabase: disabled (saving locally)".
+- **View only in v1.** Trials are started from the logger's terminal. Node names and the session label are logger settings, not page controls.
 
 ### Constraints
-- Callback and serial printing are unchanged from Option A; the web work happens in `loop()`/its own task at lower priority and never blocks the queue.
-- **Shared radio risk, tested in the pilot:** run the same trials with the page open (one phone polling) and closed. Accept only if missing packets do not increase. If they do, make the page setup-only (a button or a boot flag turns the access point off during collection).
-- No external resources: system font stack, inline SVG icons, no CDN, no web fonts, no images. Target about 30 KB or less for all static files gzipped.
-- Storage: firmware and page in program flash (about 4 MB on the Super Mini), settings in NVS. No sensor data is ever stored on the receiver.
+- The serial reader and CSV writing never wait on the web thread; the page reads a copy of the latest status. A browser closing or a server error must not stop a trial.
+- No external resources: system font stack, inline SVG, no CDN. Plain HTML, CSS and JS, starting from the style of `codes/calibration/battery_check/battery_dashboard.html` until the researcher supplies the final design.
 
-### Files and build (B)
-- `codes/experiment/receiver_node/dashboard/index.html`, `style.css`, `app.js` (source), plus a small script that gzips them into a header the sketch includes (`dashboard_assets.h`), so the `.ino` has no HTML in it.
-- `style.css` starts with CSS variables (colour, spacing, radius, type scale) matching the final dashboard, so the two share tokens and component class names (card, badge, status dot, table row).
-- **Needs from the researcher:** the design (Figma link or screenshots, HTML/CSS mock, palette, font names). Until then, build with a plain neutral style and the variables ready to swap.
+### Files
+- `codes/experiment/logger/dashboard.html` (one file), served by `codes/experiment/logger/trial_logger.py`.
 
 ### Phases (B)
-1. **B1:** access point plus `/status.json` and a bare page showing the table. Done: a phone sees each node's MAC, RSSI and online state; Option A trials unchanged.
-2. **B2:** apply the design; add the config form and NVS storage. Done: settings survive a reboot.
-3. **B3:** shared-radio test (page open vs. closed). Done: the comparison is recorded and the keep-on or setup-only decision is made.
+1. **B1:** `--dashboard` serves `/status.json` and a bare table. Done: the browser shows each node's state while ten trials complete as in Option A.
+2. **B2:** apply the design. Done: the page shows all status items above.
 
-## Supabase (later, not now)
+## After the thesis: product architecture (decided 2026-12-17; not part of this plan's work)
 
-The receiver must not upload. To reach Supabase it would have to join a router with internet, forcing the access point and ESP-NOW channel to the router's channel and breaking the fixed channel on every node. Instead add an `--upload` option to the logger so the laptop sends the same lines. The page's Supabase status then reads the logger's heartbeat. Supabase credentials never go in the receiver firmware or in any file that is shared or logged.
+After the thesis (decided 2026-12-17), the receiver uploads to Supabase itself; that is its purpose in the product. During the experiment/thesis the receiver does not upload: data goes over USB to the Python logger.
+
+- **Final Dashboard:** commercial, real-time monitoring, reads Supabase. No serial connection.
+- **Setup Dashboard:** admin only, separate; configures the receiver over the serial port, like a router's setup page.
+- To design then: the receiver joins site Wi-Fi, so ESP-NOW must use the router's channel on every node; something must compute anomaly scores; keys are never committed or shared.
 
 ## Defense
 
-Show: the page on a phone (receiver and node MACs, online/RSSI, logger connected, Supabase "disabled"), the logger printing live counts, and one finished trial folder of CSVs. The laptop stays on USB; a phone views the page, so the laptop keeps its internet.
+Show: the dashboard on the laptop (receiver and node MACs, online/RSSI, Supabase "disabled"), the logger printing live counts, and one finished trial folder of CSVs.
 
 ## Roadmap mapping
 
@@ -104,7 +101,7 @@ Show: the page on a phone (receiver and node MACs, online/RSSI, logger connected
 | Check the ESP-NOW range and link | Step 0 |
 | Write the receiver firmware (Option A) | A, Receiver |
 | Write the Python logger (Option A) | A, Logger |
-| Build the receiver status page (Option B) | B |
+| Build the live dashboard (Option B) | B |
 | Record raw data on the laptop (Stage 4, existing) | A phases |
 | Connect the touch screen | **Removed** |
 | Make the wireless link reliable (existing) | Shared design, Step 0, A3 |
@@ -114,13 +111,11 @@ Show: the page on a phone (receiver and node MACs, online/RSSI, logger connected
 - Result of Step 0 (channel, current node placement).
 - Final serial line format and queue depth.
 - Node and receiver MAC addresses.
-- Soft AP SSID and password.
 - The dashboard design from the researcher.
 - Probe sampling rate (still undecided, from the 2026-12-07 plan).
-- Whether v1 config needs anything beyond enabled/name/session label.
 
 ## Done means
 
 - Option A: A1 to A3 pass; the logger writes complete trial folders and reports gaps.
-- Option B: the page works as in B1 to B3 and the shared-radio test is recorded; Option A is unaffected with the flag off.
+- Option B: the page works as in B1 and B2; Option A is unaffected with `--dashboard` off.
 - The TFT is not referenced in any active plan, roadmap step, or AGENTS.md.

@@ -15,19 +15,21 @@ Channel 1, TX power default.
 
 ## Procedure
 
-### T2a, planned traffic (10 min)
+About 15 minutes in total, including reflashing between runs.
+
+### T2a, planned traffic (5 min)
 1. R on the laptop, capture running.
 2. Power all four nodes at the same moment (or send START from the laptop if the sketch has it). Note the start time.
-3. Run 10 minutes. Stop. Save as `T2a_<hhmm>.csv`.
+3. Run 5 minutes. Stop. Save as `T2a_<hhmm>.csv`.
 4. Count missing, duplicates, out of order per node. Also read the receiver's queue high-water mark from Serial.
 
-### T2b, double load (5 min)
+### T2b, double load (2 min)
 1. Same, with every rate doubled (vibration 8 per second, others 2 per second).
-2. Run 5 minutes. Save as `T2b_<hhmm>.csv`.
+2. Run 2 minutes. Save as `T2b_<hhmm>.csv`.
 
-### T2c, maximum size (2 min)
+### T2c, maximum size (1 min)
 1. One node only (use board 3) sends 250-byte packets at 20 per second.
-2. Run 2 minutes. Save as `T2c_<hhmm>.csv`.
+2. Run 1 minute. Save as `T2c_<hhmm>.csv`.
 3. Confirm no packets are rejected (the sender's send status stays OK).
 
 ## Record sheet

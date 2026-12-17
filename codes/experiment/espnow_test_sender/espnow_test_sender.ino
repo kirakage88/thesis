@@ -15,14 +15,14 @@
 
 // MAC address of board R (the receiver). Read it from R's Serial output at boot ("BOOT,R,<mac>").
 // The sketch refuses to run until this is set.
-static const uint8_t RECEIVER_MAC[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t RECEIVER_MAC[6] = {0x48, 0xF6, 0xEE, 0x11, 0xF2, 0x6C};
 
 // What traffic to send:
 #define TEST_T1A 0       // T1a: 100-byte packets, 10 per second
 #define TEST_PLANNED 1   // T2a/T3/T4: this node's planned packet size and rate
 #define TEST_DOUBLE 2    // T2b: planned traffic at twice the packet rate
 #define TEST_MAXSIZE 3   // T2c: 250-byte packets, 20 per second
-#define TEST_MODE TEST_PLANNED
+#define TEST_MODE TEST_T1A
 
 #define START_MODE 0     // 0 = free-run from boot (T1 to T3); 1 = wait for START from the receiver (T4, T5)
 #define TRIAL_SECONDS 60 // START_MODE 1 only: stop after this many seconds (0 = run until ABORT)

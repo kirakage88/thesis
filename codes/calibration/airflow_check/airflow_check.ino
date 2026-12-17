@@ -10,7 +10,9 @@
 // Send 's' to capture 100 samples at 10 Hz (10 s). The output ends with "END".
 // Save it to CSV with capture_airflow.ps1 (close the Serial Monitor first).
 //
-// Readings are uncorrected. Below the starting speed (0.4 to 0.8 m/s) the cups
+// speed_m_s is raw; speed_cal_m_s is corrected (see the calibration block) and
+// cal_in_range is 0 where that correction is extrapolated.
+// Below the starting speed (0.4 to 0.8 m/s) the cups
 // may not turn, so a reading near zero does not mean the air is still.
 
 constexpr uint8_t SIGNAL_PIN = 3;           // ADC1
@@ -19,6 +21,18 @@ constexpr float DIVIDER_RATIO = 2.0f;       // two equal resistors
 constexpr float MS_PER_SENSOR_V = 6.0f;     // 0-30 m/s over 0-5 V
 constexpr float PIN_MAX_V = 2.6f;           // 2.5 V expected at full scale
 
+// ---------------- CALIBRATION: corrected = a + b * raw ----------------
+// 2026-12-11, calibration/airflow/calibration_20261211/
+//   airflow_calibration_20261211_results.md  (V_ref = 0.514 + 0.540 * V_raw)
+// PROVISIONAL: this run FAILED its Table C pass check (R^2 = 0.47).
+// Fitted only for raw 3.33-6.42 m/s; outside that the corrected value is an
+// extrapolation (still cups, raw 0.07, would show about 0.55 m/s).
+constexpr float AIR_CAL_A = 0.514f;
+constexpr float AIR_CAL_B = 0.540f;
+constexpr float AIR_CAL_RAW_MIN = 3.33f;
+constexpr float AIR_CAL_RAW_MAX = 6.42f;
+// ----------------------------------------------------------------------
+
 constexpr uint32_t SAMPLE_MS = 5;
 constexpr int READS_PER_SAMPLE = 20;        // one sample every 100 ms (10 Hz)
 constexpr int CAPTURE_SAMPLES = 100;
@@ -26,7 +40,7 @@ constexpr int CAPTURE_SAMPLES = 100;
 // One sample is the mean of 20 readings. pin_min_V and pin_max_V are the lowest
 // and highest of those 20, to show how noisy the signal is inside each sample.
 void capture() {
-  Serial.println(F("t_ms,pin_V,pin_min_V,pin_max_V,sensor_V,speed_m_s"));
+  Serial.println(F("t_ms,pin_V,pin_min_V,pin_max_V,sensor_V,speed_m_s,speed_cal_m_s,cal_in_range"));
   bool overVoltage = false;
   const uint32_t start = millis();
   uint32_t next = start;
@@ -46,9 +60,11 @@ void capture() {
 
     const float pinV = (sumMv / (float)READS_PER_SAMPLE) / 1000.0f;
     const float sensorV = pinV * DIVIDER_RATIO;
-    Serial.printf("%lu,%.3f,%.3f,%.3f,%.3f,%.2f\n", (unsigned long)tMs, pinV,
-                  minMv / 1000.0f, maxMv / 1000.0f, sensorV,
-                  sensorV * MS_PER_SENSOR_V);
+    const float raw = sensorV * MS_PER_SENSOR_V;
+    const int inRange = raw >= AIR_CAL_RAW_MIN && raw <= AIR_CAL_RAW_MAX;
+    Serial.printf("%lu,%.3f,%.3f,%.3f,%.3f,%.2f,%.2f,%d\n", (unsigned long)tMs, pinV,
+                  minMv / 1000.0f, maxMv / 1000.0f, sensorV, raw,
+                  AIR_CAL_A + AIR_CAL_B * raw, inRange);
     if (maxMv / 1000.0f > PIN_MAX_V) overVoltage = true;
   }
 

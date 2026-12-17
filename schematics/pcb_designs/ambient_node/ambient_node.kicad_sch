@@ -2263,10 +2263,6 @@
 		(uuid "45c7c15f-5e8c-4399-9f7b-62cb86afcaba")
 	)
 	(no_connect
-		(at 90.17 57.15)
-		(uuid "5045f7ad-9f5b-42f4-bcd0-27215256a7ce")
-	)
-	(no_connect
 		(at 90.17 72.39)
 		(uuid "636558b5-b3e4-416a-b698-44ded3a487aa")
 	)
@@ -2388,6 +2384,16 @@
 	)
 	(wire
 		(pts
+			(xy 90.17 57.15) (xy 97.79 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "594260ae-a4c8-4ef9-9809-2ffcc5f9ef84")
+	)
+	(wire
+		(pts
 			(xy 92.71 54.61) (xy 92.71 49.53)
 		)
 		(stroke
@@ -2455,6 +2461,16 @@
 			(type default)
 		)
 		(uuid "ac8b4fde-4f5e-4580-9ad8-14beef2c5a4d")
+	)
+	(wire
+		(pts
+			(xy 97.79 57.15) (xy 97.79 54.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ae7477cb-2a0f-4728-8ad7-e1be5c6f7d30")
 	)
 	(wire
 		(pts
@@ -2750,6 +2766,85 @@
 			(project "ambient_node"
 				(path "/0ebb9c92-0cd8-47fd-ae09-9d4ba5385cb9"
 					(reference "U5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 97.79 54.61 0)
+		(mirror y)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "0d050653-a545-40bd-820e-422271e493cb")
+		(property "Reference" "#PWR018"
+			(at 97.79 58.42 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3.3V"
+			(at 97.79 49.53 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 97.79 54.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 97.79 54.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+5V\""
+			(at 97.79 54.61 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "cefbf8f8-2c52-4a0c-8695-4bb540ab59cc")
+		)
+		(instances
+			(project "ambient_node"
+				(path "/0ebb9c92-0cd8-47fd-ae09-9d4ba5385cb9"
+					(reference "#PWR018")
 					(unit 1)
 				)
 			)
@@ -3277,14 +3372,15 @@
 				)
 			)
 		)
-		(property "Value" "+5V"
-			(at 209.55 71.12 0)
+		(property "Value" "+3.3V"
+			(at 212.09 74.9299 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 		(property "Footprint" ""
@@ -3518,14 +3614,15 @@
 				)
 			)
 		)
-		(property "Value" "+5V"
-			(at 194.31 45.72 0)
+		(property "Value" "+3.3V"
+			(at 196.85 49.5299 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 		(property "Footprint" ""
@@ -3755,14 +3852,15 @@
 				)
 			)
 		)
-		(property "Value" "+5V"
-			(at 194.31 74.93 0)
+		(property "Value" "+3.3V"
+			(at 196.85 78.7399 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 		(property "Footprint" ""
@@ -4178,14 +4276,15 @@
 				)
 			)
 		)
-		(property "Value" "+5V"
-			(at 133.35 49.53 0)
+		(property "Value" "+3.3V"
+			(at 135.89 53.3399 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 		(property "Footprint" ""
@@ -4336,14 +4435,15 @@
 				)
 			)
 		)
-		(property "Value" "+5V"
-			(at 194.31 105.41 0)
+		(property "Value" "+3.3V"
+			(at 196.85 109.2199 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
+				(justify right)
 			)
 		)
 		(property "Footprint" ""

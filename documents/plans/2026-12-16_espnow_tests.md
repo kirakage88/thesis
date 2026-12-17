@@ -2,6 +2,8 @@
 
 **Status:** test plan only. No code written; no sketches created. It expands "Step 0" of `documents/plans/2026-12-15_receiver_logger_and_dashboard.md` and uses the packet design of `documents/plans/2026-12-07_receiver_data_collection.md`. Items marked **TBD** need a decision.
 
+**Update 2026-12-17 (researcher):** each test is cut to about 15 minutes of runs. The durations and counts in `calibration/espnow/` now replace the ones below. A zero-loss 60-s run of 600 packets only shows loss below about 0.5 %, and the 10-minute T5a run does not show hour-long or low-battery behaviour.
+
 ## What the tests must answer
 
 1. Does every ESP32-C3 board work as a sender and as a receiver of commands, and is any board's antenna worse than the others?

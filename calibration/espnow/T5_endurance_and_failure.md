@@ -3,11 +3,15 @@
 **Purpose:** confirm the link is reliable over a long run and recovers from faults.
 **Needs:** T1 to T4 passed, all nodes at the final positions with real sensors, logger running, charged batteries.
 
-## T5a. One-hour run
+About 15 minutes: T5a 10 minutes, T5b to T5e about 1 minute each.
+
+## T5a. Ten-minute run
 1. All four nodes at the field positions, receiver at the laptop spot, channel as chosen in T3.
 2. Start the logger and START a long run (or repeated 60-s trials back to back). Note the start time.
-3. Run 60 minutes. Do not touch anything. Note any person or equipment moving near the nodes.
+3. Run 10 minutes. Do not touch anything. Note any person or equipment moving near the nodes.
 4. Stop. Count missing packets per node and the longest gap. Record battery voltage at the start and end if the node reports it.
+5. The sender nodes run on their 18650 cells (no USB), so measure each cell with a meter or `battery_check` before the start and after the end, and write both voltages in the notes. Start with fully charged cells.
+6. Optional, outside the 15 minutes: repeat once with the cells near 3.4 V (or the lowest level the node will be used at) to see whether loss rises as voltage falls. Note the voltage at which any loss or reboot appears.
 
 ## T5b. Node reboot mid-trial
 1. Start a 60-s trial.
@@ -42,4 +46,4 @@
 - **Fail:** note exactly what happened and when; fix in firmware and repeat.
 
 ## Decides
-Whether the link is reliable enough for hour-long collection, and the restart behaviour the logger must handle.
+Whether the link is reliable enough for a full visit of back-to-back trials, and the restart behaviour the logger must handle.

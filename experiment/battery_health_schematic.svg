@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 540" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <rect width="1060" height="540" fill="#f6f4ee"/>
+  <text x="30" y="34" font-size="20" font-weight="600" fill="#222">Battery health quick check (no TP4056): internal resistance with a 10 ohm load</text>
+  <text x="30" y="56" fill="#555">Runs on battery_check.ino, unchanged. Press the button, read the voltage drop, release.</text>
+
+  <!-- Battery -->
+  <rect x="60" y="220" width="120" height="120" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="120" y="276" text-anchor="middle" fill="#222">BT1  18650</text>
+  <text x="120" y="294" text-anchor="middle" fill="#222">in a holder</text>
+  <text x="115" y="238" fill="#c00" font-weight="700">+</text>
+  <text x="116" y="332" fill="#222" font-weight="700">-</text>
+
+  <!-- + rail -->
+  <line x1="120" y1="220" x2="120" y2="120" stroke="#c00" stroke-width="2"/>
+  <line x1="120" y1="120" x2="520" y2="120" stroke="#c00" stroke-width="2"/>
+  <circle cx="300" cy="120" r="4" fill="#c00"/>
+  <!-- - rail -->
+  <line x1="120" y1="340" x2="120" y2="460" stroke="#222" stroke-width="2"/>
+  <line x1="120" y1="460" x2="760" y2="460" stroke="#222" stroke-width="2"/>
+  <circle cx="300" cy="460" r="4" fill="#222"/>
+  <circle cx="520" cy="460" r="4" fill="#222"/>
+
+  <!-- Load branch: switch + resistor -->
+  <line x1="300" y1="120" x2="300" y2="160" stroke="#c00" stroke-width="2"/>
+  <circle cx="300" cy="164" r="4" fill="#fffbe6" stroke="#222" stroke-width="2"/>
+  <circle cx="300" cy="206" r="4" fill="#fffbe6" stroke="#222" stroke-width="2"/>
+  <line x1="286" y1="168" x2="286" y2="202" stroke="#222" stroke-width="2"/>
+  <line x1="266" y1="185" x2="286" y2="185" stroke="#222" stroke-width="2"/>
+  <text x="200" y="180" fill="#222">SW1 push</text>
+  <text x="200" y="196" fill="#222">button (1 A)</text>
+  <line x1="300" y1="210" x2="300" y2="250" stroke="#222" stroke-width="2"/>
+  <rect x="284" y="250" width="32" height="90" fill="#fffbe6" stroke="#222" stroke-width="2"/>
+  <text x="326" y="290" fill="#222">R_load 10 ohm</text>
+  <text x="326" y="308" fill="#222">5 W or more</text>
+  <line x1="300" y1="340" x2="300" y2="460" stroke="#222" stroke-width="2"/>
+
+  <!-- Divider -->
+  <line x1="520" y1="120" x2="520" y2="150" stroke="#222" stroke-width="2"/>
+  <rect x="508" y="150" width="24" height="70" fill="#fffbe6" stroke="#222" stroke-width="2"/>
+  <text x="542" y="190" fill="#222">R1 100 k</text>
+  <line x1="520" y1="220" x2="520" y2="290" stroke="#222" stroke-width="2"/>
+  <circle cx="520" cy="260" r="4" fill="#222"/>
+  <rect x="508" y="290" width="24" height="70" fill="#fffbe6" stroke="#222" stroke-width="2"/>
+  <text x="542" y="330" fill="#222">R2 100 k</text>
+  <line x1="520" y1="360" x2="520" y2="460" stroke="#222" stroke-width="2"/>
+
+  <!-- ESP32 -->
+  <rect x="760" y="200" width="200" height="290" fill="#fffbe6" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="860" y="185" text-anchor="middle" fill="#8b1a1a" font-weight="600">U2  spare ESP32-C3 Super Mini</text>
+  <text x="772" y="265" fill="#8b1a1a">GPIO4</text>
+  <text x="772" y="310" fill="#777" font-size="11">USB to laptop: power and data</text>
+  <text x="772" y="330" fill="#777" font-size="11">5V pin: leave unconnected</text>
+  <text x="772" y="465" fill="#8b1a1a">GND</text>
+  <line x1="520" y1="260" x2="760" y2="260" stroke="#0a5" stroke-width="2"/>
+
+  <!-- Notes -->
+  <text x="600" y="90" fill="#555" font-size="11">Optional: 10 uF from GPIO4 to GND (+ to GPIO4).</text>
+  <text x="30" y="496" fill="#555" font-size="12">1. Read V1 with the button up.  2. Hold it about 5 s and read V2.  3. Release.  R = (V1 - V2) / (V2 / 10)</text>
+  <text x="30" y="516" fill="#c00" font-size="12">The resistor gets warm. No protection without the TP4056: do not hold the button for long, and never short the cell.</text>
+</svg>

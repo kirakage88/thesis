@@ -19,8 +19,8 @@
 //   <number>   Type the handheld reference airspeed in m/s (e.g. 1.85) and press Enter
 //              to sample GPIO3 (100 ms average of 20 reads) and record the pair.
 //   z          Auto-record 30 no-flow readings at Level 0 spaced 10 s apart (ref = 0.00).
-//              Send 'a' during auto-capture to abort.
-//   u          Undo the last recorded pair in the current level.
+//              Send 'a' during auto-capture to abort. 'z force' overwrites existing Level 0 data.
+//   u          Undo the most recent reading (switches back to its level if auto-advanced).
 //   level <n>  Switch to or restart Level n (0, 1, 2, or 3).
 //   s          Show status / counts recorded per level.
 //   c          Fit linear regression (V_ref = a + b * V_raw) on Levels 1-3, print
@@ -86,7 +86,16 @@ float rawData[N_LEVELS][N_PAIRS];
 float pinVData[N_LEVELS][N_PAIRS];
 int pairCount[N_LEVELS] = {0, 0, 0, 0};
 int currentLevel = 0;
+int lastRecordedLevel = -1;                  // level of the most recent reading, for 'u'
 uint32_t lastRecordMs = 0;
+
+// First level with fewer than N_PAIRS readings, or -1 if all are complete.
+int nextIncompleteLevel() {
+  for (int l = 0; l < N_LEVELS; l++) {
+    if (pairCount[l] < N_PAIRS) return l;
+  }
+  return -1;
+}
 
 // Samples 20 ADC readings spaced 5 ms apart (100 ms total), identical to airflow_check/airflow_live.
 SampleReading takeSample() {
@@ -156,6 +165,7 @@ void recordPair(float refVal, bool checkSpacing) {
   SampleReading s = takeSample();
   lastRecordMs = millis();
 
+  lastRecordedLevel = currentLevel;
   int idx = pairCount[currentLevel]++;
   refData[currentLevel][idx] = refVal;
   rawData[currentLevel][idx] = s.rawMs;
@@ -196,6 +206,7 @@ void recordPair(float refVal, bool checkSpacing) {
 void autoCaptureLevel0() {
   currentLevel = 0;
   pairCount[0] = 0;
+  lastRecordedLevel = 0;
   Serial.println(F("\nAuto-recording Level 0 (No flow: 30 readings, 10 s apart, ref = 0.00 m/s)."));
   Serial.println(F("Ensure the fan is OFF and cups are still. Send 'a' to abort."));
   Serial.println(F("level,reading,pin_V,sensor_V,ref_m_s,raw_m_s,raw_abs_err_m_s"));
@@ -204,9 +215,13 @@ void autoCaptureLevel0() {
     if (i > 0) {
       uint32_t waitStart = millis();
       while (millis() - waitStart < LEVEL0_INTERVAL_MS) {
-        if (Serial.available() && Serial.peek() == 'a') {
-          Serial.readStringUntil('\n');
-          Serial.println(F("Auto-capture aborted."));
+        bool abortReq = false;
+        while (Serial.available()) {           // drain everything, so stray bytes cannot block the check
+          char c = (char)Serial.read();
+          if (c == 'a' || c == 'A') abortReq = true;
+        }
+        if (abortReq) {
+          Serial.printf("Auto-capture aborted at %d/%d readings.\n", pairCount[0], N_PAIRS);
           printPrompt();
           return;
         }
@@ -228,8 +243,14 @@ void autoCaptureLevel0() {
     }
   }
 
-  Serial.println(F("\nLevel 0 complete (30/30). Advancing to Level 1 (Fan speed 1)."));
-  currentLevel = 1;
+  Serial.println(F("\nLevel 0 complete (30/30)."));
+  int nxt = nextIncompleteLevel();
+  if (nxt >= 0) {
+    currentLevel = nxt;
+    Serial.printf("Advancing to %s.\n", LEVEL_NAMES[currentLevel]);
+  } else {
+    Serial.println(F("All 4 levels complete! Send 'c' to compute calibration and Table 3.15."));
+  }
   printPrompt();
 }
 
@@ -459,17 +480,24 @@ void handleCommand(String cmd) {
     printStatus();
     return;
   }
-  if (cmd == "z") {
+  if (cmd == "z" || cmd == "z force") {
+    if (pairCount[0] > 0 && cmd == "z") {
+      Serial.printf("Level 0 already has %d readings. Send 'z force' to overwrite them.\n", pairCount[0]);
+      return;
+    }
     autoCaptureLevel0();
     return;
   }
   if (cmd == "u") {
-    if (pairCount[currentLevel] > 0) {
-      pairCount[currentLevel]--;
+    // Undo the most recent reading, even if auto-advance has already moved to the next level.
+    int ul = (lastRecordedLevel >= 0) ? lastRecordedLevel : currentLevel;
+    if (pairCount[ul] > 0) {
+      pairCount[ul]--;
+      currentLevel = ul;
       Serial.printf("Removed last reading. %s now has %d/%d pairs.\n",
-                    LEVEL_NAMES[currentLevel], pairCount[currentLevel], N_PAIRS);
+                    LEVEL_NAMES[ul], pairCount[ul], N_PAIRS);
     } else {
-      Serial.println(F("Nothing to undo in current level."));
+      Serial.println(F("Nothing to undo."));
     }
     printPrompt();
     return;
@@ -482,6 +510,7 @@ void handleCommand(String cmd) {
     for (int i = 0; i < N_LEVELS; i++) pairCount[i] = 0;
     currentLevel = 0;
     lastRecordMs = 0;
+    lastRecordedLevel = -1;
     Serial.println(F("All stored readings cleared."));
     printPrompt();
     return;
@@ -509,6 +538,10 @@ void handleCommand(String cmd) {
 
   float refVal = 0.0f;
   if (parseFloatStrict(cmd, refVal)) {
+    if (currentLevel > 0 && refVal <= 0.0f) {
+      Serial.println(F("Rejected: reference must be > 0 at Levels 1-3 (a zero would corrupt the regression). Check the handheld reading, or use 'level 0' for no-flow."));
+      return;
+    }
     recordPair(refVal, true);
     return;
   }

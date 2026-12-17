@@ -36,3 +36,10 @@ Commands:
 2. **Accuracy:** Corrected error `|V_c - V_ref| <= max(0.10 * V_ref, 0.20)` for at least 95% of readings (`>= 29/30`) at each flow level (Levels 1, 2, and 3).
 3. **Repeatability:** Relative standard deviation `SD(V_raw) / Mean(V_raw) <= 5%` at each flow level (Levels 1, 2, and 3).
 4. **Zero offset:** Reported (mean and SD at Level 0); not a pass/fail criterion.
+
+## Revision after review (2026-12-09)
+
+- `u` undoes the most recent reading across levels (`lastRecordedLevel`), switching back to that level after an auto-advance.
+- Reference values <= 0 are rejected at Levels 1-3.
+- `z` advances to the next incomplete level (not always Level 1) and refuses to overwrite existing Level 0 data unless sent as `z force`.
+- Abort during `z` drains the serial buffer; any `a`/`A` aborts.

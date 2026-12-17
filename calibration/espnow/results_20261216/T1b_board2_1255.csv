@@ -1,0 +1,19 @@
+# label=T1b_board2 date=2026-12-17T12:55:35 seconds=40 send=c 2 300
+TX,CMD_STREAM,node2,n300
+TX,SENT,ok0,fail37,err0
+Q,5000,0,0
+TX,SENT,ok0,fail87,err0
+Q,10000,0,0
+TX,SENT,ok0,fail137,err0
+Q,15000,0,0
+TX,SENT,ok0,fail187,err0
+Q,20000,0,0
+TX,SENT,ok0,fail237,err0
+Q,25000,0,0
+TX,SENT,ok0,fail287,err0
+Q,30000,0,0
+TX,CMD_DONE,node2
+TX,SENT,ok0,fail300,err0
+Q,35000,0,0
+TX,SENT,ok0,fail300,err0
+Q,40000,0,0

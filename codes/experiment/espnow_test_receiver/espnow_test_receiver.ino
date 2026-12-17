@@ -31,10 +31,10 @@
 // and for START/ABORT when START_BROADCAST is 0. A row of zeros = unknown node.
 static const uint8_t NODE_MACS[5][6] = {
     {0, 0, 0, 0, 0, 0},  // (index 0 unused)
-    {0, 0, 0, 0, 0, 0},  // 1 ambient
-    {0, 0, 0, 0, 0, 0},  // 2 current
-    {0, 0, 0, 0, 0, 0},  // 3 vibration
-    {0, 0, 0, 0, 0, 0},  // 4 airflow
+    {0xE0, 0x72, 0xA1, 0x72, 0x22, 0x94},  // 1 ambient
+    {0xE0, 0x72, 0xA1, 0x6F, 0xF8, 0x6C},  // 2 current
+    {0xE0, 0x72, 0xA1, 0x72, 0x29, 0x00},  // 3 vibration
+    {0xB8, 0x1F, 0x3F, 0xE4, 0xC7, 0x78},  // 4 airflow
 };
 
 #define START_BROADCAST 1  // 1 = one broadcast START/ABORT reaches all nodes at the same instant (no retries); 0 = one unicast per node
@@ -90,7 +90,11 @@ static void onRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len
   }
 }
 
-static void onSent(const wifi_tx_info_t *info, esp_now_send_status_t status) {}
+// Send results of R's own packets (commands, START, ABORT). "ok" = the node acknowledged the unicast.
+static volatile uint32_t txOk = 0, txFail = 0, txErr = 0;
+static void onSent(const wifi_tx_info_t *info, esp_now_send_status_t status) {
+  if (status == ESP_NOW_SEND_SUCCESS) txOk++; else txFail++;
+}
 
 static bool macKnown(const uint8_t *m) {
   for (int i = 0; i < 6; i++) if (m[i]) return true;
@@ -110,7 +114,7 @@ static void sendHeader(const uint8_t *mac, uint8_t type, uint16_t trial, uint16_
   PacketHeader h;
   h.version = PROTO_VERSION; h.msg_type = type; h.node_id = 0; h.flags = 0;
   h.trial_id = trial; h.seq = seq; h.t_first_ms = millis(); h.count = 0;
-  esp_now_send(mac, (const uint8_t *)&h, HEADER_SIZE);
+  if (esp_now_send(mac, (const uint8_t *)&h, HEADER_SIZE) != ESP_OK) txErr++;
 }
 
 static void sendToAll(uint8_t type, uint16_t trial) {
@@ -202,6 +206,7 @@ static void printSummary() {
     Serial.printf("N,%d,%lu,%lu,%lu,%lu,%ld,%d,%d\n", n, (unsigned long)s.rx, (unsigned long)s.miss, (unsigned long)s.dup, (unsigned long)s.ooo,
                   (long)(s.rssiSum / (int32_t)s.rx), s.rssiMin, s.rssiMax);
   }
+  Serial.printf("TX,SENT,ok%lu,fail%lu,err%lu\n", (unsigned long)txOk, (unsigned long)txFail, (unsigned long)txErr);
   Serial.printf("Q,%lu,%lu,%lu\n", (unsigned long)millis(), (unsigned long)qHigh, (unsigned long)qDrops);
 }
 

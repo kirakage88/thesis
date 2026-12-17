@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 565" font-family="Segoe UI, Arial, sans-serif" font-size="14">
+  <rect width="1000" height="565" fill="#f6f4ee"/>
+  <text x="30" y="34" font-size="20" font-weight="600" fill="#222">DIY line splitter: a "window" in the middle of a 3-core extension cord (diagram, not a photo)</text>
+
+  <!-- wall plug -->
+  <rect x="30" y="200" width="70" height="60" rx="6" fill="#ddd" stroke="#555" stroke-width="2"/>
+  <rect x="100" y="213" width="22" height="8" fill="#888"/><rect x="100" y="239" width="22" height="8" fill="#888"/>
+  <text x="65" y="290" text-anchor="middle" fill="#333">plug into wall</text>
+
+  <!-- outer cable, left -->
+  <rect x="122" y="212" width="230" height="36" rx="18" fill="#f0f0f0" stroke="#444" stroke-width="2"/>
+  <text x="237" y="236" text-anchor="middle" fill="#333">outer sheath (intact)</text>
+
+  <!-- window: three cores -->
+  <path d="M352 220 C400 220 410 130 470 130 L640 130 C690 130 700 220 748 220" fill="none" stroke="#7a4a1e" stroke-width="12" stroke-linecap="round"/>
+  <path d="M352 230 L748 230" fill="none" stroke="#2a5db0" stroke-width="12" stroke-linecap="round"/>
+  <path d="M352 240 C400 240 410 330 470 330 L640 330 C690 330 700 240 748 240" fill="none" stroke="#3a8a3a" stroke-width="12" stroke-linecap="round"/>
+  <path d="M352 240 C400 240 410 330 470 330 L640 330 C690 330 700 240 748 240" fill="none" stroke="#d6c400" stroke-width="4" stroke-dasharray="14 10" stroke-linecap="round"/>
+
+  <!-- outer cable right -->
+  <rect x="748" y="212" width="130" height="36" rx="18" fill="#f0f0f0" stroke="#444" stroke-width="2"/>
+  <text x="813" y="236" text-anchor="middle" fill="#333">sheath</text>
+
+  <!-- socket -->
+  <rect x="878" y="195" width="92" height="70" rx="6" fill="#ddd" stroke="#555" stroke-width="2"/>
+  <circle cx="906" cy="222" r="5" fill="#444"/><circle cx="942" cy="222" r="5" fill="#444"/><circle cx="924" cy="248" r="5" fill="#444"/>
+  <text x="924" y="290" text-anchor="middle" fill="#333">appliance plugs in here</text>
+
+  <!-- CT clamp around the top core -->
+  <rect x="520" y="102" width="70" height="56" rx="10" fill="#fffbe6" stroke="#8b1a1a" stroke-width="3"/>
+  <rect x="540" y="118" width="30" height="24" fill="#f6f4ee" stroke="#8b1a1a" stroke-width="2"/>
+  <text x="555" y="90" text-anchor="middle" fill="#8b1a1a" font-weight="600">SCT-013 clamp: ONE core only</text>
+  <line x1="590" y1="130" x2="690" y2="165" stroke="#222" stroke-width="2"/>
+  <text x="696" y="170" fill="#222">to the red and black CT wires</text>
+
+  <!-- labels -->
+  <text x="430" y="115" text-anchor="end" fill="#7a4a1e" font-weight="600">live or neutral core (brown/black/white):</text>
+  <text x="430" y="132" text-anchor="end" fill="#7a4a1e">clamp this one</text>
+  <text x="552" y="214" text-anchor="middle" fill="#2a5db0" font-size="12">other current core (keep away from the clamp)</text>
+  <text x="552" y="408" text-anchor="middle" fill="#3a8a3a" font-weight="600">earth core (green/yellow): never clamp, keep intact</text>
+  <text x="552" y="362" text-anchor="middle" fill="#555">window: about 20 cm of outer sheath removed;</text>
+  <text x="552" y="380" text-anchor="middle" fill="#555">the three cores inside are NOT cut, only spread apart</text>
+
+  <rect x="30" y="435" width="940" height="115" fill="#fffbe6" stroke="#c9c2a8"/>
+  <text x="44" y="457" fill="#222" font-weight="600">Rules</text>
+  <text x="44" y="477" fill="#333">1. Do all cutting with the cord UNPLUGGED. Cut only the outer sheath; never nick the insulation on the cores. If you do, discard the cord.</text>
+  <text x="44" y="495" fill="#333">2. Use a 3-core cord rated for the load (at least 10 A for a kettle). Live and neutral carry the same current, so either one works.</text>
+  <text x="44" y="513" fill="#333">3. Tape both ends of the window so the sheath cannot slide. Keep the cores apart and off damp surfaces. Never leave it plugged in unattended.</text>
+  <text x="44" y="531" fill="#333">4. Have your technician or adviser check it before first use (draft 3.1.10.3: cord inspected, insulated, test supervised).</text>
+</svg>

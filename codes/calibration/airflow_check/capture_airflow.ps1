@@ -1,4 +1,4 @@
-# Captures 100 samples from airflow_check.ino and saves them to <repo>/calibration/.
+# Captures 100 samples from airflow_check.ino and saves them to <repo>/calibration/airflow/checks/.
 # Close the Arduino Serial Monitor first (only one program can use the port).
 # Usage: .\capture_airflow.ps1            (type s then Enter to start)
 #        .\capture_airflow.ps1 -Now       (start immediately)
@@ -12,7 +12,7 @@ if (-not $Now) {
     while ((Read-Host "Type s then Enter to capture") -ne "s") { }
 }
 
-$outDir = Join-Path $PSScriptRoot "..\..\..\calibration"
+$outDir = Join-Path $PSScriptRoot "..\..\..\calibration\airflow\checks"
 $outFile = Join-Path (Resolve-Path $outDir) ("airflow_raw_{0:yyyyMMdd_HHmmss}.csv" -f (Get-Date))
 
 $serial = New-Object System.IO.Ports.SerialPort($Port, 115200)

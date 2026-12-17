@@ -6,6 +6,7 @@
 // Serial monitor: 115200. If nothing prints, set Tools > USB CDC On Boot > Enabled.
 //
 // Range and filter MUST match mpu6050_offset and the data-collection firmware.
+// Prints raw ax,ay,az,|a| and then the corrected cx,cy,cz. The verdict uses raw.
 
 #include <Wire.h>
 #include <Adafruit_MPU6050.h>
@@ -26,6 +27,19 @@ constexpr uint32_t PERIOD_MS = 10;   // 100 Hz
 constexpr int WINDOW = 100;          // one verdict per second
 constexpr float G = 9.80665f;
 constexpr float MAG_TOL = 1.5f;  // m/s^2 around G while still
+
+// ---------------- CALIBRATION: corrected = sign * raw - offset --------
+// 2026-12-09 offset run, 200 samples at 100 Hz:
+//   calibration/mpu6050/mpu6050_offset_before_summary_20261209.csv
+// Orientation: +X up, +Z outward, +Y front. Chip X and Y read negative as
+// mounted. The X offset includes gravity, so corrected values are about 0 only
+// when the board is still in that orientation. Offset only, no scale correction.
+constexpr float SIGN_X = -1.0f;
+constexpr float SIGN_Y = -1.0f;
+constexpr float AX_OFFSET = 9.647741f;
+constexpr float AY_OFFSET = 0.078620f;
+constexpr float AZ_OFFSET = 0.043850f;
+// ----------------------------------------------------------------------
 
 Adafruit_MPU6050 mpu;
 
@@ -94,6 +108,9 @@ void printVerdict() {
 
   Serial.printf("MEAN  ax=%.3f ay=%.3f az=%.3f |a|=%.3f  -> %s\n",
                 mean[0], mean[1], mean[2], mag, verdict);
+  Serial.printf("MEAN  corrected cx=%.3f cy=%.3f cz=%.3f\n",
+                SIGN_X * mean[0] - AX_OFFSET, SIGN_Y * mean[1] - AY_OFFSET,
+                mean[2] - AZ_OFFSET);
 }
 
 void setup() {
@@ -124,7 +141,7 @@ void setup() {
 
   Serial.println(F("MPU6500 detected at 0x68. Range +/-4 g, filter 41 Hz."));
   Serial.println(F("Tilt the board: the axis pointing up should read about +9.8 m/s^2."));
-  Serial.println(F("ax,ay,az,|a|  (m/s^2)"));
+  Serial.println(F("ax,ay,az,|a|,cx,cy,cz  (m/s^2; c = corrected)"));
 }
 
 void loop() {
@@ -137,7 +154,8 @@ void loop() {
 
   float ax = a.acceleration.x, ay = a.acceleration.y, az = a.acceleration.z;
   float mag = sqrtf(ax * ax + ay * ay + az * az);
-  Serial.printf("%.3f,%.3f,%.3f,%.3f\n", ax, ay, az, mag);
+  Serial.printf("%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f\n", ax, ay, az, mag,
+                SIGN_X * ax - AX_OFFSET, SIGN_Y * ay - AY_OFFSET, az - AZ_OFFSET);
 
   buf[count][0] = ax;
   buf[count][1] = ay;

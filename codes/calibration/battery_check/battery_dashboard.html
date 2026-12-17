@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battery Check</title>
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --ink:#15171c; --muted:#6b7280; --line:#e5e7eb; --track:#eceef2;
+          --good:#16a34a; --mid:#d97706; --bad:#dc2626; --accent:#2563eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1115; --card:#181b21; --ink:#eef0f4; --muted:#9aa1ad; --line:#2a2e37; --track:#252932;
+            --good:#22c55e; --mid:#f59e0b; --bad:#f87171; --accent:#60a5fa; }
+  }
+  * { box-sizing:border-box; margin:0; }
+  body { font:15px/1.5 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); padding:24px; }
+  main { max-width:560px; margin:0 auto; display:grid; gap:16px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink);
+           border-radius:10px; padding:8px 14px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .gauge { position:relative; width:240px; margin:0 auto; }
+  .gauge svg { display:block; transform:rotate(-90deg); }
+  .gauge circle { fill:none; stroke-width:14; }
+  #arc { stroke:var(--muted); stroke-linecap:round; transition:stroke-dashoffset .5s, stroke .5s; }
+  .center { position:absolute; inset:0; display:grid; place-content:center; text-align:center; }
+  #pct { font-size:58px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  #volt { color:var(--muted); font-variant-numeric:tabular-nums; }
+  #badge { display:block; width:fit-content; margin:16px auto 0; padding:4px 16px; border-radius:99px;
+           border:1px solid currentColor; font-weight:600; color:var(--muted); }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .stats .card { padding:12px 16px; }
+  .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+  .value { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  #chart { width:100%; height:110px; display:block; margin-top:8px; }
+  input { font:inherit; width:130px; padding:8px 10px; border-radius:10px; border:1px solid var(--line);
+          background:var(--bg); color:var(--ink); }
+  .hint { color:var(--muted); font-size:13px; }
+  #status { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Battery Check</h1><div id="status" role="status">Not connected</div></div>
+    <div class="row">
+      <button id="connect" class="primary">Connect</button>
+      <button id="demo">Demo</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="gauge">
+      <svg viewBox="0 0 240 240" width="240" height="240" aria-hidden="true">
+        <circle cx="120" cy="120" r="106" stroke="var(--track)"/>
+        <circle id="arc" cx="120" cy="120" r="106"/>
+      </svg>
+      <div class="center"><div id="pct">--</div><div id="volt">-.--- V</div></div>
+    </div>
+    <span id="badge">Waiting</span>
+  </section>
+
+  <section class="stats">
+    <div class="card"><div class="label">Lowest</div><div class="value" id="min">--</div></div>
+    <div class="card"><div class="label">Highest</div><div class="value" id="max">--</div></div>
+    <div class="card"><div class="label">Charger</div><div class="value" id="charger">--</div></div>
+  </section>
+
+  <section class="card">
+    <div class="label">Voltage, last 5 minutes</div>
+    <svg id="chart" viewBox="0 0 500 110" preserveAspectRatio="none" aria-label="Voltage history">
+      <polyline id="trace" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div class="row" style="justify-content:space-between">
+      <span class="hint" id="range">No data yet</span>
+      <button id="reset">New cell</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="label">Calibrate with a multimeter</div>
+    <div class="row" style="margin:8px 0">
+      <input id="cal" type="number" step="0.001" min="2.5" max="4.5" placeholder="e.g. 3.970" aria-label="Multimeter voltage">
+      <button id="send" disabled>Send</button>
+    </div>
+    <div class="hint" id="calout">Read the percentage with the charger unplugged. Charging reads high.</div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const C = 2 * Math.PI * 106;
+const HISTORY = 150;               // one reading every 2 s = 5 minutes
+let port = null, reader = null, demoTimer = null, lastData = 0, volts = [];
+$('arc').style.strokeDasharray = C;
+$('arc').style.strokeDashoffset = C;
+
+// Matches battery_check.ino: "4.120 V   95 %  READY  charger: FULL"
+const LINE = /([\d.]+) V\s+(\d+) %\s+(READY|LOW - charge|CHARGE)(?:\s+charger: (.+))?/;
+
+function handleLine(line) {
+  if (line.startsWith('calFactor')) { $('calout').textContent = line.trim(); return; }
+  const m = line.match(LINE);
+  if (!m) return;
+  const v = parseFloat(m[1]), pct = +m[2];
+  const [text, color] = m[3] === 'READY' ? ['Ready', 'var(--good)']
+                      : m[3] === 'CHARGE' ? ['Charge', 'var(--mid)'] : ['Low, charge now', 'var(--bad)'];
+  lastData = Date.now();
+  $('pct').textContent = pct + '%';
+  $('volt').textContent = v.toFixed(3) + ' V';
+  $('arc').style.strokeDashoffset = C * (1 - pct / 100);
+  $('arc').style.stroke = $('badge').style.color = color;
+  $('badge').textContent = text;
+  $('charger').textContent = m[4] ? m[4].trim().toLowerCase() : 'n/a';
+  volts.push(v);
+  if (volts.length > HISTORY) volts.shift();
+  draw();
+}
+
+function draw() {
+  if (!volts.length) {
+    $('trace').setAttribute('points', '');
+    $('min').textContent = $('max').textContent = '--';
+    $('range').textContent = 'No data yet';
+    return;
+  }
+  const lo = Math.min(...volts), hi = Math.max(...volts);
+  const a = lo - 0.02, b = hi + 0.02;
+  $('trace').setAttribute('points', volts.map((v, i) =>
+    `${(i / (HISTORY - 1) * 500).toFixed(1)},${(105 - (v - a) / (b - a) * 100).toFixed(1)}`).join(' '));
+  $('min').textContent = lo.toFixed(2) + ' V';
+  $('max').textContent = hi.toFixed(2) + ' V';
+  $('range').textContent = `${a.toFixed(2)} to ${b.toFixed(2)} V`;
+}
+
+function reset() {
+  volts = [];
+  lastData = 0;
+  $('pct').textContent = '--';
+  $('volt').textContent = '-.--- V';
+  $('charger').textContent = '--';
+  $('badge').textContent = 'Waiting';
+  $('badge').style.color = $('arc').style.stroke = '';
+  $('arc').style.strokeDashoffset = C;
+  draw();
+}
+
+function stopDemo() {
+  clearInterval(demoTimer);
+  demoTimer = null;
+  $('demo').textContent = 'Demo';
+}
+
+async function connect() {
+  if (port) { await reader?.cancel(); return; }
+  if (!('serial' in navigator)) { $('status').textContent = 'Open this file in Chrome or Edge.'; return; }
+  stopDemo();
+  reset();
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+  } catch (e) {
+    port = null;
+    $('status').textContent = 'Could not open the port. Close the Arduino Serial Monitor and retry.';
+    return;
+  }
+  $('connect').textContent = 'Disconnect';
+  $('send').disabled = false;
+  $('status').textContent = 'Connected, waiting for data';
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    reader = port.readable.getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      lines.forEach(handleLine);
+    }
+  } catch (e) { /* cable unplugged */ }
+  reader?.releaseLock();
+  await port.close().catch(() => {});
+  port = reader = null;
+  $('connect').textContent = 'Connect';
+  $('send').disabled = true;
+  $('status').textContent = 'Disconnected';
+}
+
+$('connect').onclick = connect;
+$('reset').onclick = reset;
+$('demo').onclick = () => {
+  if (demoTimer) { stopDemo(); reset(); $('status').textContent = 'Not connected'; return; }
+  if (port) return;
+  reset();
+  let v = 3.62;
+  const tick = () => {
+    v = Math.min(4.2, v + 0.012);
+    const pct = Math.round(Math.min(100, Math.max(0, (v - 3.3) / 0.9 * 100)));
+    handleLine(`${v.toFixed(3)} V  ${pct} %  ${v >= 4.1 ? 'READY' : 'CHARGE'}`);
+  };
+  for (let i = 0; i < 20; i++) tick();
+  demoTimer = setInterval(tick, 500);
+  $('demo').textContent = 'Stop demo';
+};
+$('send').onclick = async () => {
+  const v = parseFloat($('cal').value);
+  if (!(v > 2.5 && v < 4.5)) { $('calout').textContent = 'Enter a voltage between 2.5 and 4.5.'; return; }
+  const writer = port.writable.getWriter();
+  await writer.write(new TextEncoder().encode(v + '\n'));
+  writer.releaseLock();
+};
+setInterval(() => {
+  if (demoTimer) $('status').textContent = 'Demo data, not a real cell';
+  else if (port && lastData) $('status').textContent =
+    Date.now() - lastData > 6000 ? 'No data for a while. Check the board.' : 'Live';
+}, 500);
+</script>
+</body>
+</html>

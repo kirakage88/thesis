@@ -39,15 +39,15 @@ Every "reading" is the sample counter, so row k of a built file must hold value 
 | Test | Receiver | Senders (`TEST_MODE`, `START_MODE`, `SEND_DATA`) | Command typed in the capture |
 |---|---|---|---|
 | T1a board as sender | as is | `TEST_T1A`, 0, 1; only the board under test powered | none |
-| T1b commands and echo | `NODE_MACS` set | `TEST_T1A`, 0, **0** (echo only) | `-Send "c <node> 1000"` |
+| T1b commands and echo | `NODE_MACS` set | same as T1a, no reflash | `-Send "c <node> 300"` |
 | T2a planned traffic | as is | `TEST_PLANNED`, 0, 1; all four nodes powered together | none |
 | T2b double load | as is | `TEST_DOUBLE`, 0, 1 | none |
 | T2c maximum size | as is | `TEST_MAXSIZE`, 0, 1; board 3 only | none |
-| T3 positions | as is | `TEST_PLANNED`, 0, 1 | none |
+| T3 positions | as is | `TEST_T1A`, 0, 1 | none |
 | T3 transmit power | as is | uncomment `TX_POWER` on the failing node | none |
 | T4a fake data, trials | as is | `TEST_PLANNED`, **1**, 1, `TRIAL_SECONDS 60` | `-Send "s <trial>"` |
 | T4b START spread | as is | same as T4a | `-Send "s <trial>"`, then summarise |
-| T5 | as is | same as T4a (long run: `TRIAL_SECONDS 3600`) | `-Send "s <trial>"` |
+| T5 | as is | same as T4a (long run: `TRIAL_SECONDS 600`) | `-Send "s <trial>"` |
 
 The channel check in T3 means changing `CHANNEL` on **both** the receiver and the sender and reflashing both.
 
@@ -57,8 +57,8 @@ Close the Arduino Serial Monitor first; only one program can open the port.
 
 ```powershell
 cd "D:\School\00 Projects\thesis\codes\experiment\espnow_test_receiver"
-.\capture_espnow.ps1 -Label T1a_board1 -Seconds 120
-.\capture_espnow.ps1 -Label T1b_board1 -Seconds 110 -Send "c 1 1000"
+.\capture_espnow.ps1 -Label T1a_board1 -Seconds 60
+.\capture_espnow.ps1 -Label T1b_board1 -Seconds 40 -Send "c 1 300"
 .\capture_espnow.ps1 -Label T4a_trial01 -Seconds 70 -Send "s 1"
 python summarize_espnow.py "..\..\..\calibration\espnow\results_20261216\T1a_board1_1013.csv"
 ```

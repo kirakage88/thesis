@@ -14,6 +14,6 @@
 
 ## Change 2026-12-09: capture on command
 
-The continuous 10 Hz printout is replaced: send `s` to get 100 samples at 10 Hz (columns `t_ms,pin_V,pin_min_V,pin_max_V,sensor_V,speed_m_s`, ending with `END`). `capture_airflow.ps1` saves them to `calibration/`. The min and max columns are there to examine the noise.
+The continuous 10 Hz printout is replaced: send `s` to get 100 samples at 10 Hz (columns `t_ms,pin_V,pin_min_V,pin_max_V,sensor_V,speed_m_s`, ending with `END`). `capture_airflow.ps1` saves them to `calibration/airflow/checks/` (moved there 2026-12-11). The min and max columns are there to examine the noise.
 
 `codes/calibration/airflow_live/` (2026-12-09) is a separate live view: speed and sensor volts at 10 Hz, no command needed, readable in the Serial Plotter.

@@ -4,11 +4,13 @@ Procedures for the tests in `documents/plans/2026-12-16_espnow_tests.md`. Follow
 
 | File | Test | Time | Minimum? |
 |---|---|---|---|
-| `T1_board_check.md` | Every board, one at a time | about 45 min | yes |
-| `T2_load_and_packet_size.md` | Planned and double traffic, 250-byte packets | about 30 min | yes |
-| `T3_range_and_placement.md` | Real positions, inside and outside the room (20 m or more), channel check | about 75 min | yes |
-| `T4_multi_rate_one_line.md` | Different rates into one line of data | about 90 min | after the logger exists |
-| `T5_endurance_and_failure.md` | One-hour run, reboot, unplug, out of range, ABORT | about 90 min | after T4 |
+| `T1_board_check.md` | Every board, one at a time | about 15 min | yes |
+| `T2_load_and_packet_size.md` | Planned and double traffic, 250-byte packets | about 15 min | yes |
+| `T3_range_and_placement.md` | Real positions, inside and outside the room (20 m or more), channel check | about 15 min | yes |
+| `T4_multi_rate_one_line.md` | Different rates into one line of data | about 15 min | after the logger exists |
+| `T5_endurance_and_failure.md` | Ten-minute run, reboot, unplug, out of range, ABORT | about 15 min | after T4 |
+
+Times are for the test runs only; flashing and setup are extra (shortened 2026-12-17).
 
 If time runs short, T1 to T3 are the minimum. They decide the channel, the receiver position and whether the current node needs a different mount.
 
@@ -60,9 +62,9 @@ Receiver line format: `D,node,trial,seq,arrival_us,rssi,len,t_first_ms,count`. M
 ## Order for the day
 
 1. Setup, MAC list, channel scan (15 min).
-2. T1 (45 min).
-3. T2 (30 min).
-4. T3, starting with the panel position (90 min).
+2. T1 (15 min).
+3. T2 (15 min).
+4. T3, starting with the panel position (15 min).
 5. T4 and T5 only if the logger and sensors are ready.
 
 ## Channel scan (do once, before T1)
