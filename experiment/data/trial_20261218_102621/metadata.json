@@ -1,0 +1,17 @@
+{
+  "trial_id": 20781,
+  "start_utc_ms": 1797560780963,
+  "start_utc": "2026-12-18T02:26:20.963000+00:00",
+  "start_spread_ms": 7.513,
+  "clock_offset_ms": -125,
+  "nodes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "duplicates_removed": 58,
+  "current_boots": 1,
+  "fake_data": true,
+  "complete": true
+}

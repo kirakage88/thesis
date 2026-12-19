@@ -5,8 +5,8 @@
 // Prints one text line per packet over USB. Never connects to a Wi-Fi network.
 //
 // Output lines (CSV):
-//   D,node,trial,seq,arrival_us,rssi,len,t_first_ms,count     data packet
-//   E,node,seq,arrival_us,rssi,rtt_us                         echo of a numbered command (T1b)
+//   D,node,trial,seq,arrival_us,rssi,len,t_first_ms,count[,payload_hex]   data packet
+//   E,node,seq,arrival_us,rssi,rtt_us[,status_hex]            echo of a numbered command (T1b); status_hex = NodeStatus
 //   A,node,trial,arrival_us,rssi,node_us                      START acknowledgement (T4b)
 //   N,node,rx,missing,dup,out_of_order,rssi_avg,rssi_min,rssi_max   per-node summary every 5 s
 //   Q,ms,queue_high_water,queue_drops                         receiver queue health every 5 s
@@ -40,6 +40,7 @@ static const uint8_t NODE_MACS[5][6] = {
 
 #define START_BROADCAST 1  // 1 = one broadcast START/ABORT reaches all nodes at the same instant (no retries); 0 = one unicast per node
 #define QUEUE_LEN 64
+#define PRINT_PAYLOAD 1  // 1 = end each D line with the payload in hex (needed by trial_logger.py, T4)
 
 // #define TX_POWER WIFI_POWER_19_5dBm  // uncomment only for the T3 transmit-power test
 // ========================================================
@@ -163,10 +164,20 @@ static void handleItem(const RxItem &it) {
     s.rssiSum += it.rssi;
     if (it.rssi < s.rssiMin) s.rssiMin = it.rssi;
     if (it.rssi > s.rssiMax) s.rssiMax = it.rssi;
-    Serial.printf("D,%u,%u,%u,%lu,%d,%u,%lu,%u\n", n, h->trial_id, h->seq, (unsigned long)it.arrival_us, it.rssi, it.len, (unsigned long)h->t_first_ms, h->count);
+    Serial.printf("D,%u,%u,%u,%lu,%d,%u,%lu,%u", n, h->trial_id, h->seq, (unsigned long)it.arrival_us, it.rssi, it.len, (unsigned long)h->t_first_ms, h->count);
+#if PRINT_PAYLOAD
+    Serial.print(',');
+    for (int i = HEADER_SIZE; i < it.len; i++) Serial.printf("%02x", it.data[i]);
+#endif
+    Serial.println();
   } else if (h->msg_type == MSG_ECHO) {
     uint32_t rtt = it.arrival_us - cmdSentUs[n][h->seq & 1023];
-    Serial.printf("E,%u,%u,%lu,%d,%lu\n", n, h->seq, (unsigned long)it.arrival_us, it.rssi, (unsigned long)rtt);
+    Serial.printf("E,%u,%u,%lu,%d,%lu", n, h->seq, (unsigned long)it.arrival_us, it.rssi, (unsigned long)rtt);
+    if (it.len > (int)HEADER_SIZE) {  // the node's status report, in hex
+      Serial.print(',');
+      for (int i = HEADER_SIZE; i < it.len; i++) Serial.printf("%02x", it.data[i]);
+    }
+    Serial.println();
   } else if (h->msg_type == MSG_START_ACK && it.len >= (int)HEADER_SIZE + 4) {
     uint32_t nodeUs;
     memcpy(&nodeUs, it.data + HEADER_SIZE, 4);

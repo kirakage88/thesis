@@ -49,6 +49,52 @@ Only if a run above fails or is weak: repeat it with the box door open, the node
 | P4 | ambient position | | | | | | | | |
 | All | all four | together | | | | | | | |
 
+Long-range runs (2026-12-17, board 2, TX 8.5 dBm):
+
+| Run | Wall in between | Distance (m) | RSSI mean | RSSI min | Sent | Received | Missing | File |
+|---|---|---|---|---|---|---|---|---|
+| LR 1 | inner wall only | | -91.1 | -96 | 605 | 604 | 1 | `T3_P1_LR_1636.csv` |
+| LR 2 | NOT the outer thick wall (file name is wrong; exact spot to be noted) | | -94.1 | -100 | 609 | 595 | 14 | `T3_P1_LR_outer_wall_1650.csv` |
+| LR 3 | outer thick wall (compressor side), to be done at a different location | | | | | | | |
+
+All four together, long range, `TEST_T1A` (10 packets/s each), `T3_all_LR_1715.csv`: **fail**.
+
+| Board | RSSI mean | RSSI min | Sent | Received | Missing | Duplicates |
+|---|---|---|---|---|---|---|
+| 1 | -88.9 | -94 | 1203 | 1102 | 101 (8.4 %) | 37 |
+| 2 | -94.7 | -100 | 1164 | 431 | 733 (63 %) | 13 |
+| 3 | -92.9 | -99 | 1203 | 1150 | 53 (4.4 %) | 20 |
+| 4 | -92.0 | -98 | 1202 | 1145 | 57 (4.7 %) | 55 |
+
+All four together, long range, planned traffic (`TEST_PLANNED`), 120 s, `T3_all_LR_planned_1733.csv`: **0 missing** (R moved to a more central spot; signal still weak).
+
+| Board | RSSI mean | RSSI min | Sent | Received | Missing |
+|---|---|---|---|---|---|
+| 1 | -85.6 | -89 | 121 | 121 | 0 |
+| 2 | -93.0 | -97 | 121 | 121 | 0 |
+| 3 | -90.5 | -99 | 482 | 482 | 0 |
+| 4 | -83.3 | -87 | 120 | 120 | 0 |
+
+Same setup, 600 s, `T3_all_LR_planned_10min_1736.csv`: **board 2 fails**.
+
+| Board | RSSI mean | RSSI min | Sent | Received | Missing |
+|---|---|---|---|---|---|
+| 1 | -86.2 | -95 | 600 | 600 | 0 |
+| 2 | -94.2 | -100 | 601 | 551 | 50 (8.3 %) |
+| 3 | -89.6 | -96 | 2401 | 2400 | 1 |
+| 4 | -88.4 | -99 | 601 | 601 | 0 |
+
+Same setup with resending on board 2, 300 s, `T3_all_LR_resend_5min_1755.csv`: **0 missing on all boards**.
+
+| Board | RSSI mean | RSSI min | Sent | Received | Missing | Duplicates |
+|---|---|---|---|---|---|---|
+| 1 | -89.3 | -94 | 301 | 301 | 0 | 0 |
+| 2 | -95.3 | -99 | 301 | 301 | 0 | 9 |
+| 3 | -88.5 | -98 | 1202 | 1202 | 0 | 4 |
+| 4 | -89.6 | -95 | 300 | 300 | 0 | 0 |
+
+Same setup with resending, 600 s, `T3_all_LR_resend_10min_1803.csv`: **board 2 fails**. Boards 1, 3, 4: 0, 1 and 0 missing. Board 2: only 199 of about 600 messages arrived, nothing in the first 179 s, with further gaps of about 110 s and 175 s (RSSI mean -95.4).
+
 Inside and outside the room:
 
 | Condition | Distance (m) | Walls | RSSI mean | RSSI min | Missing | Pass? |

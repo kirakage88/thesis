@@ -1,0 +1,24 @@
+{
+  "packets_received": {
+    "1": 60
+  },
+  "missing_nodes": [],
+  "sensor_problems": [
+    "probe A: NO valid readings - check its wiring and its address in the sketch",
+    "probe B: NO valid readings - check its wiring and its address in the sketch",
+    "probe C: NO valid readings - check its wiring and its address in the sketch"
+  ],
+  "trial_id": 58500,
+  "start_utc_ms": 1797598499016,
+  "start_utc": "2026-12-18T12:54:59.016000+00:00",
+  "start_spread_ms": null,
+  "clock_offset_ms": null,
+  "nodes": [
+    1
+  ],
+  "duplicates_removed": 0,
+  "current_boots": 0,
+  "probe_readings": 60,
+  "fake_data": false,
+  "complete": false
+}

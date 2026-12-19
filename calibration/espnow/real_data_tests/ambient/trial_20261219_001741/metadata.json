@@ -1,0 +1,20 @@
+{
+  "packets_received": {
+    "1": 60
+  },
+  "missing_nodes": [],
+  "sensor_problems": [],
+  "trial_id": 10662,
+  "start_utc_ms": 1797610661751,
+  "start_utc": "2026-12-18T16:17:41.751000+00:00",
+  "start_spread_ms": null,
+  "clock_offset_ms": null,
+  "nodes": [
+    1
+  ],
+  "duplicates_removed": 0,
+  "current_boots": 0,
+  "probe_readings": 60,
+  "fake_data": false,
+  "complete": true
+}

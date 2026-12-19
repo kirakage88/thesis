@@ -22,12 +22,15 @@ static const uint8_t RECEIVER_MAC[6] = {0x48, 0xF6, 0xEE, 0x11, 0xF2, 0x6C};
 #define TEST_PLANNED 1   // T2a/T3/T4: this node's planned packet size and rate
 #define TEST_DOUBLE 2    // T2b: planned traffic at twice the packet rate
 #define TEST_MAXSIZE 3   // T2c: 250-byte packets, 20 per second
-#define TEST_MODE TEST_T1A
+#define TEST_MODE TEST_PLANNED
 
-#define START_MODE 0     // 0 = free-run from boot (T1 to T3); 1 = wait for START from the receiver (T4, T5)
+#define START_MODE 1     // 0 = free-run from boot (T1 to T3); 1 = wait for START from the receiver (T4, T5)
 #define TRIAL_SECONDS 60 // START_MODE 1 only: stop after this many seconds (0 = run until ABORT)
 #define SEND_DATA 1      // 0 = echo commands only, send no data (T1b)
 
+#define RESEND 1      // 1 = keep each data packet until R acknowledges it, and send it again if not
+#define RESEND_SLOTS 64      // packets held while waiting (64 s of data at 1 packet/s); oldest dropped when full
+#define RESEND_DELAY_MS 100  // pause after a failed attempt
 #define LONG_RANGE 1  // 1 = ESP-NOW long-range mode (T3 test, 2026-12-17); use the same value on R and the nodes
 #define TX_POWER WIFI_POWER_8_5dBm  // used since T1 (2026-12-17); comment out for default power
 // ========================================================
@@ -69,6 +72,8 @@ static volatile bool startReq = false, abortReq = false;
 static volatile uint16_t startTrialReq = 0;
 static volatile uint32_t startRxUs = 0;
 static uint16_t trialId = 0;
+static uint16_t lastStartTrial = 0xFFFF;  // trial id of the last START accepted
+static uint16_t acked = 0;                // data packets acknowledged by the receiver in this trial
 static uint16_t seq = 0;
 static uint32_t sampleIdx = 0;
 static uint32_t t0Ms = 0, nextSendUs = 0;
@@ -89,8 +94,71 @@ static void useLongRange(const uint8_t *mac) {
 #endif
 }
 
+// One send is outstanding at a time when resending, so the send callback can be matched to it.
+static volatile bool txBusy = false, txDone = false, txOkLast = false;
+static uint32_t txStartMs = 0;
+
 static void onSent(const wifi_tx_info_t *info, esp_now_send_status_t status) {
   if (status == ESP_NOW_SEND_SUCCESS) okCount++; else failCount++;
+  txOkLast = (status == ESP_NOW_SEND_SUCCESS);
+  txDone = true;
+}
+
+#if RESEND
+struct Pending { uint8_t len; uint8_t data[MAX_PACKET]; };
+static Pending pend[RESEND_SLOTS];
+static uint8_t pHead = 0, pCount = 0;    // oldest packet, number waiting
+static bool inflightData = false;        // the outstanding send is the oldest waiting packet
+static uint32_t retryAtMs = 0, resent = 0, overflow = 0;
+static uint8_t attempts = 0;
+
+static void queueData(const uint8_t *d, size_t len) {
+  if (pCount == RESEND_SLOTS) {  // full: drop the oldest
+    pHead = (pHead + 1) % RESEND_SLOTS;
+    pCount--; overflow++; attempts = 0;
+    inflightData = false;        // a pending result no longer refers to a queued packet
+  }
+  Pending &q = pend[(pHead + pCount) % RESEND_SLOTS];
+  q.len = len;
+  memcpy(q.data, d, len);
+  pCount++;
+}
+
+static void pumpResend() {
+  if (txBusy) {
+    if (!txDone && millis() - txStartMs < 1000) return;  // still waiting for the result
+    bool ok = txDone && txOkLast;
+    txBusy = false;
+    if (inflightData) {
+      inflightData = false;
+      if (ok) { pHead = (pHead + 1) % RESEND_SLOTS; pCount--; attempts = 0; acked++; }
+      else retryAtMs = millis() + RESEND_DELAY_MS;
+    }
+  }
+  if (pCount == 0 || (int32_t)(millis() - retryAtMs) < 0) return;
+  txDone = false; txStartMs = millis();
+  if (esp_now_send(RECEIVER_MAC, pend[pHead].data, pend[pHead].len) == ESP_OK) {
+    txBusy = true; inflightData = true;
+    if (attempts++ > 0) resent++;
+  } else {
+    failCount++; retryAtMs = millis() + RESEND_DELAY_MS;
+  }
+}
+#endif
+
+static NodeStatus makeStatus() {
+  NodeStatus st = {};
+  st.uptime_ms = millis();
+  st.last_start_trial = lastStartTrial;
+  st.packets_made = sentTotal > 0xFFFF ? 0xFFFF : sentTotal;
+  st.packets_acked = acked;
+#if RESEND
+  st.waiting = pCount;
+  st.dropped = overflow > 0xFFFF ? 0xFFFF : overflow;
+#endif
+  st.send_fail = failCount > 0xFFFF ? 0xFFFF : failCount;
+  st.running = running;
+  return st;
 }
 
 // Keep the callback minimal: copy what is needed and set flags.
@@ -116,7 +184,8 @@ static void sendHeaderOnly(uint8_t type, uint16_t trial, uint16_t s, const uint8
   h->version = PROTO_VERSION; h->msg_type = type; h->node_id = nodeId; h->flags = 0;
   h->trial_id = trial; h->seq = s; h->t_first_ms = millis() - t0Ms; h->count = 0;
   if (extra && extraLen) memcpy(buf + HEADER_SIZE, extra, extraLen);
-  esp_now_send(RECEIVER_MAC, buf, HEADER_SIZE + extraLen);
+  txDone = false; txStartMs = millis();
+  if (esp_now_send(RECEIVER_MAC, buf, HEADER_SIZE + extraLen) == ESP_OK) txBusy = true;
 }
 
 static void sendData() {
@@ -145,16 +214,22 @@ static void sendData() {
     len = p - buf;
     sampleIdx += curSamples;
   }
-  esp_err_t r = esp_now_send(RECEIVER_MAC, buf, len);
-  if (r != ESP_OK) failCount++;
+#if RESEND
+  queueData(buf, len);
+#else
+  if (esp_now_send(RECEIVER_MAC, buf, len) != ESP_OK) failCount++;
+#endif
   sentTotal++;
   seq++;
 }
 
 static void beginRun(uint16_t trial) {
-  trialId = trial; seq = 0; sampleIdx = 0; sentTotal = 0;
+  trialId = trial; seq = 0; sampleIdx = 0; sentTotal = 0; acked = 0;
   t0Ms = millis();
   nextSendUs = micros() + intervalUs;
+#if RESEND
+  pHead = pCount = 0; inflightData = false; attempts = 0;  // a new run starts with an empty queue
+#endif
   running = true;
 }
 
@@ -224,10 +299,13 @@ void loop() {
   }
 
   // echo numbered commands back (T1b)
-  while (echoTail != echoHead) {
+  while (echoTail != echoHead && !(RESEND && txBusy)) {
     uint16_t s = echoQ[echoTail];
     echoTail = (echoTail + 1) & 31;
-    sendHeaderOnly(MSG_ECHO, trialId, s, nullptr, 0);
+    EchoReport rep = {};
+    rep.status = makeStatus();
+    rep.live[0] = (float)sampleIdx;  // fake data: the latest counter
+    sendHeaderOnly(MSG_ECHO, trialId, s, (const uint8_t *)&rep, sizeof(rep));
   }
 
   if (abortReq) {
@@ -240,9 +318,14 @@ void loop() {
     startReq = false;
     uint32_t rx = startRxUs;
     beginRun(startTrialReq);
+    lastStartTrial = trialId;
     sendHeaderOnly(MSG_START_ACK, trialId, 0, (const uint8_t *)&rx, 4);
     Serial.printf("START,%d,trial%u\n", nodeId, trialId);
   }
+
+#if RESEND
+  pumpResend();
+#endif
 
 #if SEND_DATA
   if (running && (int32_t)(micros() - nextSendUs) >= 0) {
@@ -253,7 +336,8 @@ void loop() {
 #endif
 
 #if START_MODE == 1 && TRIAL_SECONDS > 0
-  if (running && millis() - t0Ms >= (uint32_t)TRIAL_SECONDS * 1000UL) {
+  // stop on the packet count, so the last packet is not cut off by timer rounding
+  if (running && sentTotal >= (uint32_t)((uint64_t)TRIAL_SECONDS * 1000000ULL / intervalUs)) {
     running = false;
     Serial.printf("DONE,%d,trial%u,sent%lu,ok%lu,fail%lu\n", nodeId, trialId, (unsigned long)sentTotal, (unsigned long)okCount, (unsigned long)failCount);
   }
@@ -261,6 +345,9 @@ void loop() {
 
   if (millis() - lastStatMs >= 5000) {
     lastStatMs = millis();
+#if RESEND
+    Serial.printf("RESEND,%d,waiting%u,resent%lu,dropped%lu\n", nodeId, pCount, (unsigned long)resent, (unsigned long)overflow);
+#endif
     Serial.printf("STAT,%d,ms%lu,sent%lu,ok%lu,fail%lu,ignoredSTART%lu\n", nodeId, (unsigned long)lastStatMs, (unsigned long)sentTotal, (unsigned long)okCount, (unsigned long)failCount, (unsigned long)ignoredStarts);
   }
 }

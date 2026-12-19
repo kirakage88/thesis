@@ -34,6 +34,34 @@ The sender prints `ERR,set RECEIVER_MAC...` until `RECEIVER_MAC` is set.
 
 Every "reading" is the sample counter, so row k of a built file must hold value k.
 
+## T4a with the logger (2026-12-17)
+
+See `T4_multi_rate_one_line.md`. The sender file is now set to `START_MODE 1`; set it back to 0 to repeat T1 to T3. The receiver ends each `D` line with the payload in hex.
+
+## Real ambient node (2026-12-18)
+
+`codes/experiment/ambient_node/ambient_node.ino` replaces the test sender on board 1 (BME280 + three probes, raw values). It needs `RECEIVER_MAC` as in the test sender and the libraries in `codes/experiment/libraries`. Before START it prints `LIVE,T..,RH..,A..,B..,C..` every 2 s for a bench check. Run the logger **without** `--t4a` (the values are not counters).
+
+## Real vibration node (2026-12-18)
+
+`codes/experiment/vibration_node/vibration_node.ino` replaces the test sender on board 3 (MPU6500, 100 Hz, raw counts, +-4 g, 41 Hz filter, same as `mpu6050_offset`). Set `RECEIVER_MAC` as before. Check the `BOOT` line says `mpu1` and `MPU,who0x70,filter0x03,ready1`. Before START it prints `LIVE,ax..,ay..,az..` every 2 s (X should read about +8192 counts when mounted +X up). The `DONE` line shows `max_late_us`, the worst lateness of the 10 ms timer.
+
+## Real airflow node (2026-12-18)
+
+`codes/experiment/airflow_node/airflow_node.ino` replaces the test sender on board 4 (ZTS-3000-FSJT-V05 on GPIO3 through the 10k/10k divider, 10 Hz, raw m/s, no calibration). Set `RECEIVER_MAC` as before. Before START it prints `LIVE,speed_m_s..,sensor_V..` every 2 s: still cups should read near 0 and a fan should give a speed that agrees with `airflow_live`. Flag bit 0 in the packet means the pin went above 2.6 V (check the divider).
+
+## Real current node (2026-12-18)
+
+`codes/experiment/current_node/current_node.ino` replaces `current_wifi_test` on board 2: SCT-013 on GPIO1, 10 Hz raw amps (100 ms RMS), uploaded to the same `current_readings` table; no START command. Fill `secrets.h` (a copy already sits in the folder). Before logging it prints `LIVE,amps..,clipped..`; with no load it should read near 0. A window at the ADC limits is sent as null. Logger: `--sensor current`, or `--sensor espnow` for the three ESP-NOW nodes without it.
+
+## Logger menu and the INVALID folder (2026-12-19)
+
+`python trial_logger.py --port COM11 [--sensor ...]` menu: **Enter** start a trial, **c** check connections, **l** live readings, **a** send ABORT to all nodes, **u** undo the last trial, **r** refetch the last trial's current rows, **q** quit. During a trial press **a** (or Ctrl+C) to abort it.
+- Incomplete, aborted or undone trials are moved to `INVALID/` next to the data (`experiment/data/INVALID/` or `real_data_tests/<sensor>/INVALID/`) with `invalid_reason`, `invalid_by` (auto or undo) in `metadata.json`. Nothing is deleted. `--keep-incomplete` leaves incomplete trials in place (for deliberate-failure tests).
+- `c` and `--refetch` also find trials in `INVALID/`; a refetch that completes an automatically moved trial moves it back.
+- If the receiver's USB cable is pulled, the logger saves what it collected, flags the trial and tries to reopen the port for 60 s. The data folder is created only when there is data (no empty folders).
+- Warns when the laptop clock is more than 0.5 s from internet time.
+
 ## Settings per test
 
 | Test | Receiver | Senders (`TEST_MODE`, `START_MODE`, `SEND_DATA`) | Command typed in the capture |

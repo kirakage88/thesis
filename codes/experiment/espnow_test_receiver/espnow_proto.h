@@ -1,5 +1,5 @@
 // Packet format shared by the ESP-NOW test sketches (2026-12-16).
-// Keep this file IDENTICAL in espnow_test_sender/ and espnow_test_receiver/.
+// Keep this file IDENTICAL in espnow_test_sender/, espnow_test_receiver/, ambient_node/, vibration_node/ and airflow_node/.
 // Header follows documents/plans/2026-12-07_receiver_data_collection.md (12 bytes) plus a 1-byte sample count.
 #pragma once
 #include <stdint.h>
@@ -28,3 +28,25 @@ struct __attribute__((packed)) PacketHeader {
 };
 
 #define HEADER_SIZE (sizeof(PacketHeader))
+
+// What a node reports in the payload of its echo reply (so the logger can tell, after a failed trial,
+// whether the node failed to RECEIVE START or failed to SEND its data).
+struct __attribute__((packed)) NodeStatus {
+  uint32_t uptime_ms;         // since power-up; small = the node restarted
+  uint16_t last_start_trial;  // trial id of the last START it accepted (0xFFFF = none since power-up)
+  uint16_t packets_made;      // data packets made in the last trial
+  uint16_t packets_acked;     // of those, acknowledged by the receiver's radio
+  uint16_t waiting;           // packets still waiting to be sent
+  uint16_t dropped;           // packets thrown away because the queue was full
+  uint16_t send_fail;         // failed send attempts since power-up
+  uint8_t running;            // 1 = recording a trial now
+  uint8_t reserved;
+};
+
+// The payload of a node's echo reply: its status plus its latest readings (raw, uncalibrated), for the logger's
+// live view. live[]: ambient = temperature, RH, probe A, B, C; vibration = ax, ay, az (raw counts);
+// airflow = m/s; test sketches = the latest counter in live[0]. Unused entries are 0.
+struct __attribute__((packed)) EchoReport {
+  NodeStatus status;
+  float live[6];
+};

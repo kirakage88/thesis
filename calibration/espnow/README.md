@@ -8,7 +8,7 @@ Procedures for the tests in `documents/plans/2026-12-16_espnow_tests.md`. Follow
 | `T2_load_and_packet_size.md` | Planned and double traffic, 250-byte packets | about 15 min | yes |
 | `T3_range_and_placement.md` | Real positions, inside and outside the room (20 m or more), channel check | about 15 min | yes |
 | `T4_multi_rate_one_line.md` | Different rates into one line of data | about 15 min | after the logger exists |
-| `T5_endurance_and_failure.md` | Ten-minute run, reboot, unplug, out of range, ABORT | about 15 min | after T4 |
+| `T5_endurance_and_failure.md` | Reboot, unplug, out of range, ABORT (ten-minute run dropped 2026-12-19) | about 10 min | after T4 |
 
 Times are for the test runs only; flashing and setup are extra (shortened 2026-12-17).
 

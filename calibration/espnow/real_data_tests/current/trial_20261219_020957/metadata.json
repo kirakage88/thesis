@@ -1,0 +1,18 @@
+{
+  "packets_received": {},
+  "missing_nodes": [],
+  "sensor_problems": [],
+  "trial_id": 17398,
+  "start_utc_ms": 1797617396759,
+  "start_utc": "2026-12-18T18:09:56.759000+00:00",
+  "start_spread_ms": null,
+  "clock_offset_ms": -797,
+  "nodes": [
+    2
+  ],
+  "duplicates_removed": 0,
+  "current_boots": 1,
+  "probe_readings": 0,
+  "fake_data": false,
+  "complete": true
+}

@@ -1,0 +1,37 @@
+{
+  "unit_id": "",
+  "unit_type": "",
+  "visit_id": "",
+  "phase": "",
+  "fault_type": "",
+  "pair_id": "",
+  "location": "",
+  "setpoint_meta": "",
+  "room_air_speed": "",
+  "room_air_speed_method": "",
+  "packets_received": {
+    "1": 60,
+    "3": 240,
+    "4": 35
+  },
+  "missing_nodes": [
+    4
+  ],
+  "sensor_problems": [],
+  "trial_id": 20681,
+  "start_utc_ms": 1797620679733,
+  "start_utc": "2026-12-18T19:04:39.733000+00:00",
+  "start_spread_ms": 10.08,
+  "clock_offset_ms": -775,
+  "nodes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "duplicates_removed": 0,
+  "current_boots": 1,
+  "probe_readings": 60,
+  "fake_data": false,
+  "complete": false
+}

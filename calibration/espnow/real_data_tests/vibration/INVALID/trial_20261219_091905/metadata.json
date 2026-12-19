@@ -1,0 +1,28 @@
+{
+  "packets_received": {
+    "3": 90
+  },
+  "missing_nodes": [
+    3
+  ],
+  "sensor_problems": [],
+  "trial_id": 43146,
+  "start_utc_ms": 1797643145176,
+  "aborted": false,
+  "receiver_lost": "ClearCommError failed (PermissionError(13, 'The device does not recognize the command.', None, 22))",
+  "invalid": true,
+  "start_utc": "2026-12-19T01:19:05.176000+00:00",
+  "start_spread_ms": null,
+  "clock_offset_ms": null,
+  "nodes": [
+    3
+  ],
+  "duplicates_removed": 0,
+  "current_boots": 0,
+  "probe_readings": 0,
+  "fake_data": false,
+  "complete": false,
+  "invalid_reason": "receiver connection lost; node 3 2250/6000 samples",
+  "invalid_by": "auto",
+  "invalid_at": "2026-12-19T09:19:27"
+}

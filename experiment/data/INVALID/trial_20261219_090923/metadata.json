@@ -1,0 +1,51 @@
+{
+  "unit_id": "",
+  "unit_type": "",
+  "visit_id": "",
+  "phase": "",
+  "fault_type": "",
+  "pair_id": "",
+  "location": "",
+  "setpoint_meta": "",
+  "room_air_speed": "",
+  "room_air_speed_method": "",
+  "packets_received": {
+    "1": 46,
+    "3": 184,
+    "4": 46
+  },
+  "missing_nodes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "sensor_problems": [
+    "vibration: 1 readings at the 16-bit limit (check the sensor and its range)",
+    "probe A: only 46 of 60 readings valid - sensor not working",
+    "probe B: only 46 of 60 readings valid - sensor not working",
+    "probe C: only 46 of 60 readings valid - sensor not working"
+  ],
+  "trial_id": 42564,
+  "start_utc_ms": 1797642563006,
+  "aborted": true,
+  "receiver_lost": null,
+  "invalid": true,
+  "start_utc": "2026-12-19T01:09:23.006000+00:00",
+  "start_spread_ms": 7.643,
+  "clock_offset_ms": -734,
+  "nodes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "duplicates_removed": 0,
+  "current_boots": 1,
+  "probe_readings": 46,
+  "fake_data": false,
+  "complete": false,
+  "invalid_reason": "aborted by the researcher; node 1 460/600 samples; node 2 428/600 samples; node 3 4600/6000 samples; node 4 460/600 samples; vibration: 1 readings at the 16-bit limit (check the sensor and its range); probe A: only 46 of 60 readings valid - sensor not working; probe B: only 46 of 60 readings valid - sensor not working; probe C: only 46 of 60 readings valid - sensor not working",
+  "invalid_by": "auto",
+  "invalid_at": "2026-12-19T09:10:11"
+}

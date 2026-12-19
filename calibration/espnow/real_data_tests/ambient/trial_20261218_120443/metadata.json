@@ -1,0 +1,19 @@
+{
+  "packets_received": {
+    "1": 60
+  },
+  "missing_nodes": [],
+  "trial_id": 26684,
+  "start_utc_ms": 1797566683383,
+  "start_utc": "2026-12-18T04:04:43.383000+00:00",
+  "start_spread_ms": null,
+  "clock_offset_ms": null,
+  "nodes": [
+    1
+  ],
+  "duplicates_removed": 43,
+  "current_boots": 0,
+  "probe_readings": 60,
+  "fake_data": false,
+  "complete": true
+}
