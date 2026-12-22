@@ -6,7 +6,12 @@ Node 2 (current) -> Wi-Fi -> Supabase -> fetched here after each trial.
     python trial_logger.py --port COM11 --t4a
     python trial_logger.py --port COM11 --check      (connection check only)
     python trial_logger.py --refetch <trial folder>
+    python trial_logger.py --port COM11 --unit-id AC-07   (skip the unit_id question)
+
+Trials are saved in <data folder>/<unit_id>/ (with that unit's own INVALID folder). When the unit already has
+trials from an earlier session, they are listed first and you choose to continue the last visit or start a new one.
 """
+import re
 import argparse
 import csv
 import json
@@ -41,8 +46,26 @@ STATUS_FIELDS = ("uptime_ms", "last_start_trial", "packets_made", "packets_acked
 ECHO_FORMAT = STATUS_FORMAT + "6f"  # EchoReport in espnow_proto.h: NodeStatus + 6 latest readings
 AMBIENT_EXTRA = 16  # real ambient packet: probe A, B, C (floats) + probe reading time (int32 ms)
 NO_PROBE_TIME = -2**31  # the node had no probe reading yet
-META_FIELDS = ["unit_id", "unit_type", "visit_id", "phase", "fault_type", "pair_id",
+META_FIELDS = ["unit_id", "unit_type", "visit_id", "phase", "fault_type", 
                "location", "setpoint_meta", "room_air_speed", "room_air_speed_method"]
+
+
+def probe_placements(path=HERE.parent / "features" / "calibration.json"):
+    """Probe letter -> where it is mounted (inlet/outlet/coil), from the feature script's probe_roles.
+    Used only in on-screen text; saved files keep the probe letters. Empty if the file cannot be read."""
+    try:
+        return {letter: role for role, letter in json.loads(path.read_text())["probe_roles"].items()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+PROBE_PLACEMENT = probe_placements()
+
+
+def probe_name(letter):
+    """'A (outlet)', or just 'A' if the placement is not known."""
+    role = PROBE_PLACEMENT.get(letter)
+    return f"{letter} ({role})" if role else letter
 
 
 # ---------------------------------------------------------------- receiver (USB)
@@ -394,7 +417,7 @@ def diagnose_current(trial, fetch=fetch_rows):
 def format_live(node, v):
     """One line of latest (raw, uncalibrated) readings for a node's echo values."""
     if node == 1:
-        return f"temperature {v[0]:6.2f} C   RH {v[1]:5.1f} %   probe A {v[2]:6.2f}  B {v[3]:6.2f}  C {v[4]:6.2f} C"
+        return f"temperature {v[0]:6.2f} C   RH {v[1]:5.1f} %   probe {probe_name('A')} {v[2]:6.2f}  {probe_name('B')} {v[3]:6.2f}  {probe_name('C')} {v[4]:6.2f} C"
     if node == 3:
         return "   ".join(f"{a} {x:7.0f} counts ({x / COUNTS_PER_G:6.3f} g)" for a, x in zip(("ax", "ay", "az"), v[:3]))
     if node == 4:
@@ -444,7 +467,10 @@ INVALID = "INVALID"  # trials that are incomplete, aborted or undone are moved i
 def load_last_trial(out_dir):
     """Newest trial's metadata (in the data folder or in INVALID), for diagnosing after the logger was restarted."""
     out = Path(out_dir)
-    found = list(out.glob("trial_*/metadata.json")) + list((out / INVALID).glob("trial_*/metadata.json"))
+    found = []
+    for pat in ("trial_*/metadata.json", f"{INVALID}/trial_*/metadata.json",
+                "*/trial_*/metadata.json", f"*/{INVALID}/trial_*/metadata.json"):  # the data folder and its unit folders
+        found += list(out.glob(pat))
     if not found:
         return None
     newest = max(found, key=lambda f: f.parent.name)
@@ -496,6 +522,166 @@ def restore_valid(folder):
     meta.update(invalid=False, restored_at=datetime.now().isoformat(timespec="seconds"))
     mf.write_text(json.dumps(meta, indent=2))
     return dest
+
+
+# ---------------------------------------------------------------- unit folders
+TRIALS_PER_VISIT = 20  # healthy visit
+TRIALS_PER_PHASE = 20  # injection phase (pre, post, recovery)
+STATIC_FIELDS = ("unit_type", "location")  # properties of the unit: the earlier answers are offered again
+
+
+def sanitize_unit_id(raw):
+    """Folder-safe unit_id, or None when it is empty or not allowed."""
+    uid = re.sub(r"\s+", "_", raw.strip())
+    if not uid or not re.fullmatch(r"[A-Za-z0-9._-]+", uid) or uid.upper() == INVALID or uid.lower().startswith("trial_") \
+            or uid in (".", ".."):
+        return None
+    return uid
+
+
+def find_unit_dir(base, uid):
+    """The unit's folder. A folder that differs only in letter case is reused (Windows treats them as one)."""
+    base = Path(base)
+    if base.exists():
+        for d in base.iterdir():
+            if d.is_dir() and d.name.lower() == uid.lower():
+                return d
+    return base / uid
+
+
+def scan_unit(unit_dir):
+    """Every trial of the unit (data folder and INVALID) as dicts: the metadata plus folder, name and invalid flag."""
+    unit_dir = Path(unit_dir)
+    entries = []
+    for pat, inv in (("trial_*/metadata.json", False), (f"{INVALID}/trial_*/metadata.json", True)):
+        for mf in unit_dir.glob(pat):
+            try:
+                meta = json.loads(mf.read_text())
+            except (OSError, ValueError):
+                continue
+            meta.update(folder=str(mf.parent), name=mf.parent.name, invalid=inv or bool(meta.get("invalid")))
+            entries.append(meta)
+    entries.sort(key=lambda m: m["name"])
+    return entries
+
+
+def group_key(meta):
+    return (str(meta.get("visit_id") or "?"), str(meta.get("phase") or "-"), str(meta.get("fault_type") or "-"))
+
+
+def expected_trials(phase):
+    return TRIALS_PER_VISIT if str(phase or "").strip().lower() in ("", "-", "normal", "healthy") else TRIALS_PER_PHASE
+
+
+def renumber_pairs(unit_dir):
+    """Set pair_id from the recording order: the k-th valid pre trial and the k-th valid post trial of a fault are pair k.
+    Healthy, recovery and invalid trials get a blank pair_id. Only pair_id is changed. Returns {trial name: pair_id}."""
+    counts, ids = {}, {}
+    for e in scan_unit(unit_dir):  # oldest first
+        phase = str(e.get("phase") or "").strip().lower()
+        pair = ""
+        if phase in ("pre", "post") and not e["invalid"] and e.get("complete", True):
+            key = (phase, str(e.get("fault_type") or "").strip().lower())
+            counts[key] = counts.get(key, 0) + 1
+            pair = str(counts[key])
+        ids[e["name"]] = pair
+        mf = Path(e["folder"]) / "metadata.json"
+        meta = json.loads(mf.read_text())
+        if meta.get("pair_id", "") != pair:
+            meta["pair_id"] = pair
+            mf.write_text(json.dumps(meta, indent=2))
+    return ids
+
+
+def count_valid(unit_dir, meta):
+    """Valid (complete, not in INVALID) trials already saved for this visit, phase and fault type."""
+    key = group_key(meta)
+    return sum(1 for e in scan_unit(unit_dir) if group_key(e) == key and not e["invalid"] and e.get("complete", True))
+
+
+def print_unit_summary(entries):
+    groups = {}
+    for e in entries:
+        groups.setdefault(group_key(e), []).append(e)
+    print(f"  Already saved for this unit: {sum(1 for e in entries if not e['invalid'])} valid, "
+          f"{sum(1 for e in entries if e['invalid'])} in {INVALID}.")
+    for key in sorted(groups, key=lambda k: groups[k][0]["name"]):
+        g = groups[key]
+        valid = sum(1 for e in g if not e["invalid"])
+        day = lambda e: datetime.strptime(e["name"][6:14], "%Y%m%d").strftime("%Y-%m-%d") if re.fullmatch(r"trial_\d{8}_\d{6}.*", e["name"]) else "?"
+        days = sorted({day(e) for e in g})
+        print(f"    visit {key[0]}  phase {key[1]}  fault {key[2]}: {valid} valid, {len(g) - valid} invalid  ({', '.join(days)})")
+
+
+def next_visit_id(entries):
+    nums = [int(m["visit_id"]) for m in entries if str(m.get("visit_id", "")).isdigit()]
+    return str(max(nums) + 1) if nums else "1"
+
+
+def unit_setup(args):
+    """Ask for the unit_id, switch the data folder to <base>/<unit_id>, report earlier sessions, ask the other details.
+    Returns the metadata template for this unit's trials."""
+    base = Path(args.base_out)
+    while True:
+        raw = args.unit_id if args.unit_id else input("unit_id (e.g. AC-07; Enter = blank, saves in the data folder itself): ")
+        from_cli, args.unit_id = bool(args.unit_id), None  # the command-line value is used once
+        if not raw.strip():  # blank: no unit folder, trials go straight into the data folder
+            args.out = str(base)
+            print(f"  No unit_id: trials are saved in {base}")
+            meta = {"unit_id": "", "session_id": f"{datetime.now():%Y%m%d_%H%M%S}"}
+            if args.no_prompt:
+                return meta
+            for k in META_FIELDS:
+                if k not in meta:
+                    meta[k] = input(f"{k} (Enter = blank): ").strip()
+            return meta
+        uid = sanitize_unit_id(raw)
+        if uid:
+            break
+        print("  The unit_id must use only letters, digits, '.', '_' and '-' (no spaces or other symbols), "
+              f"and may not be '{INVALID}' or start with 'trial_'.")
+        if from_cli:
+            raise SystemExit(1)
+    unit_dir = find_unit_dir(base, uid)
+    if unit_dir.name != uid:
+        print(f"  Using the existing folder {unit_dir.name} (same name, different letter case).")
+        uid = unit_dir.name
+    entries = scan_unit(unit_dir) if unit_dir.exists() else []
+    unit_dir.mkdir(parents=True, exist_ok=True)
+    args.out = str(unit_dir)
+    renumber_pairs(unit_dir)  # also fixes pair_id in trials saved earlier
+    session_id = f"{datetime.now():%Y%m%d_%H%M%S}"
+    meta = {"unit_id": uid, "session_id": session_id}
+    last = entries[-1] if entries else {}
+    default_visit, continuing = "1", False
+    if entries:
+        print(f"  Unit {uid}: folder {unit_dir} already exists.")
+        print_unit_summary(entries)
+        default_visit = next_visit_id(entries)
+        if not args.no_prompt:
+            ans = input(f"  Continue the last visit ({last.get('visit_id') or '?'}) = c, or start a new visit ({default_visit}) = n? [n]: ").strip().lower()
+            if ans == "c":
+                continuing, default_visit = True, str(last.get("visit_id") or default_visit)
+    else:
+        print(f"  New unit {uid}: folder created at {unit_dir}")
+    if args.no_prompt:
+        meta["visit_id"] = default_visit
+        return meta
+    for k in META_FIELDS:
+        if k == "unit_id":
+            continue
+        if k == "visit_id":
+            default = default_visit
+        elif k in STATIC_FIELDS or continuing:
+            default = str(last.get(k) or "")
+        else:
+            default = ""
+        shown = f" [{default}]" if default else ""
+        answer = input(f"{k}{shown} (Enter = {'keep' if default else 'blank'}): ").strip()
+        meta[k] = answer or default
+        if k in STATIC_FIELDS and last.get(k) and meta[k] != str(last[k]):
+            print(f"    Note: {k} was '{last[k]}' in the earlier session of this unit.")
+    return meta
 
 
 def reopen(port, wait_s=60):
@@ -622,12 +808,12 @@ def sensor_problems(data, probe_rows, nodes):
         for i, probe in enumerate("ABC"):
             valid = sum(1 for r in probe_rows if r[1 + i] == r[1 + i])
             if valid == 0:
-                problems.append(f"probe {probe}: NO valid readings - check its wiring and its address in the sketch")
+                problems.append(f"probe {probe_name(probe)}: NO valid readings - check its wiring and its address in the sketch")
                 failed = True
             elif valid < TRIAL_S:
                 bad = TRIAL_S - valid
                 fail = bad / TRIAL_S > 0.10
-                problems.append(f"probe {probe}: only {valid} of {TRIAL_S} readings valid" + (" - sensor not working" if fail else ""))
+                problems.append(f"probe {probe_name(probe)}: only {valid} of {TRIAL_S} readings valid" + (" - sensor not working" if fail else ""))
                 failed |= fail
     return problems, failed
 
@@ -745,6 +931,9 @@ def run_trial(port, args, meta, fetch=fetch_rows):
         if new:
             print(f"  Moved to {INVALID}: {new}")
             folder = new
+    meta["pair_id"] = renumber_pairs(Path(args.out)).get(folder.name, "")
+    if meta["pair_id"]:
+        print(f"  pair_id {meta['pair_id']} ({meta.get('phase')}, {meta.get('fault_type')})")
     return folder, ok, meta
 
 
@@ -774,6 +963,7 @@ def refetch(folder, args, fetch=fetch_rows):
     if meta["complete"] and folder.parent.name == INVALID and meta.get("invalid_by") == "auto":
         folder = restore_valid(folder)
         print(f"  The trial is complete now, so it was moved back to {folder}")
+    renumber_pairs(folder.parent.parent if folder.parent.name == INVALID else folder.parent)
     return folder
 
 
@@ -790,7 +980,9 @@ def main():
     ap.add_argument("--check", action="store_true", help="check the connection to every node, then quit")
     ap.add_argument("--refetch", type=Path, help="fetch current data again for this trial folder")
     ap.add_argument("--keep-incomplete", action="store_true", help="leave incomplete trials in the data folder instead of moving them to INVALID")
+    ap.add_argument("--unit-id", help="unit_id to log (trials go in <data folder>/<unit_id>/); asked for when omitted")
     args = ap.parse_args()
+    args.base_out = args.out
     if args.sensor:
         args.nodes = list(SENSOR_NODES[args.sensor])
         args.no_prompt = True
@@ -824,6 +1016,7 @@ def undo_last(trials):
         return
     reason = input("  Reason (Enter = blank): ").strip() or "undone by the researcher"
     new = move_invalid(folder, reason, "undo")
+    renumber_pairs(folder.parent)
     if new:
         entry[0] = new
         print(f"  Moved to {new}")
@@ -847,20 +1040,29 @@ def refetch_last(trials, args):
 
 
 def session(port, args):
-    last = load_last_trial(args.out)
+    args.base_out = getattr(args, "base_out", args.out)
+    args.unit_id = getattr(args, "unit_id", None)
+    last = load_last_trial(args.base_out)
     if last and last.get("complete", True):
         last = None
     if args.check:
         return check_connections(port, args.nodes, last=last)
-    meta = {} if (args.t4a or args.no_prompt) else {k: input(f"{k} (Enter = blank): ") for k in META_FIELDS}
+    use_units = bool(args.unit_id) or not (args.t4a or args.no_prompt)  # test runs without --unit-id keep the plain data folder
+    meta = unit_setup(args) if use_units else {}
     trials = []  # [folder, complete] of this run, newest last
     while True:
-        cmd = input("\nEnter = start a trial, c = check connections, l = live readings, a = abort nodes, "
-                    "u = undo last trial, r = refetch last trial, q = quit: ").strip().lower()
+        unit = f"[unit {meta['unit_id']}] " if meta.get("unit_id") else ""
+        cmd = input(f"\n{unit}Enter = start a trial, c = check connections, l = live readings, a = abort nodes, "
+                    "u = undo last trial, r = refetch last trial, n = next unit, q = quit: ").strip().lower()
         if cmd == "q":
             break
         try:
-            if cmd == "c":
+            if cmd == "n":
+                if use_units:
+                    meta = unit_setup(args)
+                else:
+                    print("  Units are not used in this test run (start the logger with --unit-id to use them).")
+            elif cmd == "c":
                 check_connections(port, args.nodes, last=last)
             elif cmd == "l":
                 live_view(port, args.nodes)
@@ -875,6 +1077,10 @@ def session(port, args):
                 folder, ok, info = run_trial(port, args, dict(meta))
                 trials.append([folder, ok])
                 last = None if ok else info
+                if meta.get("unit_id"):
+                    have, want = count_valid(args.out, info), expected_trials(info.get("phase"))
+                    print(f"  Unit {meta['unit_id']}, visit {info.get('visit_id') or '?'}: {have} of {want} valid trials."
+                          + ("  This visit is complete: n = next unit, q = quit." if have >= want else ""))
                 if info.get("receiver_lost"):
                     reopen(port)
         except OSError as e:

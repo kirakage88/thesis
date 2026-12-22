@@ -1,8 +1,9 @@
 // Battery check: reads a single 18650 through a 100k/100k divider and prints voltage, percent and a verdict.
 // Board: ESP32-C3 Super Mini. Serial monitor: 115200. Tools > USB CDC On Boot > Enabled.
 //
-// Wiring: TP4056 B+ -> 100k -> GPIO4 -> 100k -> GND, 100 nF from GPIO4 to GND.
-// GPIO4 is ADC1, so it keeps working when the Wi-Fi/ESP-NOW radio is on.
+// Wiring: TP4056 B+ -> 100k -> GPIO3 -> 100k -> GND, 100 nF to 10 uF from GPIO3 to GND
+// (electrolytic: + to GPIO3; with 10 uF wait about 5 s before trusting the reading).
+// GPIO3 is ADC1, so it keeps working when the Wi-Fi/ESP-NOW radio is on.
 // Optional: TP4056 CHRG pad -> GPIO0, STDBY pad -> GPIO1 (set USE_STATUS_PINS to 1).
 //   Both are open-drain and go LOW when active. The pins use the internal pull-up.
 //
@@ -11,7 +12,7 @@
 
 #define USE_STATUS_PINS 0
 
-constexpr uint8_t BAT_PIN = 4;
+constexpr uint8_t BAT_PIN = 3;
 constexpr uint8_t CHRG_PIN = 0;
 constexpr uint8_t STDBY_PIN = 1;
 

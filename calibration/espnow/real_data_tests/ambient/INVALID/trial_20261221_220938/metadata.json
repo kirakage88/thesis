@@ -1,0 +1,28 @@
+{
+  "packets_received": {
+    "1": 30
+  },
+  "missing_nodes": [
+    1
+  ],
+  "sensor_problems": [],
+  "trial_id": 22179,
+  "start_utc_ms": 1797862178570,
+  "aborted": true,
+  "receiver_lost": null,
+  "invalid": true,
+  "start_utc": "2026-12-21T14:09:38.570000+00:00",
+  "start_spread_ms": null,
+  "clock_offset_ms": null,
+  "nodes": [
+    1
+  ],
+  "duplicates_removed": 0,
+  "current_boots": 0,
+  "probe_readings": 30,
+  "fake_data": false,
+  "complete": false,
+  "invalid_reason": "aborted by the researcher; node 1 300/600 samples",
+  "invalid_by": "auto",
+  "invalid_at": "2026-12-21T22:10:09"
+}

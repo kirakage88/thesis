@@ -16,7 +16,7 @@ Date: 2026-12-19. Status: proposal for the researchers to edit. Items in [bracke
 
 Goal: the whole chain works at the real site, on the real unit.
 1. Mount the nodes, switch on, run `c`: all four must be OK. Note the RSSI of each (the current node's Wi-Fi at the panel is the known risk).
-2. Run `l` and look at the live readings: temperature and RH plausible, probes A/B/C different where they should be (inlet, outlet, coil), vibration gravity on Z about 1 g, airflow above zero while the unit blows, current near the unit's expected value.
+2. Run `l` and look at the live readings: temperature and RH plausible, probes A/B/C different where they should be (A = outlet, B = coil, C = inlet; the inlet reads warmer than the outlet when cooling), vibration gravity on Z about 1 g, airflow above zero while the unit blows, current near the unit's expected value.
 3. Run the unit 5 minutes, then record **3 trials**. Check each is COMPLETE with no PROBLEM lines.
 4. Look at the raw files of one trial by eye (a plot is enough): any flat line, clipping, spikes?
 
@@ -70,7 +70,7 @@ Record 2 trials per condition (normal, fault) for each fault. Judge F3 from the 
 ## Open items before the pilot
 
 - Which unit and which room [to choose]; permission to run and change settings in an occupied room.
-- Ambient node position and the probes' mounting (inlet, outlet, coil) [to confirm on site].
+- Ambient node position and the probes' mounting (A = outlet, B = coil, C = inlet; how each is fixed in place is still to confirm on site).
 - Adviser and technician agreement on the faults (needed before P5; P1 to P4 do not need it).
 - The airflow decision (failed Table C) does not block the pilot: collect it uncalibrated.
 

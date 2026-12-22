@@ -1,0 +1,48 @@
+{
+  "run_at": "2026-12-20T18:38:49",
+  "data_folder": "D:\\School\\00 Projects\\thesis\\experiment\\data",
+  "probe_roles": {
+    "inlet": "B",
+    "outlet": "A",
+    "coil": "C"
+  },
+  "linear_fits": {
+    "temperature": [
+      1.3429,
+      0.95636
+    ],
+    "rh": [
+      5.3902,
+      1.06371
+    ],
+    "probe_A": [
+      1.802734,
+      0.977266
+    ],
+    "probe_B": [
+      1.86545,
+      0.986412
+    ],
+    "probe_C": [
+      1.933318,
+      0.969733
+    ],
+    "current": [
+      -0.208,
+      0.9892
+    ],
+    "airflow": [
+      0.0,
+      1.0
+    ]
+  },
+  "vibration": {
+    "counts_per_g": 8192,
+    "g": 9.80665,
+    "offsets_ms2": {
+      "ax": 9.647741,
+      "ay": 0.07862,
+      "az": 0.04385
+    }
+  }
+}

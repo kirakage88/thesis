@@ -1,0 +1,221 @@
+"""Edit the metadata of every trial in one visit at once.
+
+    python codes/experiment/logger/trial_editor.py            (uses experiment/data)
+    python codes/experiment/logger/trial_editor.py --data DIR
+
+Pick a unit and visit, then answer each field. Enter keeps the current value, '-' clears it.
+Nothing is written until you confirm. The visit's trials in INVALID get the same values.
+Afterwards pair_id is renumbered for the unit (the logger's own rule)."""
+
+import argparse
+import json
+import tempfile
+from pathlib import Path
+
+from trial_logger import INVALID, renumber_pairs, scan_unit
+
+DATA = Path(__file__).resolve().parents[3] / "experiment" / "data"
+
+# field -> (label, {option: explanation} or None for free text)
+FIELDS = {
+    "phase": ("phase", {
+        "normal": "healthy unit",
+        "pre": "injected unit, before the fault",
+        "post": "injected unit, with the fault",
+        "recovery": "injected unit, after removing the fault"}),
+    "fault_type": ("fault type", {
+        "none": "healthy unit",
+        "blocked_return_air": "F1",
+        "reduced_fan_speed": "F2",
+        "loose_front_panel": "F3"}),
+    "location": ("location", None),
+    "setpoint_meta": ("set point (deg C)", None),
+    "room_air_speed": ("room air speed (m/s)", None),
+    "room_air_speed_method": ("room air speed method", {
+        "thermal": "low-speed thermal anemometer",
+        "vane": "lab rotating vane (only if it passed the room check)",
+        "constant": "assumed constant 0.1 m/s"}),
+}
+NUMERIC = ("setpoint_meta", "room_air_speed")
+
+
+def list_units(base):
+    """[(unit folder, {visit_id: trials})], trials being scan_unit entries."""
+    units = []
+    for unit_dir in sorted(d for d in base.iterdir() if d.is_dir() and d.name != INVALID):
+        groups = {}
+        for e in scan_unit(unit_dir):
+            groups.setdefault(str(e.get("visit_id") or "?"), []).append(e)
+        if groups:
+            units.append((unit_dir, groups))
+    return units
+
+
+def current(trials, key):
+    """The value shared by the visit's trials, or a note that they differ."""
+    values = sorted({str(t.get(key) or "") for t in trials})
+    if len(values) == 1:
+        return values[0] or "blank"
+    return "mixed: " + ", ".join(v or "blank" for v in values)
+
+
+def day(name):
+    d = name[6:14]
+    return f"{d[:4]}-{d[4:6]}-{d[6:]}" if d.isdigit() else "?"
+
+
+def count(trials):
+    valid = sum(not t["invalid"] for t in trials)
+    return f"{valid} valid, {len(trials) - valid} invalid"
+
+
+def show_units(units):
+    print("\nUnits:")
+    for n, (unit_dir, groups) in enumerate(units, 1):
+        trials = [t for g in groups.values() for t in g]
+        print(f"  {n:>3}. {unit_dir.name}: {len(groups)} visit(s), {count(trials)}")
+
+
+def show_visits(unit_dir, groups):
+    print(f"\n{unit_dir.name} visits:")
+    for visit in sorted(groups, key=lambda v: (not v.isdigit(), int(v) if v.isdigit() else 0, v)):
+        trials = groups[visit]
+        days = ", ".join(sorted({day(t["name"]) for t in trials}))
+        print(f"  visit {visit}  ({days}): {count(trials)}")
+        print("       " + " | ".join(f"{label}: {current(trials, key)}" for key, (label, _) in FIELDS.items()))
+
+
+def ask(key, label, options, trials):
+    """The new value, '' to clear, or None to keep."""
+    print(f"\n{label} [now: {current(trials, key)}]")
+    names = list(options or {})
+    for i, name in enumerate(names, 1):
+        print(f"    {i} = {name:<20} {options[name]}")
+    while True:
+        ans = input("  new value (Enter = keep, - = clear): ").strip()
+        if not ans:
+            return None
+        if ans == "-":
+            return ""
+        if options:
+            if ans.isdigit() and 1 <= int(ans) <= len(names):
+                return names[int(ans) - 1]
+            if ans.lower() in names:
+                return ans.lower()
+            print(f"  Choose 1 to {len(names)} or type the name.")
+            continue
+        if key in NUMERIC:
+            try:
+                float(ans)
+            except ValueError:
+                print("  Type a number.")
+                continue
+        return ans
+
+
+def apply(unit_dir, trials, changes):
+    for t in trials:
+        mf = Path(t["folder"]) / "metadata.json"
+        meta = json.loads(mf.read_text())
+        meta.update(changes)
+        mf.write_text(json.dumps(meta, indent=2))
+    renumber_pairs(unit_dir)
+
+
+def span(numbers):
+    values = sorted(int(n) for n in numbers if str(n).isdigit())
+    return f"{values[0]} to {values[-1]}" if values else "none"
+
+
+def preview_pairs(unit_dir, trials, changes):
+    """{trial name: pair_id} as it would be after saving: the changes are applied to a temporary copy."""
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp)
+        edited = {t["name"] for t in trials}
+        for t in scan_unit(unit_dir):
+            source = Path(t["folder"])
+            target = copy / source.relative_to(unit_dir)
+            target.mkdir(parents=True)
+            meta = json.loads((source / "metadata.json").read_text())
+            if t["name"] in edited:
+                meta.update(changes)
+            (target / "metadata.json").write_text(json.dumps(meta))
+        return renumber_pairs(copy)
+
+
+def show_preview(unit_dir, visit, trials, changes):
+    print(f"\nPreview: {unit_dir.name} visit {visit}, {count(trials)} (* = changes)")
+    print(f"    {'field':<24} {'now':<22} after saving")
+    for key, (label, _) in FIELDS.items():
+        now = current(trials, key)
+        after = (changes[key] or "blank") if key in changes else now
+        print(f"  {'*' if key in changes else ' '} {label:<24} {now:<22} {after}")
+    pairs = preview_pairs(unit_dir, trials, changes)
+    everyone = scan_unit(unit_dir)
+    moved = [t for t in everyone if str(t.get("pair_id") or "") != pairs[t["name"]]]
+    if not moved:
+        print("    pair_id: no change")
+        return
+    print(f"  * pair_id changes in {len(moved)} trials of this unit:")
+    for v in sorted({str(t.get("visit_id") or "?") for t in moved}):
+        group = [t for t in everyone if str(t.get("visit_id") or "?") == v]
+        print(f"      visit {v}: {span(t.get('pair_id') for t in group)} -> {span(pairs[t['name']] for t in group)}")
+
+
+def edit(unit_dir, visit, trials):
+    print(f"\n{unit_dir.name}, visit {visit}: {len(trials)} trials")
+    changes = {}
+    for key, (label, options) in FIELDS.items():
+        value = ask(key, label, options, trials)
+        if value is not None and any(str(t.get(key) or "") != value for t in trials):
+            changes[key] = value
+    if not changes:
+        print("\nNothing to change.")
+        return
+    show_preview(unit_dir, visit, trials, changes)
+    healthy = not unit_dir.name.upper().startswith("INJ-")
+    if healthy and (changes.get("phase") not in (None, "", "normal") or changes.get("fault_type") not in (None, "", "none")):
+        print("  WARNING: this unit ID means healthy, so the feature script will skip these trials.")
+    if input("Save? [y/N]: ").strip().lower() != "y":
+        print("Not saved.")
+        return
+    apply(unit_dir, trials, changes)
+    print("Saved, and pair_id renumbered.")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Edit the metadata of one visit's trials.")
+    ap.add_argument("--data", default=str(DATA), help="data folder that holds the unit folders")
+    base = Path(ap.parse_args().data)
+    while True:
+        units = list_units(base)
+        if not units:
+            raise SystemExit(f"No trials found in {base}")
+        show_units(units)
+        ans = input("\nUnit number (q = quit): ").strip().lower()
+        if ans in ("q", ""):
+            return
+        if ans.isdigit() and 1 <= int(ans) <= len(units):
+            choose_visit(base, units[int(ans) - 1][0])
+        else:
+            print(f"Type 1 to {len(units)}, or q.")
+
+
+def choose_visit(base, unit_dir):
+    while True:
+        groups = dict(list_units(base))[unit_dir]  # read again after each edit
+        show_visits(unit_dir, groups)
+        ans = input("\nVisit id to edit (b = back to units): ").strip()
+        if ans.lower() in ("b", ""):
+            return
+        if ans in groups:
+            edit(unit_dir, ans, groups[ans])
+        else:
+            print(f"Type one of: {', '.join(groups)}, or b.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        print()

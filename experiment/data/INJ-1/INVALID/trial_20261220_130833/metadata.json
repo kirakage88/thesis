@@ -1,0 +1,42 @@
+{
+  "unit_id": "INJ-1",
+  "session_id": "20261220_125508",
+  "unit_type": "injected",
+  "visit_id": "1",
+  "phase": "pre",
+  "fault_type": "blocked_return_air",
+  "pair_id": "",
+  "location": "residential",
+  "setpoint_meta": "20",
+  "room_air_speed": "",
+  "room_air_speed_method": "",
+  "packets_received": {
+    "1": 60,
+    "3": 240,
+    "4": 60
+  },
+  "missing_nodes": [],
+  "sensor_problems": [],
+  "trial_id": 23314,
+  "start_utc_ms": 1797743313454,
+  "aborted": false,
+  "receiver_lost": null,
+  "invalid": true,
+  "start_utc": "2026-12-20T05:08:33.454000+00:00",
+  "start_spread_ms": 7.501,
+  "clock_offset_ms": 111,
+  "nodes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "duplicates_removed": 0,
+  "current_boots": 1,
+  "probe_readings": 60,
+  "fake_data": false,
+  "complete": true,
+  "invalid_reason": "probe roles differed from the current mounting (A outlet, B coil, C inlet); set invalid by the researcher",
+  "invalid_by": "researcher",
+  "invalid_at": "2026-12-21T22:28:38"
+}

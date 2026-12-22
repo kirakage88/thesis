@@ -56,7 +56,8 @@ See `T4_multi_rate_one_line.md`. The sender file is now set to `START_MODE 1`; s
 
 ## Logger menu and the INVALID folder (2026-12-19)
 
-`python trial_logger.py --port COM11 [--sensor ...]` menu: **Enter** start a trial, **c** check connections, **l** live readings, **a** send ABORT to all nodes, **u** undo the last trial, **r** refetch the last trial's current rows, **q** quit. During a trial press **a** (or Ctrl+C) to abort it.
+`python trial_logger.py --port COM11 [--sensor ...]` menu: **Enter** start a trial, **c** check connections, **l** live readings, **a** send ABORT to all nodes, **u** undo the last trial, **r** refetch the last trial's current rows, **n** switch to the next unit, **q** quit. During a trial press **a** (or Ctrl+C) to abort it.
+- Unit folders (2026-12-19): the logger first asks for `unit_id` (or `--unit-id AC-07`) and saves everything in `<data folder>/<unit_id>/`, with that unit's own `INVALID/` inside it. If the unit already has trials from an earlier session, it lists them by visit/phase/fault (valid and invalid counts, dates) and asks whether to continue the last visit or start the next one; after each complete trial it prints "n of 20 valid" (10 for an injection phase). Test runs (`--t4a`, `--sensor`) without `--unit-id` still use the plain data folder.
 - Incomplete, aborted or undone trials are moved to `INVALID/` next to the data (`experiment/data/INVALID/` or `real_data_tests/<sensor>/INVALID/`) with `invalid_reason`, `invalid_by` (auto or undo) in `metadata.json`. Nothing is deleted. `--keep-incomplete` leaves incomplete trials in place (for deliberate-failure tests).
 - `c` and `--refetch` also find trials in `INVALID/`; a refetch that completes an automatically moved trial moves it back.
 - If the receiver's USB cable is pulled, the logger saves what it collected, flags the trial and tries to reopen the port for 60 s. The data folder is created only when there is data (no empty folders).
