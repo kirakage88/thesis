@@ -1,0 +1,4 @@
+iforest      OK  typical score 0.4303, obvious outlier 0.7544
+ocsvm        OK  typical score -0.4766, obvious outlier 1.687
+gmm          OK  typical score 14.75, obvious outlier 1.581e+07
+autoencoder  OK  typical score 0.3459, obvious outlier 47.17

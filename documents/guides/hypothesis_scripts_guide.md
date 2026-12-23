@@ -169,6 +169,7 @@ python codes/hypothesis/H1/h1.py --set synthetic --from 3
 
 Saved in `results/H1/` (real) or `results/synthetic/H1/`. Open `h1_results.txt` in Notepad.
 
+- **Normality:** `h1_normality.csv` holds the Shapiro-Wilk test of the paired values. It is reported only; H1a and H1b stay signed-rank tests whatever it shows.
 - **H1a:** a sensor group and fault is supported when the column `supported` is `TRUE` (adjusted p below 0.05 and at least 2 of 3 units with a positive median).
 - **H1b:** supported if at least one unit and fault says `supported` (adjusted p below 0.05 and median delta above 0).
 - If the top says `INTERIM`, data are still missing. Do not report those numbers as final.
@@ -236,7 +237,7 @@ python codes/hypothesis/H2/h2.py --set synthetic --from E1
 
 | Step | What happens | Main file |
 |---|---|---|
-| E1 | Finds the number of PCA components | `E1_pca.csv`, `E1_pca_loadings.csv`, `E1_pca_features.csv` |
+| E1 | Finds the number of PCA components | `E1_pca.csv`, `E1_pca_loadings.csv`, `E1_pca_features.csv`, `E1_pca_summary.csv` (per feature) |
 | E2 | Repeats step C with PCA, for the highest-AUC model only | `E2_<model>_*` |
 | E3 | Compares PCA with all 20 features | `h2b_results.txt` |
 

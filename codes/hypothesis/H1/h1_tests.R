@@ -71,6 +71,24 @@ b <- h1b |>
                              p_holm < 0.05 & median_delta > 0 ~ "supported",
                              TRUE ~ "not supported"))
 
+# ---- Normality of the paired values (Shapiro-Wilk), reported only ------------
+# The tests above stay signed-rank whatever this shows.
+shapiro <- function(x) {
+  ok <- length(x) >= 3 && length(unique(x)) > 1
+  test <- if (ok) shapiro.test(x)
+  tibble(n = length(x), W = if (ok) unname(test$statistic) else NA_real_,
+         p = if (ok) test$p.value else NA_real_)
+}
+normality <- bind_rows(
+  h1a |> group_by(group, fault_type) |> summarise(shapiro(d), .groups = "drop") |>
+    mutate(test = "H1a", values = "post - pre", .before = 1),
+  h1b |> group_by(unit_id, fault_type) |> summarise(shapiro(delta), .groups = "drop") |>
+    mutate(test = "H1b", values = "delta", .before = 1)
+) |>
+  relocate(unit_id, group, .after = values) |>
+  mutate(normal = p >= 0.05)
+
+write_csv(normality, file.path(results, "h1_normality.csv"), na = "")
 write_csv(a, file.path(results, "h1a_results.csv"))
 write_csv(per_unit, file.path(results, "h1a_per_unit.csv"))
 write_csv(b, file.path(results, "h1b_results.csv"))
@@ -83,6 +101,9 @@ report <- function() {
     cat("INTERIM: the data are not complete.\n")
     cat(paste0("  ", warns), sep = "\n")
   }
+  cat("\n--- Normality of the paired values (Shapiro-Wilk; reported only) ---\n")
+  print(as.data.frame(normality |> mutate(across(where(is.double), \(x) signif(x, 3)))), row.names = FALSE)
+  cat("\nNot normal (p < 0.05):", sum(!normality$normal, na.rm = TRUE), "of", sum(!is.na(normality$p)), "\n")
   cat("\n--- H1a: post - pre per sensor group, units pooled (Holm over 15) ---\n")
   print(as.data.frame(a |> mutate(across(where(is.double), \(x) signif(x, 3)))), row.names = FALSE)
   cat("\nSupported:", sum(a$supported), "of", nrow(a), "tests run (15 planned)\n")

@@ -18,7 +18,7 @@ It runs steps A1 to D4, pausing after each step (and after each model in step C)
 | D2 | Wilcoxon (R) | `h2a_wilcoxon.csv` |
 | D3 | AUC with bootstrap intervals (R) | `h2a_auc.csv`, `h2a_auc_gap.csv` |
 | D4 | Verdict (R) | `h2a_results.txt` |
-| E1 | PCA | `E1_pca.csv`, `E1_pca_features.csv`, `E1_pca_loadings.csv` |
+| E1 | PCA | `E1_pca.csv`, `E1_pca_features.csv`, `E1_pca_loadings.csv`, `E1_pca_summary.csv` (per feature) |
 | E2 | Highest-AUC model on PCA features | `E2_<model>_*` |
 | E3 | H2b non-inferiority (R) | `h2b_results.csv`, `h2b_results.txt` |
 

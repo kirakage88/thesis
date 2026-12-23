@@ -125,7 +125,8 @@ if (step == "verdict") {
   gap <- read(results, "h2a_auc_gap.csv")
   per_unit <- read(results, "h2a_per_unit.csv")
   ambient <- read(results, "h2a_ambient.csv")
-  warns <- grep("^  ", readLines(file.path(tables, "A1_report.txt")), value = TRUE)
+  a1 <- readLines(file.path(tables, "A1_report.txt"))
+  warns <- a1[-seq_len(grep("^warnings: ", a1))]  # only the lines listed under "warnings: n"
 
   verdict <- summary |>
     left_join(w |> group_by(model) |> summarise(faults_significant = sum(p_holm < 0.05)), by = "model") |>

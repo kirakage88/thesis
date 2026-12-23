@@ -1,0 +1,25 @@
+test,values,unit_id,group,fault_type,n,W,p,normal
+H1a,post - pre,,airflow,blocked_return_air,60,0.9872379807690701,0.7847272863926049,TRUE
+H1a,post - pre,,airflow,loose_front_panel,60,0.9789725228897161,0.3866400118049995,TRUE
+H1a,post - pre,,airflow,reduced_fan_speed,60,0.9771929059434704,0.3216102686701224,TRUE
+H1a,post - pre,,ambient,blocked_return_air,60,0.9248894904707065,0.0012135849967093793,FALSE
+H1a,post - pre,,ambient,loose_front_panel,60,0.9716657641330699,0.1759435997002758,TRUE
+H1a,post - pre,,ambient,reduced_fan_speed,60,0.9386551927685035,0.0047171449411113914,FALSE
+H1a,post - pre,,current,blocked_return_air,60,0.9694370621813452,0.13694658062463283,TRUE
+H1a,post - pre,,current,loose_front_panel,60,0.9698863015668391,0.1440672348862003,TRUE
+H1a,post - pre,,current,reduced_fan_speed,60,0.9891948607934427,0.8743173415158149,TRUE
+H1a,post - pre,,thermal,blocked_return_air,60,0.9252599173975152,0.0012571311739740844,FALSE
+H1a,post - pre,,thermal,loose_front_panel,60,0.9848555699990222,0.662512755812074,TRUE
+H1a,post - pre,,thermal,reduced_fan_speed,60,0.9647846371305828,0.08082282233718945,TRUE
+H1a,post - pre,,vibration,blocked_return_air,60,0.9911598262507597,0.9429092838488349,TRUE
+H1a,post - pre,,vibration,loose_front_panel,60,0.9776867297378359,0.33869862930195305,TRUE
+H1a,post - pre,,vibration,reduced_fan_speed,60,0.9821455037125281,0.5257109136796353,TRUE
+H1b,delta,INJ-SYN1,,blocked_return_air,20,0.9524454703204187,0.40574246198771424,TRUE
+H1b,delta,INJ-SYN1,,loose_front_panel,20,0.9558449965242554,0.46452804193509595,TRUE
+H1b,delta,INJ-SYN1,,reduced_fan_speed,20,0.9619127183190155,0.5827308897722758,TRUE
+H1b,delta,INJ-SYN2,,blocked_return_air,20,0.9440108219011767,0.28516145248659996,TRUE
+H1b,delta,INJ-SYN2,,loose_front_panel,20,0.962574597451177,0.5964677909169624,TRUE
+H1b,delta,INJ-SYN2,,reduced_fan_speed,20,0.9588461174667389,0.5210632180826369,TRUE
+H1b,delta,INJ-SYN3,,blocked_return_air,20,0.9794240950143936,0.9264485886356714,TRUE
+H1b,delta,INJ-SYN3,,loose_front_panel,20,0.9629459111350593,0.6042293316186688,TRUE
+H1b,delta,INJ-SYN3,,reduced_fan_speed,20,0.9156496561325564,0.08173465828746133,TRUE

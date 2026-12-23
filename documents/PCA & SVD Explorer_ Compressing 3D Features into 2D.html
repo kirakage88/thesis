@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCA &amp; SVD Explorer: Compressing 3D Features into 2D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* Plan: editorial lab-notebook look. Warm paper bg, ink text, three PC accent colors used consistently in canvas, math and bars. */
+:root{--bg:#f6f4ee;--panel:#fffdf8;--ink:#1d1f24;--mute:#6b6f78;--line:#e2dfd5;--soft:#efece3;--pc1:#d9480f;--pc2:#0b7285;--pc3:#6741d9;--res:#c2255c;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#121316;--panel:#1a1c20;--ink:#ecebe6;--mute:#9a9ea8;--line:#2d3036;--soft:#22252a;--pc1:#ff8a4c;--pc2:#3bc9db;--pc3:#9b7bff;--res:#f06595}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+h1,h2{font-family:Fraunces,Georgia,serif;letter-spacing:-.01em;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.c1{color:var(--pc1)}.c2{color:var(--pc2)}.c3{color:var(--pc3)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.tag{display:inline-block;font:500 11px/1 "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:5px 9px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{padding:44px 0 22px}
+.hero h1{font-size:clamp(30px,4.6vw,50px);line-height:1.05;max-width:16ch}
+.hero p{max-width:68ch;color:var(--mute);margin:14px 0 0;font-size:16px}
+.hero .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;font:500 13px "IBM Plex Mono",monospace}
+.hero .flow span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.hero .flow i{font-style:normal;color:var(--mute)}
+</style>
+<header class="hero wrap">
+  <span class="tag">Interactive explainer · linear algebra</span>
+  <h1 style="margin-top:14px">Squashing 3D features into 2D with PCA &amp; SVD</h1>
+  <p>Principal Component Analysis finds the plane that keeps the most spread (variance) in your data, then projects every point onto it. The singular value decomposition does the same job directly on the data matrix. Drag the 3D view, slide the points flat, edit the sample data, and see every matrix update live.</p>
+  <div class="flow"><span>X (n×3)</span><i>→ center →</i><span>X<sub>c</sub></span><i>→ SVD →</i><span>U Σ Vᵀ</span><i>→ keep k=2 →</i><span>Z = X<sub>c</sub>V<sub>2</sub> (n×2)</span></div>
+</header>
+
+<style>
+.road{padding:16px 18px 18px;margin-bottom:16px}
+.road-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.road-h h2{font-size:20px}.road-h small{color:var(--mute);font-size:13px}
+.road ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:10px;counter-reset:rs}
+@media (min-width:760px){.road ol{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1100px){.road ol{grid-template-columns:repeat(5,1fr)}}
+.road li{background:var(--soft);border-radius:10px;padding:12px;position:relative;min-width:0}
+@media (min-width:1100px){.road li:not(:last-child)::after{content:"→";position:absolute;right:-9px;top:14px;color:var(--mute);font-size:13px}}
+.road .rn{font:600 11px "IBM Plex Mono",monospace;color:var(--pc1);letter-spacing:.07em}
+.road h4{margin:3px 0 4px;font-size:14.5px;line-height:1.3}
+.road p{margin:0 0 8px;font-size:12.8px;color:var(--mute);line-height:1.45}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{font:500 11.5px "IBM Plex Mono",monospace;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 8px;cursor:pointer}
+.chips button:hover{border-color:var(--pc1);color:var(--pc1)}
+.chips button.v{border-style:dashed}
+.step,.card{scroll-margin-top:20px}
+@keyframes flash{0%{box-shadow:0 0 0 3px var(--pc1)}100%{box-shadow:0 0 0 3px transparent}}
+.flash{animation:flash 1.6s ease-out}
+</style>
+<section class="wrap">
+  <nav class="road panel" aria-label="PCA roadmap">
+    <div class="road-h"><h2>Roadmap: the whole idea in 5 moves</h2><small>Solid chips jump to the math · dashed chips jump to the visual</small></div>
+    <ol>
+      <li><div class="rn">1</div><h4>Center (and maybe scale)</h4><p>Subtract each column's mean. Standardize only if units or spreads differ.</p>
+        <div class="chips"><button data-go="g1">Step 1</button><button data-go="g2">Step 2</button><button class="v" data-go="c3">3D view</button></div></li>
+      <li><div class="rn">2</div><h4>Best-fit line = max variance</h4><p>Most spread along the line = smallest <em>perpendicular</em> distances (Pythagoras), not regression's vertical ones.</p>
+        <div class="chips"><button data-go="g3">Step 3</button><button data-go="hA1g">A1</button><button class="v" data-go="c3">residuals</button></div></li>
+      <li><div class="rn">3</div><h4>That line is the eigenvector</h4><p>Solve Cv = λv. v = the line's "slope" normalized to length 1; λ = variance along it (σ²/(n−1)).</p>
+        <div class="chips"><button data-go="g4">Step 4</button><button data-go="hA2g">A2</button><button data-go="hA3g">A3</button><button data-go="g5">Step 5</button><button data-go="hB2g">B2</button></div></li>
+      <li><div class="rn">4</div><h4>PC2 ⊥ PC1, then PC3</h4><p>Among directions perpendicular to PC1, PC2 has the most variance; PC3 is what's left.</p>
+        <div class="chips"><button data-go="hA5g">A5 deflation</button><button data-go="hB1">B1</button><button class="v" data-go="scree">scree plot</button></div></li>
+      <li><div class="rn">5</div><h4>Project &amp; drop PC3</h4><p>Z = X<sub>c</sub>V₂ gives 2D coordinates. What's lost = σ₃² = the squared residuals.</p>
+        <div class="chips"><button data-go="g6">Step 6</button><button data-go="g7">Step 7</button><button data-go="g8">example</button><button data-go="hB4g">B4</button><button class="v" data-go="imgK">B6 image demo</button><button class="v" data-go="c2">2D view</button></div></li>
+    </ol>
+  </nav>
+</section>
+
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end;padding:16px 18px;position:sticky;top:8px;z-index:5;backdrop-filter:blur(8px)}
+.ctl{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ctl label,.ctl .lbl{font:500 11px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
+.ctl select,.ctl button,.seg button{font:inherit;font-size:14px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
+.ctl button:hover,.seg button:hover{border-color:var(--mute)}
+.seg{display:flex;border-radius:8px;overflow:hidden}
+.seg button{border-radius:0}.seg button+button{border-left:none}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=range]{accent-color:var(--pc1);width:150px}
+.checks{display:flex;gap:12px;flex-wrap:wrap;font-size:14px}
+.checks label{display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font:400 14px "IBM Plex Sans",sans-serif;color:var(--ink);cursor:pointer}
+.val{font:500 12px "IBM Plex Mono",monospace;color:var(--ink)}
+.hide{display:none!important}
+</style>
+<section class="wrap">
+  <div class="controls panel" id="controls">
+    <div class="ctl"><label for="preset">Sample dataset</label>
+      <select id="preset">
+        <option value="students">Student measurements (n=12, real-world style)</option>
+        <option value="sheet">Tilted sheet (synthetic)</option>
+        <option value="rod">Noisy rod (synthetic)</option>
+        <option value="blob">Round blob (synthetic)</option>
+      </select></div>
+    <div class="ctl" id="ctlN"><span class="lbl">Points n <span class="val" id="nVal"></span></span><input type="range" id="n" min="8" max="60" step="1"></div>
+    <div class="ctl" id="ctlNoise"><span class="lbl">Off-plane noise <span class="val" id="noiseVal"></span></span><input type="range" id="noise" min="0.05" max="1.5" step="0.05"></div>
+    <div class="ctl" id="ctlRegen"><span class="lbl">&nbsp;</span><button id="regen">↻ New sample</button></div>
+    <div class="ctl"><span class="lbl">Keep k components</span><div class="seg" id="kSeg"><button data-k="2">k = 2 (plane)</button><button data-k="1">k = 1 (line)</button></div></div>
+    <div class="ctl"><span class="lbl">Scaling</span><div class="seg" id="stdSeg"><button data-s="0">Center only</button><button data-s="1">Standardize</button></div></div>
+    <div class="ctl"><span class="lbl">Flatten onto subspace <span class="val" id="tVal"></span></span><input type="range" id="t" min="0" max="1" step="0.01" value="0"></div>
+    <div class="ctl"><span class="lbl">View</span>
+      <div class="checks">
+        <label><input type="checkbox" id="optLines" checked>Residuals</label>
+        <label><input type="checkbox" id="optPlane" checked>Subspace</label>
+        <label><input type="checkbox" id="optAuto" checked>Auto-rotate</label>
+      </div></div>
+    <div class="ctl"><span class="lbl">&nbsp;</span><button id="lookPC3">Look down PC3 ⤓</button></div>
+  </div>
+</section>
+
+<style>
+.viz{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
+@media (min-width:920px){.viz{grid-template-columns:1.15fr .85fr}}
+.card{padding:16px 16px 12px;display:flex;flex-direction:column;min-width:0}
+.card-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.card-h h2{font-size:20px}
+.card-h small{color:var(--mute);font-size:13px}
+canvas{width:100%;display:block;border-radius:10px;background:var(--soft);touch-action:none}
+#c3{height:460px;cursor:grab}#c3:active{cursor:grabbing}
+#c2{height:460px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:10px}
+.legend b{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.legend .grad{width:44px;height:8px;background:linear-gradient(90deg,#4263eb,#12b886,#fab005,#e8590c)}
+</style>
+<section class="wrap viz">
+  <div class="card panel">
+    <div class="card-h"><h2>Original space ℝ³</h2><small>Drag to rotate · hover a point · click to pin it</small></div>
+    <canvas id="c3"></canvas>
+    <div class="legend">
+      <span><b style="background:var(--pc1)"></b>PC1</span><span><b style="background:var(--pc2)"></b>PC2</span><span><b style="background:var(--pc3)"></b>PC3 (discarded)</span>
+      <span><b style="background:var(--res)"></b>residual (lost info)</span><span><b class="grad"></b>color = PC1 score</span>
+    </div>
+  </div>
+  <div class="card panel">
+    <div class="card-h"><h2>Compressed space ℝ<sup id="kSup">2</sup></h2><small id="c2sub">Scores Z = X<sub>c</sub>V<sub>k</sub></small></div>
+    <canvas id="c2"></canvas>
+    <div class="legend"><span>Each dot is one row of <span class="mono">Z</span>. Same colors as the 3D view, so you can track points across.</span></div>
+  </div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
+@media (min-width:920px){.stats{grid-template-columns:1.15fr .85fr}}
+#scree{height:260px;margin-bottom:6px}
+.bars{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.bar{display:grid;grid-template-columns:54px 1fr 132px;gap:12px;align-items:center;font-size:13.5px}
+.bar .track{height:22px;background:var(--soft);border-radius:6px;overflow:hidden;position:relative}
+.bar .fill{height:100%;border-radius:6px;transition:width .35s ease}
+.bar .num{font:12.5px "IBM Plex Mono",monospace;color:var(--mute);text-align:right}
+.bar.off .fill{opacity:.28}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--soft);border-radius:10px;padding:12px}
+.kpi .k{font:500 11px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.kpi .v{font:600 22px Fraunces,Georgia,serif;margin-top:4px}
+.kpi .s{font-size:12px;color:var(--mute)}
+</style>
+<section class="wrap stats">
+  <div class="card panel">
+    <div class="card-h"><h2>Scree plot &amp; explained variance</h2><small>λᵢ = σᵢ² / (n−1) · % = λᵢ / Σλ</small></div>
+    <canvas id="scree"></canvas>
+    <div class="legend" style="margin-bottom:12px"><span><b style="background:var(--ink)"></b>eigenvalue λᵢ (left axis)</span><span><b style="background:var(--pc2);height:2px"></b>cumulative % (right axis)</span><span id="kaiserLeg" class="hide"><b style="background:var(--res);height:1px"></b>Kaiser line λ = 1</span></div>
+    <div class="bars" id="bars"></div>
+  </div>
+  <div class="card panel">
+    <div class="card-h"><h2>Compression summary</h2></div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</section>
+
+<style>
+.math{margin-top:40px}
+.math > h2{font-size:30px}
+.math > p{color:var(--mute);max-width:70ch;margin:8px 0 18px}
+.steps{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:920px){.steps{grid-template-columns:1fr 1fr}}
+.step{padding:18px;min-width:0}
+.step .n{font:600 12px "IBM Plex Mono",monospace;color:var(--pc1);letter-spacing:.06em}
+.step h3{margin:4px 0 6px;font-size:17px}
+.step p{margin:0 0 8px;color:var(--mute);font-size:14px}
+.eq{overflow-x:auto;overflow-y:hidden;padding:4px 2px}
+.eq.gen{background:var(--soft);border-radius:8px;padding:6px 10px;margin-bottom:6px}
+.eq .katex-display{margin:.5em 0}
+.step.wide{grid-column:1/-1}
+.ok{color:var(--pc2);font-weight:600}
+</style>
+<section class="wrap math">
+  <h2>The matrix equations, step by step</h2>
+  <p>Grey boxes show the general formula; below each is the same step evaluated on the current sample data (long matrices show the first rows, then ⋮, then the last row). Everything recomputes when you change the data or the controls.</p>
+  <div class="steps">
+    <div class="step panel"><div class="n">STEP 1</div><h3>Stack the samples into a data matrix</h3><p>Each row is one observation, each column one feature.</p><div class="eq gen" id="g1"></div><div class="eq" id="e1"></div></div>
+    <div class="step panel"><div class="n">STEP 2</div><h3>Center (and optionally scale) the columns</h3><p id="p2">Subtract the column mean so the cloud sits on the origin. PCA measures spread around the mean.</p><div class="eq gen" id="g2"></div><div class="eq" id="e2"></div></div>
+    <div class="step panel"><div class="n">STEP 3</div><h3>Covariance matrix</h3><p id="p3">Diagonal = variance of each feature; off-diagonal = how features move together.</p><div class="eq gen" id="g3"></div><div class="eq" id="e3"></div></div>
+    <div class="step panel"><div class="n">STEP 4</div><h3>Eigendecomposition → principal axes</h3><p>Eigenvectors of C are the new orthogonal axes; eigenvalues are the variance along each, sorted largest first.</p><div class="eq gen" id="g4"></div><div class="eq" id="e4"></div></div>
+    <div class="step panel"><div class="n">STEP 5</div><h3>Same answer via SVD of the data</h3><p>The SVD factors X<sub>c</sub> directly, without forming C. Its right singular vectors V are the principal axes, and singular values link to eigenvalues.</p><div class="eq gen" id="g5"></div><div class="eq" id="e5"></div></div>
+    <div class="step panel"><div class="n">STEP 6</div><h3>Project: keep the top k columns of V</h3><p>Multiplying by V<sub>k</sub> rotates each point into PC coordinates and drops the rest. This is the 3D → 2D compression.</p><div class="eq gen" id="g6"></div><div class="eq" id="e6"></div></div>
+    <div class="step panel"><div class="n">STEP 7</div><h3>Reconstruct &amp; measure what was lost</h3><p>Map the scores back into 3D. The points land on the PCA plane; the squared error equals the discarded singular values squared.</p><div class="eq gen" id="g7"></div><div class="eq" id="e7"></div></div>
+    <div class="step panel"><div class="n">WORKED EXAMPLE</div><h3 id="wxTitle">One point, by hand</h3><p>Hover or click any point (in either plot or the table) to see its own projection.</p><div class="eq gen" id="g8"></div><div class="eq" id="e8"></div></div>
+  </div>
+</section>
+
+<style>
+.how{margin-top:48px}
+.how > h2{font-size:30px}
+.how > p{color:var(--mute);max-width:72ch;margin:8px 0 18px}
+.how h3.sub{font:600 13px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:26px 0 12px;grid-column:1/-1}
+.step ol,.step ul{margin:4px 0 8px;padding-left:20px;color:var(--mute);font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}
+.btns button,.btns select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.mini{font-size:12.5px}.mini th,.mini td{padding:4px 8px}
+#svdc,#svdc3{height:340px}#svdc3{cursor:grab}
+.svdgrid{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:920px){.svdgrid{grid-template-columns:1fr 1fr}}
+.svdgrid > div{min-width:0}
+.imggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 14px}
+@media (min-width:920px){.imggrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.imggrid figure{margin:0;min-width:0}
+.imggrid canvas{width:100%;height:auto;aspect-ratio:4/3;image-rendering:pixelated;background:#000;border-radius:8px}
+.imggrid figcaption{font-size:12.5px;color:var(--mute);margin-top:5px}
+.imgbottom{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+@media (min-width:920px){.imgbottom{grid-template-columns:1.3fr 1fr}}
+#imgChart{height:190px}
+.svdh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;margin-bottom:6px}
+.svdh select{margin-left:auto;font:inherit;font-size:12.5px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:4px 8px;max-width:100%}
+.callout{background:var(--soft);border-left:3px solid var(--pc1);border-radius:6px;padding:10px 12px;font-size:13.5px;color:var(--ink);margin-top:8px}
+</style>
+<section class="wrap how">
+  <h2>How the eigenvectors and the SVD are actually found</h2>
+  <p>The steps above say <em>what</em> the decompositions are. This section shows <em>how</em> they're computed: first by hand, the way you'd do it on paper for a 3×3, then with the iterative algorithms computers actually use. Every number is computed from the current sample data.</p>
+  <div class="steps">
+    <h3 class="sub">Part A · Eigendecomposition of C</h3>
+
+    <div class="step panel"><div class="n">A1 · WHY EIGENVECTORS?</div><h3>PCA is a variance-maximization problem</h3>
+      <p>We want the unit direction <b>v</b> along which the projected data <span class="mono">X<sub>c</sub>v</span> spreads the most. Maximizing with a Lagrange multiplier turns that into the eigenvalue equation. The variance you get along that direction <em>is</em> the eigenvalue.</p>
+      <div class="eq gen" id="hA1g"></div><div class="eq" id="hA1"></div></div>
+
+    <div class="step panel"><div class="n">A2 · EIGENVALUES BY HAND</div><h3>Solve the characteristic equation</h3>
+      <p>Cv = λv has a non-zero solution only when (C − λI) is singular, i.e. its determinant is zero. For a 3×3 matrix that's a cubic in λ, and its three roots are the eigenvalues.</p>
+      <div class="eq gen" id="hA2g"></div><div class="eq" id="hA2"></div></div>
+
+    <div class="step panel"><div class="n">A3 · EIGENVECTORS BY HAND</div><h3>Find the null space of (C − λᵢI)</h3>
+      <p>Plug each λᵢ back in and solve (C − λᵢI)v = 0. In 3D there's a shortcut: v must be perpendicular to every row of (C − λᵢI), so the cross product of two rows gives it. Then normalize to length 1.</p>
+      <div class="eq gen" id="hA3g"></div><div class="eq" id="hA3"></div></div>
+
+    <div class="step panel"><div class="n">A4 · WHAT THIS PAGE RUNS</div><h3>Jacobi rotations</h3>
+      <p>Cubics get messy and lose precision, so software uses iteration. The Jacobi method repeatedly applies a small rotation J that zeroes one off-diagonal entry of C. After a few sweeps, C is diagonal: the diagonal holds Λ and the product of all the rotations is V.</p>
+      <div class="eq gen" id="hA4g"></div><div class="eq" id="hA4"></div></div>
+
+    <div class="step panel wide"><div class="n">A5 · TRY IT · POWER ITERATION</div><h3>Find PCs by repeatedly multiplying by C</h3>
+      <p>Start with any vector and keep multiplying it by C, normalizing each time. Each multiply stretches the PC1 component by λ₁ and the others by smaller λs, so the vector swings toward v₁. To get PC2, <b>deflate</b>: subtract PC1's contribution from C and repeat. Convergence speed depends on λ₂/λ₁; try the Round blob dataset to see a slow case.</p>
+      <div class="eq gen" id="hA5g"></div>
+      <div class="btns"><select id="piTarget"><option value="0">Find PC1 (use C)</option><option value="1">Find PC2 (deflate once)</option><option value="2">Find PC3 (deflate twice)</option></select>
+        <button id="piStep">Step ▶</button><button id="piRun">Run 10 ▶▶</button><button id="piReset">Reset</button><span class="mini" id="piInfo" style="color:var(--mute)"></span></div>
+      <div class="eq" id="hA5M"></div>
+      <div style="overflow-x:auto"><table class="mini" id="piTable"></table></div></div>
+
+    <h3 class="sub">Part B · Singular Value Decomposition of X<sub>c</sub></h3>
+
+    <div class="step panel wide"><div class="n">B1 · WHAT SVD DOES GEOMETRICALLY</div><h3>Any matrix = rotate → stretch → rotate</h3>
+      <p>Every matrix A = UΣVᵀ acts in three moves: Vᵀ rotates the input so its special directions (the right singular vectors) line up with the axes, Σ stretches each axis by a singular value σᵢ, and U rotates the result into place. The unit circle becomes an ellipse whose semi-axes are σᵢuᵢ. Shown here on an illustrative 2×2 matrix so it fits on screen; the same thing happens to X<sub>c</sub> in higher dimensions.</p>
+      <div class="btns"><span class="lbl mono mini" style="color:var(--mute)">stage (drives both panels)</span><input type="range" id="svdT" min="0" max="3" step="0.01" value="0"><button id="svdPlay">Play ▶</button><span class="mini mono" id="svdStage"></span></div>
+      <div class="svdgrid">
+        <div><div class="svdh"><b>Square 2×2</b> · 2D → 2D<select id="svdPreset"><option value="0">A = [[2, 1], [0.6, 1.4]]</option><option value="1">A = [[1.5, 1.2], [0, 1]] (shear)</option><option value="2">A = [[1.8, -0.9], [0.9, 1.1]] (rotate + scale)</option></select></div>
+          <canvas id="svdc"></canvas><div class="eq" id="hB1"></div></div>
+        <div><div class="svdh"><b>Rectangular 2×3</b> · 3D → 2D<select id="svdPreset3"><option value="pca">A = V₂ᵀ: this page's PCA map (current data)</option><option value="data">X_c = UΣVᵀ: your data's own SVD (row view)</option><option value="0">A = [[1.4, 0.5, 0.4], [0.3, 0.9, 0.8]] (illustrative)</option></select></div>
+          <canvas id="svdc3" title="Drag to turn the view"></canvas><div class="eq" id="hB1b"></div></div>
+      </div>
+      <div class="callout" id="svd3note"></div></div>
+
+    <div class="step panel"><div class="n">B2 · FINDING V AND Σ</div><h3>Eigen-decompose X<sub>c</sub>ᵀX<sub>c</sub></h3>
+      <p>Multiply the SVD by its own transpose. U cancels out (UᵀU = I), leaving an eigendecomposition. So the <b>right singular vectors V are the eigenvectors of X<sub>c</sub>ᵀX<sub>c</sub></b>, and the <b>singular values are the square roots of its eigenvalues</b>. Because X<sub>c</sub>ᵀX<sub>c</sub> = (n−1)C, these are exactly the PCA axes.</p>
+      <p id="nm1note"></p>
+      <div class="eq gen" id="hB2g"></div><div class="eq" id="hB2"></div></div>
+
+    <div class="step panel"><div class="n">B3 · FINDING U</div><h3>Push each vᵢ through the data</h3>
+      <p>From X<sub>c</sub>V = UΣ, each column of U is the data projected on vᵢ, rescaled to unit length. (Equivalently, U holds the eigenvectors of the n×n matrix X<sub>c</sub>X<sub>c</sub>ᵀ.) The columns come out orthonormal automatically.</p>
+      <div class="eq gen" id="hB3g"></div><div class="eq" id="hB3"></div></div>
+
+    <div class="step panel"><div class="n">B4 · SVD AS LAYERS</div><h3>A sum of rank-1 pieces, biggest first</h3>
+      <p>Written out, the SVD stacks rank-1 matrices σᵢuᵢvᵢᵀ in order of importance. Keeping the first k layers gives the best possible rank-k approximation of the data (the Eckart–Young theorem). That's exactly why truncating PCA is optimal.</p>
+      <div class="eq gen" id="hB4g"></div><div class="eq" id="hB4"></div></div>
+
+    <div class="step panel"><div class="n">B5 · HOW LIBRARIES DO IT</div><h3>Golub–Kahan bidiagonalization + QR</h3>
+      <p>Forming X<sub>c</sub>ᵀX<sub>c</sub> squares the condition number, so tiny singular values lose precision. NumPy, MATLAB and LAPACK instead work on X<sub>c</sub> directly:</p>
+      <ol><li>Householder reflections reduce X<sub>c</sub> to a bidiagonal matrix B (only the diagonal and one off-diagonal are non-zero).</li><li>Implicit-shift QR (or divide-and-conquer) steps chase B to diagonal. Those entries are the σᵢ.</li><li>The reflections and rotations, multiplied together, give U and V.</li></ol>
+      <div class="eq gen" id="hB5g"></div>
+      <div class="callout">Same answer, different route. For a small 3-feature problem like this one, eigen-decomposing C (what this page does) agrees with a true SVD to about 10⁻¹⁴: see the check in Step 5.</div></div>
+
+    <div class="step panel wide" id="imgCard"><div class="n">B6 · TRY IT · SVD KEEPS THE DETAILS</div><h3>Image compression: a grayscale image is just a matrix</h3>
+      <p>Each pixel is a number, so an image with m rows and n columns is an m×n matrix X. Its SVD splits the image into rank-1 "layers" σᵢuᵢvᵢᵀ, sorted by importance. The first few layers carry the overall shapes and lighting; later ones add edges and fine texture. Keeping only k layers stores k(m + n + 1) numbers instead of m·n, and by the Eckart–Young theorem it's the <em>best possible</em> rank-k picture. That's the same reason truncating PCA keeps the most information.</p>
+      <div class="btns">
+        <select id="imgSel"><option value="scene">Sample image: scene (house, sun, text)</option><option value="text">Sample image: text, stripes &amp; a diagonal</option><option value="mona">Mona Lisa (Leonardo da Vinci, public domain)</option></select><button id="imgUp">Upload your own image…</button>
+        <input type="file" id="imgFile" accept="image/*" class="hide">
+        <span class="mono mini" style="color:var(--mute)">keep k =</span><input type="range" id="imgK" min="1" max="100" value="8"><span class="mono" id="imgKVal" style="min-width:5ch"></span>
+        <button id="imgPlay">Sweep k ▶</button><span class="mini" id="imgStatus" style="color:var(--mute)"></span>
+      </div>
+      <div class="imggrid">
+        <figure><canvas id="imO"></canvas><figcaption>Original X <span id="imODim"></span></figcaption></figure>
+        <figure><canvas id="imK"></canvas><figcaption id="imKCap">Rank-k approximation Xₖ</figcaption></figure>
+        <figure><canvas id="imL"></canvas><figcaption id="imLCap">Layer k alone: σₖuₖvₖᵀ</figcaption></figure>
+        <figure><canvas id="imE"></canvas><figcaption>What's lost: |X − Xₖ| (brighter = more)</figcaption></figure>
+      </div>
+      <div class="imgbottom">
+        <div><canvas id="imgChart"></canvas><div class="legend"><span><b style="background:var(--ink)"></b>singular value σᵢ (log scale)</span><span><b style="background:var(--pc2)"></b>cumulative energy Σσᵢ² %</span><span><b style="background:var(--pc1)"></b>current k</span></div></div>
+        <div class="kpis" id="imgKpis"></div>
+      </div>
+      <div class="eq" id="hB6"></div>
+      <div class="callout">Try the "text, stripes &amp; a diagonal" image: horizontal and vertical structures need very few layers (a stripe is literally rank 1), while the diagonal line needs many. The SVD builds images out of row × column patterns, so it favors axis-aligned detail. This page doesn't mean-center the image (the usual convention for image SVD). Centering first would turn this into PCA on the image's columns.</div>
+    </div>
+  </div>
+</section>
+
+<style>
+.data{margin-top:40px}
+.data > h2{font-size:30px}
+.data > p{color:var(--mute);max-width:70ch;margin:8px 0 14px}
+.tablewrap{overflow:auto;max-height:520px;padding:0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);font:500 11px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);z-index:1}
+th.grp{text-align:center}
+td{font-family:"IBM Plex Mono",monospace}
+td input{width:82px;font:inherit;text-align:right;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 6px}
+td input:hover{border-color:var(--line)}td input:focus{outline:none;border-color:var(--pc1);background:var(--soft)}
+tr.hl td{background:var(--soft)}
+td .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.foot{color:var(--mute);font-size:13px;padding:30px 0 50px;max-width:80ch}
+</style>
+<section class="wrap data">
+  <h2>Sample data</h2>
+  <p id="dataNote"></p>
+  <div class="panel tablewrap"><table id="tbl"></table></div>
+  <p class="foot">Notes: sign of each principal axis is arbitrary (v and −v are both valid); here each axis is flipped so its largest component is positive. "Standardize" divides each column by its standard deviation, so PCA runs on the correlation matrix. Use it when features have different units. The 3D view is drawn in centered (or standardized) coordinates, scaled to fit.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+
+/* ---------- sample data ---------- */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function rotMat(a,b,c){const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cc=Math.cos(c),sc=Math.sin(c);
+  return [[cb*cc,-cb*sc,sb],[sa*sb*cc+ca*sc,-sa*sb*sc+ca*cc,-sa*cb],[-ca*sb*cc+sa*sc,ca*sb*sc+sa*cc,ca*cb]]}
+function synth(n,seed,sd,off){const r=rng(seed),M=rotMat(.7,.45,.9);
+  return Array.from({length:n},()=>{const p=sd.map(s=>s*gauss(r));return [0,1,2].map(i=>+(off[i]+M[i][0]*p[0]+M[i][1]*p[1]+M[i][2]*p[2]).toFixed(2))})}
+const PRESETS={
+  students:{feats:['Height (cm)','Arm span (cm)','Weight (kg)'],short:['h','a','w'],fixed:true,dec:1,
+    note:'Twelve students, three measured features. Height and arm span are nearly proportional and weight tracks both, so almost all the information lies along one direction. PCA discovers that a single "body size" axis explains most of the data. Values are illustrative sample data. Click any cell to edit it.',
+    gen:()=>[[152,150,48],[158,157,52],[160,161,55],[163,162,54],[165,167,60],[168,166,62],[170,172,65],[172,171,63],[175,177,70],[178,180,72],[180,179,76],[185,187,80]].map(r=>r.slice())},
+  sheet:{feats:['x₁','x₂','x₃'],short:['x_1','x_2','x_3'],dec:2,
+    note:'Synthetic points scattered on a tilted plane with a little off-plane noise. PCA recovers that plane exactly: PC1 and PC2 span the sheet, PC3 is the thin noise direction. Increase the noise to watch PC3 grow and the 2D compression get lossier.',
+    gen:(n,noise,seed)=>synth(n,seed,[3,1.5,noise],[10,5,8])},
+  rod:{feats:['x₁','x₂','x₃'],short:['x_1','x_2','x_3'],dec:2,
+    note:'Synthetic points along a tilted line. One component is enough here. Switch to k = 1 and the reconstruction error barely changes.',
+    gen:(n,noise,seed)=>synth(n,seed,[3.2,noise,noise*.7],[4,6,2])},
+  blob:{feats:['x₁','x₂','x₃'],short:['x_1','x_2','x_3'],dec:2,
+    note:'A round cloud with equal spread in every direction. All three eigenvalues are similar, so any 2D projection throws away about a third of the variance. PCA cannot compress data that has no dominant directions.',
+    gen:(n,noise,seed)=>synth(n,seed,[1.6,1.4,1.2],[0,0,0])}
+};
+
+/* ---------- state ---------- */
+const S={preset:'students',n:30,noise:.35,seed:7,std:false,k:2,t:0,lines:true,plane:true,auto:true,yaw:.75,pitch:.42,hover:-1,sel:0,tween:null};
+let X=[],R=null,dirty=true;
+
+/* ---------- linear algebra ---------- */
+function eigSym3(A){
+  const a=A.map(r=>r.slice()),V=[[1,0,0],[0,1,0],[0,0,1]],hist=[];
+  for(let sw=0;sw<60;sw++){
+    const off=a[0][1]**2+a[0][2]**2+a[1][2]**2;hist.push(Math.sqrt(2*off));
+    if(off<1e-22)break;
+    for(const [p,q] of [[0,1],[0,2],[1,2]]){
+      if(Math.abs(a[p][q])<1e-300)continue;
+      const th=(a[q][q]-a[p][p])/(2*a[p][q]);
+      const t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let k=0;k<3;k++){const x=a[k][p],y=a[k][q];a[k][p]=c*x-s*y;a[k][q]=s*x+c*y}
+      for(let k=0;k<3;k++){const x=a[p][k],y=a[q][k];a[p][k]=c*x-s*y;a[q][k]=s*x+c*y}
+      for(let k=0;k<3;k++){const x=V[k][p],y=V[k][q];V[k][p]=c*x-s*y;V[k][q]=s*x+c*y}
+    }
+  }
+  const idx=[0,1,2].sort((i,j)=>a[j][j]-a[i][i]);
+  const vals=idx.map(i=>a[i][i]);
+  const Vs=[0,1,2].map(r=>idx.map(i=>V[r][i]));
+  for(let c=0;c<3;c++){let m=0;for(let r=0;r<3;r++)if(Math.abs(Vs[r][c])>Math.abs(Vs[m][c]))m=r;if(Vs[m][c]<0)for(let r=0;r<3;r++)Vs[r][c]*=-1}
+  return {vals,V:Vs,hist};
+}
+function analyze(){
+  const n=X.length,mu=[0,1,2].map(j=>X.reduce((s,r)=>s+r[j],0)/n);
+  const sd=[0,1,2].map(j=>Math.sqrt(X.reduce((s,r)=>s+(r[j]-mu[j])**2,0)/(n-1))||1);
+  const sc=S.std?sd:[1,1,1];
+  const Xc=X.map(r=>r.map((v,j)=>(v-mu[j])/sc[j]));
+  const C=[0,1,2].map(i=>[0,1,2].map(j=>Xc.reduce((s,r)=>s+r[i]*r[j],0)/(n-1)));
+  const {vals,V,hist:jac}=eigSym3(C);
+  const lam=vals.map(v=>Math.max(v,0)),sig=lam.map(l=>Math.sqrt(l*(n-1)));
+  const P=Xc.map(r=>[0,1,2].map(c=>r[0]*V[0][c]+r[1]*V[1][c]+r[2]*V[2][c]));
+  const U=P.map(r=>r.map((v,c)=>sig[c]>1e-12?v/sig[c]:0));
+  const k=S.k,Z=P.map(r=>r.slice(0,k));
+  const Xhc=Z.map(z=>[0,1,2].map(j=>z.reduce((s,zc,c)=>s+zc*V[j][c],0)));
+  const Xh=Xhc.map(r=>r.map((v,j)=>v*sc[j]+mu[j]));
+  const res=Xc.map((r,i)=>Math.sqrt(r.reduce((a,v,j)=>a+(v-Xhc[i][j])**2,0)));
+  const err=res.reduce((s,v)=>s+v*v,0),errS=sig.slice(k).reduce((s,v)=>s+v*v,0);
+  let chk=0;Xc.forEach((r,i)=>r.forEach((v,j)=>{let s=0;for(let c=0;c<3;c++)s+=U[i][c]*sig[c]*V[j][c];chk+=(v-s)**2}));
+  const disp=1/Math.max(1e-9,...Xc.map(r=>Math.hypot(...r)));
+  const zmax=Math.max(1e-9,...P.map(r=>Math.abs(r[0])));
+  R={n,mu,sd,sc,Xc,C,V,lam,sig,P,U,Z,Xhc,Xh,res,err,errS,chk:Math.sqrt(chk),disp,zmax,jac};
+}
+const col=(c)=>[R.V[0][c],R.V[1][c],R.V[2][c]];
+
+/* ---------- color ---------- */
+const STOPS=[[66,99,235],[18,184,134],[250,176,5],[232,89,12]];
+function scoreColor(i){const u=Math.min(1,Math.max(0,(R.P[i][0]/R.zmax+1)/2))*(STOPS.length-1),k=Math.min(STOPS.length-2,Math.floor(u)),f=u-k;
+  const c=STOPS[k].map((v,j)=>Math.round(v+(STOPS[k+1][j]-v)*f));return `rgb(${c})`}
+let CSS={};function readCSS(){const cs=getComputedStyle(document.documentElement);['ink','mute','line','soft','panel','pc1','pc2','pc3','res'].forEach(k=>CSS[k]=cs.getPropertyValue('--'+k).trim())}
+
+/* ---------- canvases ---------- */
+const c3=$('#c3'),x3=c3.getContext('2d'),c2=$('#c2'),x2=c2.getContext('2d');
+let W3=0,H3=0,W2=0,H2=0,scr=[],scr2=[];
+function fit(cv,ctx){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);return [r.width,r.height]}
+const cs=$('#scree'),xs=cs.getContext('2d');let WS=0,HS=0;
+function resize(){[W3,H3]=fit(c3,x3);[W2,H2]=fit(c2,x2);[WS,HS]=fit(cs,xs);[WSV,HSV]=fit(sc_,sx_);[W33,H33]=fit(sc3,sx3);dirty=true;draw2D();drawScree();drawSvd();drawSvd3()}
+const ro=new ResizeObserver(resize);ro.observe(c3);ro.observe(cs);ro.observe($('#svdc'));ro.observe($('#svdc3'));
+
+function drawScree(){
+  if(!R||!WS)return;const ctx=xs,L=44,Rm=46,T=26,B=34,w=WS-L-Rm,h=HS-T-B,tot=R.lam.reduce((a,b)=>a+b,0)||1;
+  ctx.clearRect(0,0,WS,HS);
+  const top=Math.max(R.lam[0],S.std?1.15:0)*1.15||1,step=niceStep(top),y=v=>T+h-(v/top)*h,yp=p=>T+h-(p/100)*h,x=i=>L+w*(i+.5)/3;
+  ctx.font='11px "IBM Plex Mono",monospace';ctx.lineWidth=1;
+  for(let g=0;g<=top+1e-9;g+=step){ctx.strokeStyle=CSS.line;ctx.beginPath();ctx.moveTo(L,y(g));ctx.lineTo(L+w,y(g));ctx.stroke();ctx.fillStyle=CSS.mute;ctx.textAlign='right';ctx.fillText(+g.toPrecision(3),L-6,y(g)+4)}
+  ctx.textAlign='left';[0,25,50,75,100].forEach(p=>{ctx.fillStyle=CSS.pc2;ctx.fillText(p+'%',L+w+6,yp(p)+4)});
+  ctx.save();ctx.translate(12,T+h/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillStyle=CSS.mute;ctx.fillText('eigenvalue λ',0,0);ctx.restore();
+  const bw=Math.min(70,w/3*.5);
+  R.lam.forEach((l,i)=>{const kept=i<S.k;ctx.globalAlpha=kept?.9:.3;ctx.fillStyle=CSS['pc'+(i+1)];ctx.fillRect(x(i)-bw/2,y(l),bw,T+h-y(l));ctx.globalAlpha=1;
+    ctx.fillStyle=CSS.ink;ctx.textAlign='center';ctx.font='600 12px "IBM Plex Mono",monospace';ctx.fillText((100*l/tot).toFixed(1)+'%',x(i),y(l)-7);
+    ctx.font='11px "IBM Plex Mono",monospace';ctx.fillStyle=kept?CSS.ink:CSS.mute;ctx.fillText('PC'+(i+1)+(kept?'':' (dropped)'),x(i),T+h+16)});
+  // scree (eigenvalue) line
+  ctx.strokeStyle=CSS.ink;ctx.lineWidth=2;ctx.beginPath();R.lam.forEach((l,i)=>i?ctx.lineTo(x(i),y(l)):ctx.moveTo(x(i),y(l)));ctx.stroke();
+  R.lam.forEach((l,i)=>{ctx.fillStyle=CSS.panel;ctx.strokeStyle=CSS.ink;ctx.beginPath();ctx.arc(x(i),y(l),4.5,0,7);ctx.fill();ctx.stroke()});
+  // cumulative line
+  let c=0;const cum=R.lam.map(l=>(c+=l)/tot*100);
+  ctx.strokeStyle=CSS.pc2;ctx.setLineDash([5,4]);ctx.beginPath();cum.forEach((p,i)=>i?ctx.lineTo(x(i),yp(p)):ctx.moveTo(x(i),yp(p)));ctx.stroke();ctx.setLineDash([]);
+  cum.forEach((p,i)=>{ctx.fillStyle=CSS.pc2;ctx.beginPath();ctx.arc(x(i),yp(p),3.5,0,7);ctx.fill();ctx.textAlign='left';ctx.font='500 11px "IBM Plex Mono",monospace';ctx.fillText(p.toFixed(1)+'%',x(i)+7,yp(p)-6)});
+  // Kaiser criterion (standardized only)
+  $('#kaiserLeg').classList.toggle('hide',!S.std);
+  if(S.std){ctx.strokeStyle=CSS.res;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(L,y(1));ctx.lineTo(L+w,y(1));ctx.stroke();ctx.setLineDash([])}
+  // k cut marker
+  if(S.k<3){const xc=(x(S.k-1)+x(S.k))/2;ctx.strokeStyle=CSS.mute;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(xc,T-6);ctx.lineTo(xc,T+h);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=CSS.mute;ctx.textAlign='center';ctx.fillText('keep | drop',xc,T-10)}
+  ctx.textAlign='left';
+}
+
+function proj(p){const [x,y,z]=p,cy=Math.cos(S.yaw),sy=Math.sin(S.yaw),cp=Math.cos(S.pitch),sp=Math.sin(S.pitch);
+  const a=cy*x-sy*y,b=sy*x+cy*y,up=z*cp+b*sp,dep=b*cp-z*sp,ps=4/(4+dep),s=Math.min(W3,H3)*.4;
+  return [W3/2+a*s*ps,H3/2-up*s*ps,dep,ps]}
+const mul=(v,s)=>v.map(x=>x*s),add=(a,b)=>a.map((x,i)=>x+b[i]);
+function line3(a,b,color,w=1,dash=null,alpha=1){const p=proj(a),q=proj(b);x3.save();x3.globalAlpha=alpha;x3.strokeStyle=color;x3.lineWidth=w;if(dash)x3.setLineDash(dash);x3.beginPath();x3.moveTo(p[0],p[1]);x3.lineTo(q[0],q[1]);x3.stroke();x3.restore();return q}
+function arrow3(v,color,label){const o=proj([0,0,0]),q=proj(v);x3.save();x3.strokeStyle=x3.fillStyle=color;x3.lineWidth=2.5;
+  x3.beginPath();x3.moveTo(o[0],o[1]);x3.lineTo(q[0],q[1]);x3.stroke();
+  const ang=Math.atan2(q[1]-o[1],q[0]-o[0]),L=Math.hypot(q[0]-o[0],q[1]-o[1]);
+  if(L>8){x3.beginPath();x3.moveTo(q[0],q[1]);x3.lineTo(q[0]-10*Math.cos(ang-.4),q[1]-10*Math.sin(ang-.4));x3.lineTo(q[0]-10*Math.cos(ang+.4),q[1]-10*Math.sin(ang+.4));x3.closePath();x3.fill()}
+  x3.font='600 12px "IBM Plex Mono",monospace';x3.fillText(label,q[0]+8*Math.cos(ang)+3,q[1]+8*Math.sin(ang)+4);x3.restore()}
+
+function draw3D(){
+  if(!R||!W3)return;x3.clearRect(0,0,W3,H3);const d=R.disp,t=S.t,p=PRESETS[S.preset];
+  const v1=col(0),v2=col(1),v3=col(2);
+  // data axes
+  x3.font='500 11px "IBM Plex Mono",monospace';
+  [[1,0,0],[0,1,0],[0,0,1]].forEach((e,j)=>{line3(mul(e,-1.1),mul(e,1.1),CSS.mute,1,[2,4],.55);const q=proj(mul(e,1.18));x3.fillStyle=CSS.mute;x3.fillText(p.feats[j],q[0]-10,q[1]+4)});
+  // subspace
+  if(S.plane){
+    const L1=Math.max(...R.P.map(r=>Math.abs(r[0])))*d*1.12,L2=Math.max(...R.P.map(r=>Math.abs(r[1])))*d*1.25;
+    if(S.k===2){
+      const cs=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b])=>proj(add(mul(v1,a*L1),mul(v2,b*L2))));
+      x3.save();x3.fillStyle=CSS.pc2;x3.globalAlpha=.09;x3.beginPath();cs.forEach((c,i)=>i?x3.lineTo(c[0],c[1]):x3.moveTo(c[0],c[1]));x3.closePath();x3.fill();
+      x3.globalAlpha=.35;x3.strokeStyle=CSS.pc2;x3.lineWidth=1;x3.stroke();x3.restore();
+      for(let g=-2;g<=2;g++){if(!g)continue;line3(add(mul(v1,g/3*L1),mul(v2,-L2)),add(mul(v1,g/3*L1),mul(v2,L2)),CSS.pc2,1,null,.13);line3(add(mul(v2,g/3*L2),mul(v1,-L1)),add(mul(v2,g/3*L2),mul(v1,L1)),CSS.pc2,1,null,.13)}
+    }else line3(mul(v1,-L1),mul(v1,L1),CSS.pc1,6,null,.13);
+  }
+  // points
+  const pts=R.Xc.map((r,i)=>{const o=mul(r,d),h=mul(R.Xhc[i],d),c=add(mul(o,1-t),mul(h,t));return {i,o,h,c,s:proj(c)}});
+  if(S.lines)pts.forEach(P=>{if(R.res[P.i]*d<.004)return;line3(P.c,P.h,CSS.res,1.2,[3,3],.7*(1-t)+.05);const q=proj(P.h);x3.save();x3.globalAlpha=.45*(1-t);x3.fillStyle=CSS.res;x3.beginPath();x3.arc(q[0],q[1],2,0,7);x3.fill();x3.restore()});
+  pts.sort((a,b)=>b.s[2]-a.s[2]);scr=[];
+  pts.forEach(P=>{const [sx,sy,,ps]=P.s,r=4.6*ps,hl=P.i===S.hover||P.i===S.sel;
+    x3.fillStyle=scoreColor(P.i);x3.beginPath();x3.arc(sx,sy,hl?r+1.5:r,0,7);x3.fill();
+    x3.strokeStyle=hl?CSS.ink:'rgba(0,0,0,.25)';x3.lineWidth=hl?2:.8;x3.stroke();
+    if(P.i===S.hover){x3.fillStyle=CSS.ink;x3.font='500 11px "IBM Plex Mono",monospace';x3.fillText('#'+(P.i+1),sx+9,sy-8)}
+    scr.push([P.i,sx,sy])});
+  // PC arrows
+  const len=i=>Math.min(1.25,Math.max(.12,2*Math.sqrt(R.lam[i])*d));
+  arrow3(mul(v3,len(2)),CSS.pc3,'PC3');arrow3(mul(v2,len(1)),CSS.pc2,'PC2');arrow3(mul(v1,len(0)),CSS.pc1,'PC1');
+}
+
+function niceStep(r){const raw=r/4,p=10**Math.floor(Math.log10(raw)),f=raw/p;return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p}
+function draw2D(){
+  if(!R||!W2)return;x2.clearRect(0,0,W2,H2);const k=S.k,m=36;
+  const mx=Math.max(1e-9,...R.Z.map(z=>Math.abs(z[0])),...(k>1?R.Z.map(z=>Math.abs(z[1])):[0]))*1.12;
+  const sc=Math.min((W2-2*m)/2,(H2-2*m)/2)/mx,cx=W2/2,cy=H2/2,step=niceStep(mx);
+  x2.font='11px "IBM Plex Mono",monospace';x2.textAlign='center';
+  for(let g=-Math.floor(mx/step)*step;g<=mx;g+=step){const X=cx+g*sc,Y=cy-g*sc;
+    x2.strokeStyle=CSS.line;x2.lineWidth=1;x2.beginPath();x2.moveTo(X,m*.6);x2.lineTo(X,H2-m*.6);x2.stroke();
+    if(k>1){x2.beginPath();x2.moveTo(m*.6,Y);x2.lineTo(W2-m*.6,Y);x2.stroke()}
+    if(Math.abs(g)>1e-9){x2.fillStyle=CSS.mute;x2.fillText(+g.toPrecision(3),X,cy+16);if(k>1){x2.textAlign='right';x2.fillText(+g.toPrecision(3),cx-6,Y+4);x2.textAlign='center'}}}
+  x2.lineWidth=2;x2.strokeStyle=CSS.pc1;x2.beginPath();x2.moveTo(m*.6,cy);x2.lineTo(W2-m*.6,cy);x2.stroke();
+  if(k>1){x2.strokeStyle=CSS.pc2;x2.beginPath();x2.moveTo(cx,H2-m*.6);x2.lineTo(cx,m*.6);x2.stroke()}
+  const tot=R.lam.reduce((a,b)=>a+b,0)||1;
+  x2.font='600 12px "IBM Plex Mono",monospace';x2.fillStyle=CSS.pc1;x2.textAlign='right';x2.fillText(`PC1 score (${(100*R.lam[0]/tot).toFixed(1)}%)`,W2-m*.6,cy-8);
+  if(k>1){x2.fillStyle=CSS.pc2;x2.textAlign='left';x2.fillText(`PC2 score (${(100*R.lam[1]/tot).toFixed(1)}%)`,cx+8,m*.6+10)}
+  scr2=[];const order=R.Z.map((_,i)=>i).sort((a,b)=>(a===S.hover||a===S.sel)-(b===S.hover||b===S.sel));
+  order.forEach(i=>{const z=R.Z[i],X=cx+z[0]*sc,Y=cy-(k>1?z[1]:0)*sc,hl=i===S.hover||i===S.sel;
+    x2.fillStyle=scoreColor(i);x2.beginPath();x2.arc(X,Y,hl?6.5:5,0,7);x2.fill();x2.strokeStyle=hl?CSS.ink:'rgba(0,0,0,.25)';x2.lineWidth=hl?2:.8;x2.stroke();
+    if(i===S.hover){x2.fillStyle=CSS.ink;x2.textAlign='left';x2.font='500 11px "IBM Plex Mono",monospace';x2.fillText(`#${i+1} (${z.map(v=>v.toFixed(2)).join(', ')})`,X+9,Y-9)}
+    scr2.push([i,X,Y])});
+  x2.textAlign='left';
+}
+
+/* ---------- interaction ---------- */
+let drag=null;
+function nearest(list,x,y,r=11){let b=-1,bd=r*r;list.forEach(([i,sx,sy])=>{const dd=(sx-x)**2+(sy-y)**2;if(dd<bd){bd=dd;b=i}});return b}
+c3.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false};c3.setPointerCapture(e.pointerId);S.auto=false;$('#optAuto').checked=false;S.tween=null});
+c3.addEventListener('pointermove',e=>{const r=c3.getBoundingClientRect();
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;S.yaw+=dx*.008;S.pitch=Math.max(-1.5,Math.min(1.5,S.pitch+dy*.008));drag.x=e.clientX;drag.y=e.clientY;dirty=true}
+  else setHover(nearest(scr,e.clientX-r.left,e.clientY-r.top))});
+c3.addEventListener('pointerup',e=>{const r=c3.getBoundingClientRect();if(drag&&!drag.moved){const i=nearest(scr,e.clientX-r.left,e.clientY-r.top);if(i>=0)setSel(i)}drag=null});
+c3.addEventListener('pointerleave',()=>{if(!drag)setHover(-1)});
+c2.addEventListener('pointermove',e=>{const r=c2.getBoundingClientRect();setHover(nearest(scr2,e.clientX-r.left,e.clientY-r.top))});
+c2.addEventListener('pointerleave',()=>setHover(-1));
+c2.addEventListener('click',e=>{const r=c2.getBoundingClientRect(),i=nearest(scr2,e.clientX-r.left,e.clientY-r.top);if(i>=0)setSel(i)});
+function setHover(i){if(i===S.hover)return;S.hover=i;dirty=true;draw2D();hlRow();renderPoint()}
+function setSel(i){S.sel=i;dirty=true;draw2D();hlRow();renderPoint()}
+
+/* ---------- KaTeX helpers ---------- */
+function fmt(v,d=2){if(!isFinite(v))return'0';if(Math.abs(v)<.5*10**-d)v=0;return v.toFixed(d)}
+function sci(v){if(v===0)return'0';const e=Math.floor(Math.log10(Math.abs(v)));return `${(v/10**e).toFixed(1)}\\times10^{${e}}`}
+function tm(M,d=2,max=4){const rows=M.length,cols=M[0].length,show=rows>max+1?[...M.slice(0,max),null,M[rows-1]]:M;
+  return '\\begin{bmatrix}'+show.map(r=>r?r.map(v=>fmt(v,d)).join('&'):Array(cols).fill('\\vdots').join('&')).join('\\\\')+'\\end{bmatrix}'}
+const cv=(v,d=2)=>tm(v.map(x=>[x]),d,9);
+const diag=(v,d=3)=>tm(v.map((x,i)=>v.map((_,j)=>i===j?x:0)),d);
+function K(id,tex){try{katex.render(tex,document.getElementById(id),{displayMode:true,throwOnError:false})}catch(e){document.getElementById(id).textContent=tex}}
+
+function renderMath(){
+  if(!window.katex)return;const n=R.n,k=S.k,p=PRESETS[S.preset],dec=p.dec,V=R.V,Vk=V.map(r=>r.slice(0,k)),tot=R.lam.reduce((a,b)=>a+b,0)||1;
+  K('g1',`X=\\begin{bmatrix}x_{11}&x_{12}&x_{13}\\\\\\vdots&\\vdots&\\vdots\\\\x_{n1}&x_{n2}&x_{n3}\\end{bmatrix}\\in\\mathbb{R}^{n\\times 3}`);
+  K('e1',`\\underset{${n}\\times 3}{X}=${tm(X,dec)}\\quad\\scriptsize\\begin{matrix}\\text{cols: }${p.short.join(',\\ ')}\\end{matrix}`);
+  if(S.std){
+    $('#p2').textContent='Subtract the column mean, then divide by each column\'s standard deviation so features with big units don\'t dominate.';
+    K('g2',`\\boldsymbol\\mu=\\tfrac1n X^{\\top}\\mathbf 1,\\qquad X_c=(X-\\mathbf 1\\boldsymbol\\mu^{\\top})\\,D^{-1},\\quad D=\\operatorname{diag}(s_1,s_2,s_3)`);
+    K('e2',`\\boldsymbol\\mu=${cv(R.mu)},\\ \\mathbf s=${cv(R.sd)},\\ X_c=${tm(R.Xc,3)}`);
+  }else{
+    $('#p2').textContent='Subtract the column mean so the cloud sits on the origin. PCA measures spread around the mean.';
+    K('g2',`\\boldsymbol\\mu=\\tfrac1n X^{\\top}\\mathbf 1,\\qquad X_c=X-\\mathbf 1\\boldsymbol\\mu^{\\top}`);
+    K('e2',`\\boldsymbol\\mu=${cv(R.mu)},\\qquad X_c=${tm(R.Xc,2)}`);
+  }
+  $('#p3').textContent=S.std?'With standardized columns this is the correlation matrix: ones on the diagonal, correlations off it.':'Diagonal = variance of each feature; off-diagonal = how features move together.';
+  K('g3',`C=\\frac{1}{n-1}\\,X_c^{\\top}X_c\\in\\mathbb{R}^{3\\times3}`);
+  K('e3',`C=\\frac{1}{${n-1}}X_c^{\\top}X_c=${tm(R.C,3)}`);
+  K('g4',`C\\,\\mathbf v_i=\\lambda_i\\mathbf v_i,\\qquad C=V\\Lambda V^{\\top},\\quad \\lambda_1\\ge\\lambda_2\\ge\\lambda_3`);
+  K('e4',`\\Lambda=${diag(R.lam)},\\quad V=\\begin{bmatrix}\\color{${CSS.pc1}}{\\mathbf v_1}&\\color{${CSS.pc2}}{\\mathbf v_2}&\\color{${CSS.pc3}}{\\mathbf v_3}\\end{bmatrix}=${tm(V,3)}`);
+  K('g5',`X_c=U\\Sigma V^{\\top},\\quad U^{\\top}U=I,\\ V^{\\top}V=I,\\qquad \\lambda_i=\\frac{\\sigma_i^2}{n-1}`);
+  K('e5',`\\Sigma=${diag(R.sig)},\\ \\underset{${n}\\times3}{U}=${tm(R.U,3)}\\\\[6pt]\\frac{\\sigma_1^2}{n-1}=\\frac{${fmt(R.sig[0],3)}^2}{${n-1}}=${fmt(R.lam[0],3)}=\\lambda_1\\ \\checkmark\\qquad \\|X_c-U\\Sigma V^{\\top}\\|_F=${sci(R.chk)}`);
+  K('g6',`\\underset{n\\times k}{Z}=\\underset{n\\times3}{X_c}\\;\\underset{3\\times k}{V_k}=U_k\\Sigma_k`);
+  K('e6',`\\underset{${n}\\times${k}}{Z}=X_c\\,${tm(Vk,3)}=${tm(R.Z,3)}`);
+  const kept=R.lam.slice(0,k).reduce((a,b)=>a+b,0)/tot;
+  K('g7',`\\hat X=Z V_k^{\\top}D+\\mathbf 1\\boldsymbol\\mu^{\\top},\\qquad \\|X_c-\\hat X_c\\|_F^2=\\sum_{i>k}\\sigma_i^2,\\qquad \\text{kept}=\\frac{\\sum_{i\\le k}\\lambda_i}{\\sum_i\\lambda_i}`.replace('D+',S.std?'D+':'+'));
+  K('e7',`\\hat X=${tm(R.Xh,dec)}\\\\[6pt]\\|X_c-\\hat X_c\\|_F^2=${fmt(R.err,4)}\\;=\\;${R.sig.slice(k).map(s=>fmt(s,3)+'^2').join('+')}\\ \\checkmark\\qquad\\text{kept}=${(kept*100).toFixed(2)}\\%`);
+  K('g8',`\\mathbf z_i=V_k^{\\top}\\,${S.std?'D^{-1}':''}(\\mathbf x_i-\\boldsymbol\\mu),\\qquad \\hat{\\mathbf x}_i=${S.std?'D':''}V_k\\mathbf z_i+\\boldsymbol\\mu`);
+  renderPoint(true);renderHow();
+}
+
+/* ---------- "how it's computed" section ---------- */
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=v=>Math.hypot(...v);
+const mv=(M,v)=>M.map(r=>dot3(r,v));
+function renderHow(){
+  if(!window.katex||!R)return;const C=R.C,n=R.n,lam=R.lam,sig=R.sig,V=R.V,v1=col(0),c1=`\\color{${CSS.pc1}}`;
+  // A1
+  K('hA1g',`\\max_{\\|\\mathbf v\\|=1}\\ \\operatorname{Var}(X_c\\mathbf v)=\\mathbf v^{\\top}C\\,\\mathbf v
+   \\;\\Rightarrow\\;\\mathcal L=\\mathbf v^{\\top}C\\mathbf v-\\lambda(\\mathbf v^{\\top}\\mathbf v-1)\\\\[4pt]
+   \\frac{\\partial\\mathcal L}{\\partial\\mathbf v}=2C\\mathbf v-2\\lambda\\mathbf v=0\\;\\Rightarrow\\;C\\mathbf v=\\lambda\\mathbf v,\\qquad \\operatorname{Var}=\\mathbf v^{\\top}C\\mathbf v=\\lambda`);
+  const Cv1=mv(C,v1);
+  K('hA1',`C\\mathbf v_1=${tm(C,3)}${cv(v1,3)}=${cv(Cv1,3)}=${fmt(lam[0],3)}${cv(v1,3)}=\\lambda_1\\mathbf v_1\\ \\checkmark\\\\[4pt]
+   \\text{variance along }\\mathbf v_1=\\mathbf v_1^{\\top}C\\mathbf v_1=${fmt(dot3(v1,Cv1),3)}=\\lambda_1`);
+  // A2
+  const tr=C[0][0]+C[1][1]+C[2][2],mn=C[0][0]*C[1][1]-C[0][1]**2+C[0][0]*C[2][2]-C[0][2]**2+C[1][1]*C[2][2]-C[1][2]**2,
+    det=C[0][0]*(C[1][1]*C[2][2]-C[1][2]**2)-C[0][1]*(C[0][1]*C[2][2]-C[1][2]*C[0][2])+C[0][2]*(C[0][1]*C[1][2]-C[1][1]*C[0][2]);
+  const pl=l=>l**3-tr*l*l+mn*l-det;
+  K('hA2g',`\\det(C-\\lambda I)=0\\iff\\lambda^3-\\underbrace{\\operatorname{tr}(C)}_{\\sum\\lambda_i}\\lambda^2+\\underbrace{(M_{11}+M_{22}+M_{33})}_{\\text{sum of }2\\times2\\text{ principal minors}}\\lambda-\\underbrace{\\det C}_{\\prod\\lambda_i}=0`);
+  K('hA2',`\\lambda^3-${fmt(tr,3)}\\,\\lambda^2+${fmt(mn,3)}\\,\\lambda-${fmt(det,3)}=0\\\\[4pt]
+   \\Rightarrow\\ \\lambda_1=${fmt(lam[0],3)},\\ \\lambda_2=${fmt(lam[1],3)},\\ \\lambda_3=${fmt(lam[2],3)}\\\\[4pt]
+   \\text{check: }\\lambda_1+\\lambda_2+\\lambda_3=${fmt(lam[0]+lam[1]+lam[2],3)}=\\operatorname{tr}C,\\quad \\lambda_1\\lambda_2\\lambda_3=${fmt(lam[0]*lam[1]*lam[2],3)}=\\det C`);
+  // A3
+  const M=C.map((r,i)=>r.map((v,j)=>v-(i===j?lam[0]:0)));
+  const pairs=[[0,1],[0,2],[1,2]].map(([i,j])=>({i,j,c:cross(M[i],M[j])})).sort((a,b)=>nrm(b.c)-nrm(a.c)),best=pairs[0];
+  let w=best.c.map(x=>x/(nrm(best.c)||1));if(dot3(w,v1)<0)w=w.map(x=>-x);
+  K('hA3g',`(C-\\lambda_i I)\\,\\mathbf v_i=\\mathbf 0\\quad\\Rightarrow\\quad\\mathbf v_i\\propto\\mathbf r_a\\times\\mathbf r_b,\\qquad \\mathbf v_i\\leftarrow\\frac{\\mathbf v_i}{\\|\\mathbf v_i\\|}`);
+  K('hA3',`C-\\lambda_1I=${tm(M,3)}\\\\[4pt]\\mathbf r_${best.i+1}\\times\\mathbf r_${best.j+1}=${cv(best.c,3)}\\ \\xrightarrow{\\ \\div\\,${fmt(nrm(best.c),3)}\\ }\\ ${c1}{\\mathbf v_1}=${cv(w,3)}\\\\[4pt]
+   \\text{same for }\\lambda_2,\\lambda_3:\\ \\color{${CSS.pc2}}{\\mathbf v_2}=${cv(col(1),3)},\\ \\color{${CSS.pc3}}{\\mathbf v_3}=${cv(col(2),3)}`);
+  // A4
+  K('hA4g',`C^{(t+1)}=J_{pq}^{\\top}C^{(t)}J_{pq},\\quad J_{pq}=\\text{rotation by }\\theta\\text{ in the }(p,q)\\text{ plane},\\quad \\cot2\\theta=\\frac{c_{qq}-c_{pp}}{2c_{pq}}\\\\[4pt]
+   J^{\\top}_{\\!K}\\cdots J^{\\top}_{\\!1}\\,C\\,J_1\\cdots J_K\\to\\Lambda,\\qquad V=J_1J_2\\cdots J_K`);
+  K('hA4',`\\text{off-diagonal size }\\textstyle\\sqrt{\\sum_{i\\ne j}c_{ij}^2}\\text{ per sweep (3 rotations each):}\\\\[4pt]`+
+    R.jac.map((v,i)=>`\\text{sweep }${i}:\\ ${sci(v)}`).join(',\\ \\ ')+`\\\\[4pt]\\text{converged after }${R.jac.length-1}\\text{ sweeps}\\ \\Rightarrow\\ \\operatorname{diag}=(${lam.map(l=>fmt(l,3)).join(',\\ ')})`);
+  // A5
+  K('hA5g',`\\mathbf b_{t+1}=\\frac{M\\mathbf b_t}{\\|M\\mathbf b_t\\|},\\qquad \\hat\\lambda_t=\\mathbf b_t^{\\top}M\\mathbf b_t,\\qquad M=C-\\sum_{j<i}\\lambda_j\\mathbf v_j\\mathbf v_j^{\\top}\\ \\text{(deflation)}\\\\[4pt]
+   \\text{error shrinks like }(\\lambda_{i+1}/\\lambda_i)^t`);
+  piReset();
+  // B1 handled by svd canvases
+  renderSvdEq();s3Compute();
+  // B2
+  const XtX=C.map(r=>r.map(v=>v*(n-1)));
+  K('hB2g',`X_c^{\\top}X_c=(U\\Sigma V^{\\top})^{\\top}(U\\Sigma V^{\\top})=V\\Sigma\\underbrace{U^{\\top}U}_{I}\\Sigma V^{\\top}=V\\,\\Sigma^2\\,V^{\\top}\\quad\\Rightarrow\\quad\\sigma_i=\\sqrt{\\operatorname{eig}_i(X_c^{\\top}X_c)}`);
+  $('#nm1note').innerHTML=`<b>What "${n-1}C" means:</b> C was defined as X<sub>c</sub>ᵀX<sub>c</sub> ÷ (n−1). With n = ${n} samples, n−1 = ${n-1}, so undoing the division gives X<sub>c</sub>ᵀX<sub>c</sub> = ${n-1}C. Each diagonal entry is a feature's <em>sum of squared deviations</em> (e.g. ${fmt(XtX[0][0],2)} = ${n-1} × ${fmt(C[0][0],3)}, the variance of ${PRESETS[S.preset].feats[0]}); each off-diagonal entry is a <em>sum of cross-products</em> of two features' deviations. Same matrix as C, just not averaged. That's why it has the same eigenvectors, with eigenvalues ${n-1}× larger (σᵢ² = ${n-1}λᵢ). Dividing by n−1 rather than n is Bessel's correction for sample variance.`;
+  K('hB2',`X_c^{\\top}X_c=(n-1)\\,C=${n-1}\\,C=${tm(XtX,2)}\\\\[4pt]\\operatorname{eig}=(${sig.map(s=>fmt(s*s,2)).join(',\\ ')})\\ \\Rightarrow\\ \\sigma=(${sig.map(s=>fmt(s,3)).join(',\\ ')}),\\quad V=\\text{same as Step 4}`);
+  // B3
+  const Xv1=R.Xc.map(r=>[dot3(r,v1)]),u1=R.U.map(r=>[r[0]]),UtU=[0,1,2].map(a=>[0,1,2].map(b=>R.U.reduce((s,r)=>s+r[a]*r[b],0)));
+  K('hB3g',`X_cV=U\\Sigma\\quad\\Rightarrow\\quad\\mathbf u_i=\\frac{X_c\\mathbf v_i}{\\sigma_i}`);
+  K('hB3',`\\mathbf u_1=\\frac{1}{${fmt(sig[0],3)}}\\underbrace{${tm(Xv1,3)}}_{X_c\\mathbf v_1}=${tm(u1,4)}\\qquad U^{\\top}U=${tm(UtU,3)}=I\\ \\checkmark`);
+  // B4
+  const L1=R.U.map(r=>[0,1,2].map(j=>sig[0]*r[0]*V[j][0]));const e1=sig[1]**2+sig[2]**2,tot=sig.reduce((s,x)=>s+x*x,0);
+  K('hB4g',`X_c=\\sigma_1\\mathbf u_1\\mathbf v_1^{\\top}+\\sigma_2\\mathbf u_2\\mathbf v_2^{\\top}+\\sigma_3\\mathbf u_3\\mathbf v_3^{\\top},\\qquad \\min_{\\operatorname{rank}(B)=k}\\|X_c-B\\|_F^2=\\sum_{i>k}\\sigma_i^2`);
+  K('hB4',`\\sigma_1\\mathbf u_1\\mathbf v_1^{\\top}=${tm(L1,2,3)}\\ \\approx X_c=${tm(R.Xc,2,3)}\\\\[4pt]\\text{rank-1 error}=\\sigma_2^2+\\sigma_3^2=${fmt(e1,3)}\\ (${(100*e1/tot).toFixed(2)}\\%\\text{ of }\\|X_c\\|_F^2),\\quad\\text{rank-2 error}=\\sigma_3^2=${fmt(sig[2]**2,3)}\\ (${(100*sig[2]**2/tot).toFixed(2)}\\%)`);
+  K('hB5g',`X_c=Q_L\\,B\\,Q_R^{\\top}\\ \\ (B\\text{ bidiagonal})\\ \\xrightarrow{\\text{QR sweeps}}\\ B=W\\Sigma Z^{\\top}\\ \\Rightarrow\\ U=Q_LW,\\ V=Q_RZ`);
+}
+
+/* power iteration */
+const PI={target:0,v:null,hist:[]};
+function piMatrix(){const M=R.C.map(r=>r.slice());for(let j=0;j<PI.target;j++){const v=col(j),l=R.lam[j];for(let a=0;a<3;a++)for(let b=0;b<3;b++)M[a][b]-=l*v[a]*v[b]}return M}
+function piRow(t,v){const M=piMatrix(),tv=col(PI.target);return [t,v.slice(),dot3(v,mv(M,v)),Math.acos(Math.min(1,Math.abs(dot3(v,tv))))*180/Math.PI]}
+function piReset(){PI.v=[1,0,0];PI.hist=[piRow(0,PI.v)];renderPI()}
+function piStep(){const w=mv(piMatrix(),PI.v),nn=nrm(w)||1;PI.v=w.map(x=>x/nn);PI.hist.push(piRow(PI.hist.length,PI.v))}
+function renderPI(){
+  if(!R)return;const i=PI.target,M=piMatrix();
+  K('hA5M',`M=${i?`C-${[...Array(i)].map((_,j)=>`\\lambda_${j+1}\\mathbf v_${j+1}\\mathbf v_${j+1}^{\\top}`).join('-')}=`:'C='}${tm(M,3)},\\quad \\mathbf b_0=\\begin{bmatrix}1\\\\0\\\\0\\end{bmatrix}`);
+  const ratio=i<2?R.lam[i+1]/(R.lam[i]||1):0;
+  $('#piInfo').textContent=i<2?`λ${i+2}/λ${i+1} = ${ratio.toFixed(4)} → each step shrinks the error ~${ratio.toFixed(3)}×`:'Only one direction left after deflating twice: converges in one step.';
+  const rows=PI.hist.slice(-12);
+  $('#piTable').innerHTML=`<thead><tr><th>t</th><th>b<sub>t</sub> (x₁)</th><th>b<sub>t</sub> (x₂)</th><th>b<sub>t</sub> (x₃)</th><th>λ̂<sub>t</sub> = bᵀMb</th><th>true λ${i+1}</th><th>angle to v${i+1}</th></tr></thead><tbody>${
+    rows.map(([t,v,l,a])=>`<tr><td>${t}</td>${v.map(x=>`<td>${x.toFixed(4)}</td>`).join('')}<td>${l.toFixed(4)}</td><td>${R.lam[i].toFixed(4)}</td><td style="color:${a<.01?'var(--pc2)':'inherit'}">${a<1e-6?'0.000000°':a.toFixed(a<1?6:3)+'°'}</td></tr>`).join('')}</tbody>`;
+}
+$('#piTarget').onchange=e=>{PI.target=+e.target.value;piReset()};
+$('#piStep').onclick=()=>{piStep();renderPI()};
+$('#piRun').onclick=()=>{for(let k=0;k<10;k++)piStep();renderPI()};
+$('#piReset').onclick=piReset;
+
+/* 2x2 SVD animation */
+const SVDP=[[[2,1],[.6,1.4]],[[1.5,1.2],[0,1]],[[1.8,-.9],[.9,1.1]]];
+const svd={A:SVDP[0],t:0,play:null};
+const sc_=$('#svdc'),sx_=sc_.getContext('2d');let WSV=0,HSV=0;
+function svd2(A){const [[a,b],[c,d]]=A,p=a*a+c*c,q=a*b+c*d,r=b*b+d*d,th=.5*Math.atan2(2*q,p-r);
+  let V=[[Math.cos(th),-Math.sin(th)],[Math.sin(th),Math.cos(th)]];
+  const l1=p*Math.cos(th)**2+2*q*Math.sin(th)*Math.cos(th)+r*Math.sin(th)**2,l2=p+r-l1;
+  let s=[Math.sqrt(Math.max(l1,0)),Math.sqrt(Math.max(l2,0))];
+  if(s[1]>s[0]){s=[s[1],s[0]];V=[[V[0][1],-V[0][0]],[V[1][1],-V[1][0]]]}
+  const Uc=[0,1].map(k=>{const x=a*V[0][k]+b*V[1][k],y=c*V[0][k]+d*V[1][k];return [x/s[k],y/s[k]]});
+  const U=[[Uc[0][0],Uc[1][0]],[Uc[0][1],Uc[1][1]]];
+  return {U,S:s,V,thV:Math.atan2(V[1][0],V[0][0]),thU:Math.atan2(U[1][0],U[0][0])}}
+const rot=a=>[[Math.cos(a),-Math.sin(a)],[Math.sin(a),Math.cos(a)]],mm2=(A,B)=>[[A[0][0]*B[0][0]+A[0][1]*B[1][0],A[0][0]*B[0][1]+A[0][1]*B[1][1]],[A[1][0]*B[0][0]+A[1][1]*B[1][0],A[1][0]*B[0][1]+A[1][1]*B[1][1]]];
+function drawSvd(){
+  if(!WSV)return;const ctx=sx_,D=svd2(svd.A),t=svd.t,f1=Math.min(1,t),f2=Math.min(1,Math.max(0,t-1)),f3=Math.min(1,Math.max(0,t-2));
+  const M=mm2(rot(D.thU*f3),mm2([[1+(D.S[0]-1)*f2,0],[0,1+(D.S[1]-1)*f2]],rot(-D.thV*f1)));
+  ctx.clearRect(0,0,WSV,HSV);const s=Math.min(WSV,HSV)/7.2,cx=WSV/2,cy=HSV/2,P=([x,y])=>[cx+x*s,cy-y*s];
+  ctx.strokeStyle=CSS.line;ctx.lineWidth=1;for(let g=-4;g<=4;g++){ctx.beginPath();ctx.moveTo(...P([g,-3.5]));ctx.lineTo(...P([g,3.5]));ctx.stroke();ctx.beginPath();ctx.moveTo(...P([-4.5,g]));ctx.lineTo(...P([4.5,g]));ctx.stroke()}
+  const circ=k=>[...Array(121)].map((_,i)=>{const a=i/120*2*Math.PI,x=Math.cos(a),y=Math.sin(a);return k?[k[0][0]*x+k[0][1]*y,k[1][0]*x+k[1][1]*y]:[x,y]});
+  ctx.setLineDash([4,4]);ctx.strokeStyle=CSS.mute;ctx.beginPath();circ(svd.A).forEach((p,i)=>i?ctx.lineTo(...P(p)):ctx.moveTo(...P(p)));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=CSS.pc2;ctx.globalAlpha=.1;ctx.beginPath();circ(M).forEach((p,i)=>i?ctx.lineTo(...P(p)):ctx.moveTo(...P(p)));ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+  ctx.strokeStyle=CSS.ink;ctx.lineWidth=2;ctx.stroke();
+  const arr=(v,color,lab)=>{const w=[M[0][0]*v[0]+M[0][1]*v[1],M[1][0]*v[0]+M[1][1]*v[1]],o=P([0,0]),q=P(w),an=Math.atan2(q[1]-o[1],q[0]-o[0]);
+    ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(...o);ctx.lineTo(...q);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(...q);ctx.lineTo(q[0]-9*Math.cos(an-.4),q[1]-9*Math.sin(an-.4));ctx.lineTo(q[0]-9*Math.cos(an+.4),q[1]-9*Math.sin(an+.4));ctx.fill();
+    ctx.font='600 12px "IBM Plex Mono",monospace';ctx.fillText(lab,q[0]+10*Math.cos(an),q[1]+10*Math.sin(an)+4)};
+  const L=t>=2.999?['σ₁u₁','σ₂u₂']:t>1.999?['σ₁e₁','σ₂e₂']:t>.999?['e₁','e₂']:['v₁','v₂'];
+  arr([D.V[0][0],D.V[1][0]],CSS.pc1,L[0]);arr([D.V[0][1],D.V[1][1]],CSS.pc2,L[1]);
+  const st=t<1?'1 · Vᵀ rotates the vᵢ onto the axes':t<2?'2 · Σ stretches by σᵢ (2×3: also flattens the 3rd axis to 0)':t<3?'3 · U rotates into the final position':'done: UΣVᵀ = A (dashed = A applied directly)';
+  $('#svdStage').textContent=st;ctx.fillStyle=CSS.mute;ctx.font='11px "IBM Plex Mono",monospace';ctx.fillText('dashed = A applied directly · illustrative 2×2',10,HSV-10);
+}
+function renderSvdEq(){const D=svd2(svd.A),U=D.U,V=D.V;
+  K('hB1',`A=${tm(svd.A,2)}=\\underbrace{${tm(U,3)}}_{U\\ (\\text{rot }${(D.thU*180/Math.PI).toFixed(1)}^\\circ)}\\underbrace{${diag(D.S,3)}}_{\\Sigma}\\underbrace{${tm([[V[0][0],V[1][0]],[V[0][1],V[1][1]]],3)}}_{V^{\\top}\\ (\\text{rot }${(-D.thV*180/Math.PI).toFixed(1)}^\\circ)}`)}
+$('#svdPreset').onchange=e=>{svd.A=SVDP[+e.target.value];renderSvdEq();drawSvd()};
+$('#svdT').oninput=e=>{svd.t=+e.target.value;cancelAnimationFrame(svd.play);svd.play=null;drawSvd();drawSvd3()};
+$('#svdPlay').onclick=()=>{cancelAnimationFrame(svd.play);let t0=null;const go=now=>{if(t0===null)t0=now-(svd.t>=3?0:svd.t*1400);svd.t=Math.min(3,(now-t0)/1400);$('#svdT').value=svd.t;drawSvd();drawSvd3();if(svd.t<3)svd.play=requestAnimationFrame(go);else svd.play=null};if(svd.t>=3)svd.t=0;svd.play=requestAnimationFrame(go)};
+
+/* 2x3 (3D -> 2D) SVD animation */
+const SVD3P=[[[1.4,.5,.4],[.3,.9,.8]]];
+const s3={preset:'pca',yaw:.65,D:null,A:null};
+const sc3=$('#svdc3'),sx3=sc3.getContext('2d');let W33=0,H33=0;
+const T3=M=>M[0].map((_,j)=>M.map(r=>r[j])),mm3=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0))),I3=()=>[[1,0,0],[0,1,0],[0,0,1]];
+const det3=M=>dot3(M[0],cross(M[1],M[2]));
+function rodr(a,t){const [x,y,z]=a,K=[[0,-z,y],[z,0,-x],[-y,x,0]],K2=mm3(K,K),s=Math.sin(t),c=1-Math.cos(t);return I3().map((r,i)=>r.map((v,j)=>v+s*K[i][j]+c*K2[i][j]))}
+function rotFrac(Rm,f){const tr=Rm[0][0]+Rm[1][1]+Rm[2][2],th=Math.acos(Math.max(-1,Math.min(1,(tr-1)/2)));if(th<1e-9)return I3();
+  let ax;if(Math.sin(th)>1e-6)ax=[Rm[2][1]-Rm[1][2],Rm[0][2]-Rm[2][0],Rm[1][0]-Rm[0][1]].map(x=>x/(2*Math.sin(th)));
+  else{const B=Rm.map((r,i)=>r.map((v,j)=>(v+(i===j?1:0))/2));let k=0;for(let i=1;i<3;i++)if(B[i][i]>B[k][k])k=i;ax=[B[0][k],B[1][k],B[2][k]]}
+  const L=nrm(ax)||1;return rodr(ax.map(x=>x/L),th*f)}
+function svd23(A){ // returns U(2x2), S[2], V(3x3, columns), det(U)=det(V)=+1
+  const AtA=[0,1,2].map(i=>[0,1,2].map(j=>A[0][i]*A[0][j]+A[1][i]*A[1][j]));
+  let {vals,V}=eigSym3(AtA);const S=[Math.sqrt(Math.max(vals[0],0)),Math.sqrt(Math.max(vals[1],0))];
+  const colv=k=>[V[0][k],V[1][k],V[2][k]],setc=(k,v)=>{for(let r=0;r<3;r++)V[r][k]=v[r]};
+  let u=[0,1].map(k=>{const v=colv(k);return [dot3(A[0],v)/S[k],dot3(A[1],v)/S[k]]});
+  if(u[0][0]*u[1][1]-u[1][0]*u[0][1]<0){u[1]=u[1].map(x=>-x);setc(1,colv(1).map(x=>-x))}
+  if(det3(T3(V))<0)setc(2,colv(2).map(x=>-x));
+  return {U:[[u[0][0],u[1][0]],[u[0][1],u[1][1]]],S,V}}
+function s3Compute(){
+  if(s3.preset==='pca'){if(!R)return;const V=R.V.map(r=>r.slice());if(det3(T3(V))<0)for(let r=0;r<3;r++)V[r][2]*=-1;
+    s3.A=[[V[0][0],V[1][0],V[2][0]],[V[0][1],V[1][1],V[2][1]]];s3.D={U:[[1,0],[0,1]],S:[1,1],V}}
+  else if(s3.preset==='data'){if(!R)return;const V=R.V.map(r=>r.slice()),U=R.U.map(r=>r.slice());
+    if(det3(T3(V))<0){for(let r=0;r<3;r++)V[r][2]*=-1;U.forEach(r=>r[2]*=-1)}
+    s3.A=null;s3.D={U,S:R.sig.slice(),V,data:true}}
+  else{s3.A=SVD3P[+s3.preset];s3.D=svd23(s3.A)}
+  renderSvd3Eq();drawSvd3()}
+function renderSvd3Eq(){if(!window.katex||!s3.D)return;const {U,S,V}=s3.D,Vt=T3(V),pca=s3.preset==='pca';
+  if(s3.D.data){const n=R.n;
+    K('hB1b',`X_c=U\\Sigma V^{\\top}\\iff\\mathbf x_i^{\\top}=\\mathbf u_i^{\\top}\\,\\Sigma\\,V^{\\top}\\quad(\\text{each row})\\\\[6pt]\\underset{${n}\\times3}{U}=${tm(U,3,3)},\\ \\Sigma=${diag(S,2)},\\ V^{\\top}=${tm(Vt,3)}`);
+    $('#svd3note').innerHTML=`<b>This is X<sub>c</sub>'s real SVD, animated one row (one student) at a time.</b> As a transformation X<sub>c</sub> maps ℝ³ → ℝ<sup>${n}</sup>, which can't be drawn, so read it as <b>xᵢᵀ = uᵢᵀ Σ Vᵀ</b> instead:
+      <br>· <b>Stage 1, U:</b> each student starts as its row of U. Because UᵀU = I, this cloud is round ("whitened"): equal spread in every direction, no correlation.
+      <br>· <b>Stage 2, ×Σ:</b> stretch axis i by σᵢ (${S.map(s=>s.toFixed(2)).join(', ')}). The round cloud becomes an axis-aligned ellipsoid; this is UΣ = Z, the PC scores.
+      <br>· <b>Stage 3, ×Vᵀ:</b> rotate so the axes become v₁, v₂, v₃. The points land exactly on X<sub>c</sub> (faint target dots), and the arrows become σᵢvᵢ, the PC axes.
+      <br>Read backwards, this is PCA: rotate the data by V (undo stage 3) to get the scores Z = X<sub>c</sub>V; divide by Σ (undo stage 2) to whiten them into U. Arrows and the ellipsoid show 2 standard deviations (2√λᵢ).`;return}
+  K('hB1b',`\\underset{2\\times3}{A}=${tm(s3.A,3)}=\\underbrace{${tm(U,3)}}_{U\\ (2\\times2)}\\underbrace{\\begin{bmatrix}${fmt(S[0],3)}&0&\\color{${CSS.pc3}}{0}\\\\0&${fmt(S[1],3)}&\\color{${CSS.pc3}}{0}\\end{bmatrix}}_{\\Sigma\\ (2\\times3)}\\underbrace{${tm(Vt,3)}}_{V^{\\top}\\ (3\\times3)}`);
+  $('#svd3note').innerHTML=pca
+    ?`<b>Note: this U and Σ belong to A = V₂ᵀ, not to X<sub>c</sub>.</b> X<sub>c</sub>'s own SVD is in Step 5 (U is ${R?R.n:'n'}×3, Σ = diag(${R?R.sig.map(s=>s.toFixed(2)).join(', '):''})). The two share only V, and applying A to every row of X<sub>c</sub> gives X<sub>c</sub>V₂ = U₂Σ₂ = Z.<br><br><b>Right panel = PCA itself.</b> The compression x ↦ z = V₂ᵀ(x − μ) is a 2×3 matrix whose SVD is trivial: U = I, σ₁ = σ₂ = 1, and V is the page's PC matrix. So stage 1 rotates the cloud until PC1, PC2, PC3 lie on the x, y, z axes; stage 2 is the <b>zero column of Σ</b> crushing the PC3 axis (that's the information thrown away); stage 3 does nothing. The flat result is exactly the 2D scores plot above. Points are the current dataset, colored by PC1 score.`
+    :`<b>Rectangular matrices change dimension.</b> A 2×3 Σ has a column of zeros (purple): whatever lands on the 3rd axis after Vᵀ is multiplied by 0 and disappears. So the sphere becomes a flat ellipse with semi-axes σ₁u₁ and σ₂u₂, and v₃ (the <em>null space</em> of A) collapses to a point. Switch to "A = V₂ᵀ" to see this same squash applied to the data.`}
+function drawRowView(){
+  const ctx=sx3,{U,S:SG,V}=s3.D,n=R.n,d=R.disp,t=svd.t,f1=Math.min(1,t),f2=Math.min(1,Math.max(0,t-1)),f3=Math.min(1,Math.max(0,t-2));
+  const maxU=Math.max(1e-9,...U.map(r=>Math.hypot(...r))),A0=.8/maxU,k2=2/Math.sqrt(n-1);
+  const sc=[0,1,2].map(j=>A0+f2*(SG[j]*d-A0)),Rot=rotFrac(V,f3),g=f1*f1*(3-2*f1);
+  const tf=p=>mv(Rot,[p[0]*sc[0]*g,p[1]*sc[1]*g,p[2]*sc[2]*g]);
+  const cy=Math.cos(s3.yaw),sy=Math.sin(s3.yaw),cp=Math.cos(.38),sp=Math.sin(.38),s=Math.min(W33,H33)/2.7;
+  const P=([x,y,z])=>{const a=cy*x-sy*y,b=sy*x+cy*y,up=z*cp+b*sp,dep=b*cp-z*sp,ps=5/(5+dep);return [W33/2+a*s*ps,H33/2-up*s*ps,dep]};
+  ctx.clearRect(0,0,W33,H33);ctx.font='500 11px "IBM Plex Mono",monospace';
+  [[1,0,0],[0,1,0],[0,0,1]].forEach((e,i)=>{const a=P(e.map(x=>-x*1.1)),b=P(e.map(x=>x*1.1));ctx.strokeStyle=CSS.line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.fillStyle=CSS.mute;ctx.fillText(PRESETS[window.S?S.preset:'students']?'':'',b[0]+3,b[1]+4)});
+  // target: the real X_c (faint)
+  R.Xc.forEach((r,i)=>{const q=P(mul(r,d));ctx.globalAlpha=.18;ctx.fillStyle=scoreColor(i);ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill();ctx.globalAlpha=1});
+  // 2-sd sphere -> ellipsoid
+  const N=48,poly=(pts,al,w,color)=>{ctx.globalAlpha=al;ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();pts.forEach((p,i)=>{const q=P(tf(p.map(x=>x*k2)));i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.stroke();ctx.globalAlpha=1};
+  [-50,0,50].forEach(dg=>{const z=Math.sin(dg*Math.PI/180),r=Math.cos(dg*Math.PI/180);poly([...Array(N+1)].map((_,i)=>[r*Math.cos(i/N*2*Math.PI),r*Math.sin(i/N*2*Math.PI),z]),.35,1,CSS.mute)});
+  for(let m=0;m<4;m++){const ph=m/4*Math.PI;poly([...Array(N+1)].map((_,i)=>{const a=i/N*2*Math.PI;return [Math.cos(ph)*Math.cos(a),Math.sin(ph)*Math.cos(a),Math.sin(a)]}),.35,1,CSS.mute)}
+  // points = rows of U, transformed
+  U.map((u,i)=>[P(tf(u)),i]).sort((a,b)=>b[0][2]-a[0][2]).forEach(([q,i])=>{ctx.fillStyle=scoreColor(i);ctx.beginPath();ctx.arc(q[0],q[1],4.3,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.8;ctx.stroke()});
+  // axis arrows: e_j -> σ_j e_j -> σ_j v_j (2 sd)
+  const lab=t>=2.999?['σ₁v₁','σ₂v₂','σ₃v₃']:t>1.999?['σ₁e₁','σ₂e₂','σ₃e₃']:['e₁','e₂','e₃'];
+  [CSS.pc1,CSS.pc2,CSS.pc3].forEach((c,k)=>{const e=[0,0,0];e[k]=k2;const o=P([0,0,0]),q=P(tf(e)),an=Math.atan2(q[1]-o[1],q[0]-o[0]);if(Math.hypot(q[0]-o[0],q[1]-o[1])<3)return;
+    ctx.strokeStyle=ctx.fillStyle=c;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(o[0],o[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]-9*Math.cos(an-.4),q[1]-9*Math.sin(an-.4));ctx.lineTo(q[0]-9*Math.cos(an+.4),q[1]-9*Math.sin(an+.4));ctx.fill();
+    ctx.font='600 12px "IBM Plex Mono",monospace';ctx.fillText(lab[k],q[0]+10*Math.cos(an),q[1]+10*Math.sin(an)+4)});
+  ctx.fillStyle=CSS.mute;ctx.font='11px "IBM Plex Mono",monospace';
+  ctx.fillText(t<1?'stage 1 · rows of U: a round, whitened cloud':t<2?'stage 2 · ×Σ: stretch axis i by σᵢ → UΣ = Z (scores)':t<3?'stage 3 · ×Vᵀ: rotate onto v₁, v₂, v₃':'done: UΣVᵀ = X꜀ (faint dots = real data)',10,H33-10);
+}
+function drawSvd3(){
+  if(!W33||!s3.D)return;if(s3.D.data){if(R)drawRowView();return}const ctx=sx3,{U,S,V}=s3.D,t=svd.t,f1=Math.min(1,t),f2=Math.min(1,Math.max(0,t-1)),f3=Math.min(1,Math.max(0,t-2)),ease=f=>f*f*(3-2*f);
+  const Rv=rotFrac(T3(V),f1),Sg=[[1+(S[0]-1)*f2,0,0],[0,1+(S[1]-1)*f2,0],[0,0,1-f2]],thU=Math.atan2(U[1][0],U[0][0])*f3,Ur=[[Math.cos(thU),-Math.sin(thU),0],[Math.sin(thU),Math.cos(thU),0],[0,0,1]];
+  const M=mm3(Ur,mm3(Sg,Rv)),ap=v=>mv(M,v);
+  const pitch=.38+.75*ease(f2),cy=Math.cos(s3.yaw),sy=Math.sin(s3.yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),sc=Math.min(W33,H33)/(2.6*Math.max(1.25,S[0]));
+  const P=([x,y,z])=>{const a=cy*x-sy*y,b=sy*x+cy*y,up=z*cp+b*sp,dep=b*cp-z*sp,ps=5/(5+dep);return [W33/2+a*sc*ps,H33/2-up*sc*ps,dep]};
+  ctx.clearRect(0,0,W33,H33);
+  // target plane grid (z=0)
+  const G=Math.ceil(Math.max(1.25,S[0])*1.2);ctx.strokeStyle=CSS.line;ctx.lineWidth=1;
+  for(let g=-G;g<=G;g++){ctx.beginPath();ctx.moveTo(...P([g,-G,0]).slice(0,2));ctx.lineTo(...P([g,G,0]).slice(0,2));ctx.stroke();ctx.beginPath();ctx.moveTo(...P([-G,g,0]).slice(0,2));ctx.lineTo(...P([G,g,0]).slice(0,2));ctx.stroke()}
+  ctx.font='500 11px "IBM Plex Mono",monospace';
+  [[1,0,0],[0,1,0],[0,0,1]].forEach((e,i)=>{const q=P(e.map(x=>x*(G+.25)));ctx.fillStyle=CSS.mute;ctx.fillText(['x','y','z'][i],q[0]+3,q[1]+4)});
+  // dashed target: A applied directly, lying in z=0
+  ctx.setLineDash([4,4]);ctx.strokeStyle=CSS.mute;ctx.lineWidth=1.2;ctx.beginPath();
+  // boundary of A·sphere = ellipse with semi-axes S[k]*u_k
+  for(let i=0;i<=120;i++){const a=i/120*2*Math.PI,pt=[S[0]*Math.cos(a)*U[0][0]+S[1]*Math.sin(a)*U[0][1],S[0]*Math.cos(a)*U[1][0]+S[1]*Math.sin(a)*U[1][1],0],q=P(pt);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])}
+  ctx.stroke();ctx.setLineDash([]);
+  // sphere wireframe
+  const poly=(pts,color,w,al)=>{ctx.globalAlpha=al;ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();pts.forEach((p,i)=>{const q=P(ap(p));i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.stroke();ctx.globalAlpha=1};
+  const N=64;
+  [-60,-30,30,60].forEach(d=>{const z=Math.sin(d*Math.PI/180),r=Math.cos(d*Math.PI/180);poly([...Array(N+1)].map((_,i)=>[r*Math.cos(i/N*2*Math.PI),r*Math.sin(i/N*2*Math.PI),z]),CSS.mute,1,.45)});
+  for(let m=0;m<6;m++){const ph=m/6*Math.PI;poly([...Array(N+1)].map((_,i)=>{const a=i/N*2*Math.PI;return [Math.cos(ph)*Math.cos(a),Math.sin(ph)*Math.cos(a),Math.sin(a)]}),CSS.mute,1,.45)}
+  // great circle in the v1-v2 plane (it becomes the ellipse) highlighted
+  const v=[0,1,2].map(k=>[V[0][k],V[1][k],V[2][k]]);
+  poly([...Array(N+1)].map((_,i)=>{const a=i/N*2*Math.PI;return add(mul(v[0],Math.cos(a)),mul(v[1],Math.sin(a)))}),CSS.ink,2,.9);
+  // data points (PCA preset)
+  if(s3.preset==='pca'&&R){const pts=R.Xc.map((r,i)=>{const q=P(ap(mul(r,R.disp)));return [q,i]}).sort((a,b)=>b[0][2]-a[0][2]);
+    pts.forEach(([q,i])=>{ctx.fillStyle=scoreColor(i);ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=.8;ctx.stroke()})}
+  // arrows: images of v1, v2, v3
+  const L=t>=2.999?['σ₁u₁','σ₂u₂','v₃→0']:t>1.999?['σ₁e₁','σ₂e₂','v₃→0']:t>.999?['e₁','e₂','e₃']:['v₁','v₂','v₃'];
+  if(s3.preset==='pca'&&t<1)L.splice(0,3,'PC1','PC2','PC3');
+  [CSS.pc1,CSS.pc2,CSS.pc3].forEach((c,k)=>{const o=P([0,0,0]),q=P(ap(v[k]));if(Math.hypot(q[0]-o[0],q[1]-o[1])<2&&k===2){ctx.fillStyle=c;ctx.beginPath();ctx.arc(o[0],o[1],4,0,7);ctx.fill();ctx.font='600 12px "IBM Plex Mono",monospace';ctx.fillText(L[2],o[0]+8,o[1]+16);return}
+    const an=Math.atan2(q[1]-o[1],q[0]-o[0]);ctx.strokeStyle=ctx.fillStyle=c;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(o[0],o[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]-9*Math.cos(an-.4),q[1]-9*Math.sin(an-.4));ctx.lineTo(q[0]-9*Math.cos(an+.4),q[1]-9*Math.sin(an+.4));ctx.fill();
+    ctx.font='600 12px "IBM Plex Mono",monospace';ctx.fillText(L[k],q[0]+10*Math.cos(an),q[1]+10*Math.sin(an)+4)});
+  ctx.fillStyle=CSS.mute;ctx.font='11px "IBM Plex Mono",monospace';ctx.fillText(t<2?'unit sphere in ℝ³ · drag to turn':'flattened into the plane z = 0 (ℝ²)',10,H33-10);
+}
+$('#svdPreset3').onchange=e=>{s3.preset=e.target.value;s3Compute()};
+{let d3=null;sc3.addEventListener('pointerdown',e=>{d3=e.clientX;sc3.setPointerCapture(e.pointerId)});
+ sc3.addEventListener('pointermove',e=>{if(d3===null)return;s3.yaw+=(e.clientX-d3)*.01;d3=e.clientX;drawSvd3()});
+ sc3.addEventListener('pointerup',()=>{d3=null});}
+let lastPt=-2;
+function renderPoint(force){
+  if(!window.katex||!R)return;const i=S.hover>=0?S.hover:S.sel;if(i===lastPt&&!force)return;lastPt=i;if(i<0||i>=R.n)return;
+  const k=S.k,Vk=R.V.map(r=>r.slice(0,k)),VkT=Vk[0].map((_,c)=>Vk.map(r=>r[c])),dec=PRESETS[S.preset].dec;
+  $('#wxTitle').textContent=`Point #${i+1}, by hand`;
+  const diff=X[i].map((v,j)=>v-R.mu[j]);
+  K('e8',`\\mathbf z_{${i+1}}=${tm(VkT,3)}${S.std?diag(R.sd.map(s=>1/s),3):''}\\left(${cv(X[i],dec)}-${cv(R.mu)}\\right)=${cv(R.Z[i],3)}\\\\[6pt]\\hat{\\mathbf x}_{${i+1}}=${cv(R.Xh[i])},\\quad\\text{residual}=${fmt(R.res[i],3)}${S.std?'\\ (\\text{std. units})':''}`);
+}
+
+/* ---------- panels ---------- */
+function renderBars(){
+  drawScree();const tot=R.lam.reduce((a,b)=>a+b,0)||1;let cum=0;
+  $('#bars').innerHTML=R.lam.map((l,i)=>{cum+=l;return `<div class="bar ${i>=S.k?'off':''}"><span class="mono c${i+1}" style="font-weight:600">PC${i+1}</span>
+    <div class="track"><div class="fill" style="width:${(100*l/tot).toFixed(2)}%;background:var(--pc${i+1})"></div></div>
+    <span class="num">${(100*l/tot).toFixed(1)}% · cum ${(100*cum/tot).toFixed(1)}%</span></div>`}).join('')+
+    `<div style="font-size:12.5px;color:var(--mute)">λ = ${R.lam.map(v=>v.toFixed(3)).join(', ')} &nbsp;·&nbsp; σ = ${R.sig.map(v=>v.toFixed(3)).join(', ')}. Faded bars are discarded.</div>`;
+  const kept=R.lam.slice(0,S.k).reduce((a,b)=>a+b,0)/tot,n=R.n,k=S.k,orig=3*n,comp=n*k+3*k+3+(S.std?3:0);
+  $('#kpis').innerHTML=[
+    ['Variance kept',(kept*100).toFixed(1)+'%',`with k = ${k} of 3 components`],
+    ['Reconstruction error',R.err.toFixed(3),`‖X_c − X̂_c‖²_F ${S.std?'(std. units)':''}`],
+    ['Numbers stored',`${orig} → ${comp}`,`Z (${n}×${k}) + V_k (3×${k}) + μ${S.std?' + s':''}`],
+    ['Shape',`${n}×3 → ${n}×${k}`,'each row: 3 features → '+k+' score'+(k>1?'s':'')]
+  ].map(([a,b,c])=>`<div class="kpi"><div class="k">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join('');
+}
+function buildTable(){
+  const p=PRESETS[S.preset],k=S.k;
+  $('#tbl').innerHTML=`<thead><tr><th>#</th>${p.feats.map(f=>`<th>${f}</th>`).join('')}<th class="c1">PC1 score</th>${k>1?'<th class="c2">PC2 score</th>':''}<th style="color:var(--res)">Residual</th></tr></thead><tbody>${
+    X.map((r,i)=>`<tr data-i="${i}"><td><span class="dot" id="dot${i}"></span>${i+1}</td>${r.map((v,j)=>`<td><input type="number" step="any" value="${v}" data-i="${i}" data-j="${j}" aria-label="${p.feats[j]} row ${i+1}"></td>`).join('')}<td id="z1_${i}"></td>${k>1?`<td id="z2_${i}"></td>`:''}<td id="rs${i}"></td></tr>`).join('')}</tbody>`;
+  $('#dataNote').textContent=p.note;fillTable();
+}
+function fillTable(){R.Z.forEach((z,i)=>{$('#z1_'+i).textContent=z[0].toFixed(3);if(S.k>1)$('#z2_'+i).textContent=z[1].toFixed(3);$('#rs'+i).textContent=R.res[i].toFixed(3);$('#dot'+i).style.background=scoreColor(i)});hlRow()}
+function hlRow(){document.querySelectorAll('#tbl tr.hl').forEach(r=>r.classList.remove('hl'));const i=S.hover>=0?S.hover:S.sel;const r=document.querySelector(`#tbl tr[data-i="${i}"]`);if(r)r.classList.add('hl')}
+$('#tbl').addEventListener('input',e=>{const t=e.target;if(t.tagName!=='INPUT')return;const v=parseFloat(t.value);if(!isFinite(v))return;X[+t.dataset.i][+t.dataset.j]=v;recompute(false)});
+$('#tbl').addEventListener('mouseover',e=>{const tr=e.target.closest('tr[data-i]');if(tr)setHover(+tr.dataset.i)});
+$('#tbl').addEventListener('mouseleave',()=>setHover(-1));
+$('#tbl').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(tr)setSel(+tr.dataset.i)});
+
+/* ---------- controls ---------- */
+function syncControls(){
+  const p=PRESETS[S.preset];$('#preset').value=S.preset;
+  ['#ctlN','#ctlRegen'].forEach(s=>$(s).classList.toggle('hide',!!p.fixed));
+  $('#ctlNoise').classList.toggle('hide',!!p.fixed||S.preset==='blob');
+  $('#n').value=S.n;$('#nVal').textContent=S.n;$('#noise').value=S.noise;$('#noiseVal').textContent=S.noise.toFixed(2);
+  document.querySelectorAll('#kSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.k===S.k));
+  document.querySelectorAll('#stdSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.s===+S.std));
+  $('#tVal').textContent=Math.round(S.t*100)+'%';$('#kSup').textContent=S.k;
+}
+function load(){X=PRESETS[S.preset].gen(S.n,S.noise,S.seed);S.sel=0;S.hover=-1;recompute(true)}
+function recompute(rebuild){analyze();syncControls();if(rebuild)buildTable();else fillTable();renderBars();renderMath();draw2D();dirty=true}
+$('#preset').onchange=e=>{S.preset=e.target.value;S.std=false;load()};
+$('#n').oninput=e=>{S.n=+e.target.value;load()};
+$('#noise').oninput=e=>{S.noise=+e.target.value;load()};
+$('#regen').onclick=()=>{S.seed=Math.floor(Math.random()*1e6);load()};
+$('#kSeg').onclick=e=>{const b=e.target.closest('button');if(b){S.k=+b.dataset.k;recompute(true)}};
+$('#stdSeg').onclick=e=>{const b=e.target.closest('button');if(b){S.std=!!+b.dataset.s;recompute(false)}};
+$('#t').oninput=e=>{S.t=+e.target.value;$('#tVal').textContent=Math.round(S.t*100)+'%';dirty=true};
+$('#optLines').onchange=e=>{S.lines=e.target.checked;dirty=true};
+$('#optPlane').onchange=e=>{S.plane=e.target.checked;dirty=true};
+$('#optAuto').onchange=e=>{S.auto=e.target.checked;S.tween=null};
+$('#lookPC3').onclick=()=>{let d=col(2);if(S.k===1)d=col(1);if(d[2]>0)d=mul(d,-1);
+  const pitch=Math.min(1.5,Math.asin(Math.max(-1,Math.min(1,-d[2])))),yaw=Math.atan2(d[0],d[1]);
+  let dy=((yaw-S.yaw)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;
+  S.auto=false;$('#optAuto').checked=false;S.tween={y0:S.yaw,y1:S.yaw+dy,p0:S.pitch,p1:pitch,t0:performance.now(),dur:900}};
+
+/* ---------- B6: image compression ---------- */
+const IM={m:0,n:0,X:null,U:null,S:null,V:null,k:8,r:0,play:null};
+function jacobiSVD(A,m,n){ // A: row-major Float64Array m×n. One-sided (Hestenes) Jacobi.
+  let tr=false;if(n>m){const B=new Float64Array(m*n);for(let i=0;i<m;i++)for(let j=0;j<n;j++)B[j*m+i]=A[i*n+j];A=B;[m,n]=[n,m];tr=true}
+  const cols=[...Array(n)].map((_,j)=>{const c=new Float64Array(m);for(let i=0;i<m;i++)c[i]=A[i*n+j];return c});
+  const V=[...Array(n)].map((_,j)=>{const c=new Float64Array(n);c[j]=1;return c});
+  for(let sw=0;sw<30;sw++){let rot=0;
+    for(let p=0;p<n-1;p++){const cp=cols[p],vp=V[p];
+      for(let q=p+1;q<n;q++){const cq=cols[q];let a=0,b=0,g=0;for(let i=0;i<m;i++){const x=cp[i],y=cq[i];a+=x*x;b+=y*y;g+=x*y}
+        if(Math.abs(g)<=1e-11*Math.sqrt(a*b)||g===0)continue;rot++;
+        const z=(b-a)/(2*g),t=(z>=0?1:-1)/(Math.abs(z)+Math.sqrt(1+z*z)),c=1/Math.sqrt(1+t*t),s=c*t;
+        for(let i=0;i<m;i++){const x=cp[i],y=cq[i];cp[i]=c*x-s*y;cq[i]=s*x+c*y}
+        const vq=V[q];for(let i=0;i<n;i++){const x=vp[i],y=vq[i];vp[i]=c*x-s*y;vq[i]=s*x+c*y}}}
+    if(!rot)break}
+  const sig=cols.map(c=>Math.sqrt(c.reduce((s,x)=>s+x*x,0))),ord=sig.map((_,i)=>i).sort((i,j)=>sig[j]-sig[i]);
+  const S=ord.map(i=>sig[i]),Uc=ord.map(i=>cols[i].map(x=>sig[i]>1e-12?x/sig[i]:0)),Vc=ord.map(i=>V[i]);
+  return tr?{U:Vc,S,V:Uc}:{U:Uc,S,V:Vc}}
+function sceneImage(kind,W=160,H=120){
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  if(kind==='scene'){
+    const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#e9f1ff');sky.addColorStop(1,'#7a8fb0');g.fillStyle=sky;g.fillRect(0,0,W,H);
+    g.fillStyle='#fff6c8';g.beginPath();g.arc(124,26,13,0,7);g.fill();
+    g.fillStyle='#4d5a6b';g.beginPath();g.moveTo(0,84);g.lineTo(28,50);g.lineTo(52,72);g.lineTo(80,40);g.lineTo(112,78);g.lineTo(140,58);g.lineTo(160,74);g.lineTo(160,120);g.lineTo(0,120);g.fill();
+    g.fillStyle='#2f3a2a';g.fillRect(0,96,W,24);
+    g.fillStyle='#d9d2c3';g.fillRect(56,70,46,34);g.fillStyle='#7b3b2a';g.beginPath();g.moveTo(51,72);g.lineTo(79,52);g.lineTo(107,72);g.fill();
+    g.fillStyle='#3a3a3a';g.fillRect(74,86,10,18);
+    g.fillStyle='#1d2a40';for(const x of [60,88])for(let r=0;r<2;r++)for(let c=0;c<2;c++)g.fillRect(x+c*5,75+r*5,4,4);
+    g.fillStyle='#1b1b1b';for(let i=0;i<6;i++){g.beginPath();g.moveTo(10+i*7,100);g.lineTo(13+i*7,84);g.lineTo(16+i*7,100);g.fill()}
+    g.fillStyle='#111';g.font='bold 22px Arial, sans-serif';g.fillText('SVD',8,24);
+    g.font='9px Arial, sans-serif';g.fillStyle='#fff';g.fillText('rank-k',116,114);
+  }else{
+    g.fillStyle='#fff';g.fillRect(0,0,W,H);
+    g.fillStyle='#111';for(let i=0;i<8;i++)g.fillRect(0,6+i*4,W,2);
+    for(let i=0;i<10;i++)g.fillRect(6+i*5,44,2,40);
+    for(let r=0;r<4;r++)for(let c=0;c<4;c++)if((r+c)%2)g.fillRect(64+c*8,44+r*8,8,8);
+    g.strokeStyle='#111';g.lineWidth=3;g.beginPath();g.moveTo(104,44);g.lineTo(156,84);g.stroke();
+    g.font='bold 12px Arial, sans-serif';g.fillText('Singular Value',8,100);g.fillText('Decomposition',8,114);
+    g.beginPath();g.arc(130,103,11,0,7);g.lineWidth=2;g.stroke();
+  }
+  return cv}
+function loadMatrixFrom(cv){const W=cv.width,H=cv.height,d=cv.getContext('2d').getImageData(0,0,W,H).data,X=new Float64Array(W*H);
+  for(let i=0;i<W*H;i++)X[i]=(.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2])/255;
+  IM.m=H;IM.n=W;IM.X=X;$('#imgStatus').textContent='computing SVD…';
+  setTimeout(()=>{const t0=performance.now(),D=jacobiSVD(X,H,W);IM.U=D.U;IM.S=D.S;IM.V=D.V;IM.r=D.S.length;
+    $('#imgK').max=IM.r;IM.k=Math.min(IM.k,IM.r);$('#imgK').value=IM.k;
+    $('#imgStatus').textContent=`SVD of ${H}×${W} in ${Math.round(performance.now()-t0)} ms · rank ≤ ${IM.r}`;
+    $('#imODim').textContent=`(${H}×${W})`;['imO','imK','imL','imE'].forEach(id=>{const c=$('#'+id);c.width=W;c.height=H;c.style.aspectRatio=`${W}/${H}`});
+    paintGray('imO',X);renderImg()},30)}
+function paintGray(id,X,map){const c=$('#'+id),ctx=c.getContext('2d'),img=ctx.createImageData(IM.n,IM.m);
+  for(let i=0;i<X.length;i++){const v=Math.max(0,Math.min(255,Math.round((map?map(X[i]):X[i])*255)));img.data[4*i]=img.data[4*i+1]=img.data[4*i+2]=v;img.data[4*i+3]=255}
+  ctx.putImageData(img,0,0)}
+function renderImg(){
+  if(!IM.U)return;const {m,n,U,S,V,X}=IM,k=IM.k,Xk=new Float64Array(m*n),L=new Float64Array(m*n);
+  for(let l=0;l<k;l++){const s=S[l],u=U[l],v=V[l];for(let r=0;r<m;r++){const a=s*u[r];if(!a)continue;const o=r*n;for(let c=0;c<n;c++)Xk[o+c]+=a*v[c]}}
+  {const s=S[k-1],u=U[k-1],v=V[k-1];for(let r=0;r<m;r++)for(let c=0;c<n;c++)L[r*n+c]=s*u[r]*v[c]}
+  const E=Xk.map((v,i)=>Math.abs(X[i]-v));let lm=1e-12;for(const v of L)lm=Math.max(lm,Math.abs(v));
+  paintGray('imK',Xk);paintGray('imL',L,v=>.5+.5*v/lm);paintGray('imE',E,v=>Math.min(1,v*3));
+  $('#imgKVal').textContent=k;$('#imKCap').textContent=`Rank-${k} approximation X${k===1?'₁':'ₖ'} (k = ${k})`;$('#imLCap').textContent=`Layer ${k} alone: σ${k}u${k}v${k}ᵀ (gray = 0)`;
+  const tot=S.reduce((a,s)=>a+s*s,0),kept=S.slice(0,k).reduce((a,s)=>a+s*s,0)/tot,store=k*(m+n+1),full=m*n;
+  $('#imgKpis').innerHTML=[['Energy kept',(100*kept).toFixed(2)+'%','Σσᵢ² for i ≤ k, ÷ Σσᵢ²'],['Relative error',(100*Math.sqrt(Math.max(0,1-kept))).toFixed(2)+'%','‖X − Xₖ‖_F / ‖X‖_F'],
+    ['Numbers stored',`${store.toLocaleString()}`,`vs ${full.toLocaleString()} pixels`],['Size',`${(100*store/full).toFixed(1)}%`,store<full?`${(full/store).toFixed(1)}× smaller`:'no saving at this k']]
+    .map(([a,b,c])=>`<div class="kpi"><div class="k">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join('');
+  if(window.katex)K('hB6',`X=\\sum_{i=1}^{${IM.r}}\\sigma_i\\mathbf u_i\\mathbf v_i^{\\top}\\ \\approx\\ X_{${k}}=\\sum_{i=1}^{${k}}\\sigma_i\\mathbf u_i\\mathbf v_i^{\\top},\\qquad \\text{storage}=k(m+n+1)=${k}(${m}+${n}+1)=${store}\\ \\text{vs}\\ mn=${full}\\\\[4pt]
+    \\sigma_1,\\dots,\\sigma_5=${S.slice(0,5).map(s=>fmt(s,2)).join(',\\ ')},\\ \\dots\\qquad \\|X-X_{${k}}\\|_F^2=\\sum_{i>${k}}\\sigma_i^2=${fmt(tot*(1-kept),3)}`);
+  drawImgChart(kept)}
+const ic=$('#imgChart'),icx=ic.getContext('2d');let WIC=0,HIC=0;
+function drawImgChart(){
+  if(!IM.S||!WIC)return;const ctx=icx,S=IM.S.filter(s=>s>1e-9),r=S.length,L=44,Rm=44,T=12,B=26,w=WIC-L-Rm,h=HIC-T-B;
+  ctx.clearRect(0,0,WIC,HIC);const lo=Math.floor(Math.log10(S[r-1])),hi=Math.ceil(Math.log10(S[0])),y=s=>T+h-(Math.log10(s)-lo)/(hi-lo||1)*h,x=i=>L+w*i/Math.max(1,r-1),yp=p=>T+h-p/100*h;
+  ctx.font='10.5px "IBM Plex Mono",monospace';
+  for(let e=lo;e<=hi;e++){ctx.strokeStyle=CSS.line;ctx.beginPath();ctx.moveTo(L,y(10**e));ctx.lineTo(L+w,y(10**e));ctx.stroke();ctx.fillStyle=CSS.mute;ctx.textAlign='right';ctx.fillText('1e'+e,L-5,y(10**e)+4)}
+  ctx.textAlign='left';[0,50,100].forEach(p=>{ctx.fillStyle=CSS.pc2;ctx.fillText(p+'%',L+w+5,yp(p)+4)});
+  ctx.textAlign='center';ctx.fillStyle=CSS.mute;ctx.fillText('component i',L+w/2,HIC-6);
+  ctx.strokeStyle=CSS.ink;ctx.lineWidth=1.6;ctx.beginPath();S.forEach((s,i)=>i?ctx.lineTo(x(i),y(s)):ctx.moveTo(x(i),y(s)));ctx.stroke();
+  const tot=S.reduce((a,s)=>a+s*s,0);let c=0;ctx.strokeStyle=CSS.pc2;ctx.setLineDash([4,3]);ctx.beginPath();S.forEach((s,i)=>{c+=s*s;const Y=yp(100*c/tot);i?ctx.lineTo(x(i),Y):ctx.moveTo(x(i),Y)});ctx.stroke();ctx.setLineDash([]);
+  const kx=x(Math.min(IM.k,r)-1);ctx.strokeStyle=CSS.pc1;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(kx,T);ctx.lineTo(kx,T+h);ctx.stroke();
+  ctx.fillStyle=CSS.pc1;ctx.textAlign=kx>L+w-60?'right':'left';ctx.fillText(' k = '+IM.k+' ',kx,T+10);ctx.textAlign='left'}
+$('#imgK').oninput=e=>{IM.k=+e.target.value;cancelAnimationFrame(IM.play);IM.play=null;renderImg()};
+const MONA='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/wAALCACWAJYBAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/AOQTS7R/kZflxxnt+NJLplmsvzRKcj+Js0q6XbyR/Oo6cDbSTaJYIwZYjnHGBmqx0i2jZlUDJHQDpUw0+3UIUUBxx0ANB0mMkybV3Dq3BJqytspbAWNSQMk9+KabVGZd0SMoG0Ad6lfTUaP7ijr1AqqulQCTEkSMo6dKYdItTIAkI/EDpTH0qNjkIq49qgbSbYcFRjAHC+1NXQ4WYMCCe3Apy6GnmZLgc9xmnLokEjEKNwBwOnWpDoNu7BvLQYNPk8O2zgP5MPPsK6AWR8ouFbkdzjvUP2WTIVFCntkVIYZlUgqcY+9jvUL2zJGSr5frxnioDBJ5hLA5OMYqQW5JxkjiphbsBvxkD04FNjhDuQRySD+nFTGzbtTmtGxhgx9eKh8sAEAEY7kU9IwQSx3A/wB4U/7KpViE68CoWs0UEckgZzihYCTnAX8KU2wBICr74FSW2ngsHKgHHBPNStaoj8gH+VSpbo4+6vHc1MkDyKS68ZPPoalSBlj+fJxwMUoXcChBZfamtZwkEbuQOhNRmyyASuB69Kalp+8wQfUn2qQ2+YmRBkdetRR2hyWYcdM571YWNlRnLL9TRFcRbfLM0bEjBGRUUsKFcKoGO4qOOGMt1C1cEarHtUDPuaqyookI6dsUbRsG1enWlWNWBAHzVPHHmLoMe1OWAsm49QO9MMALkFvpzWhL88QWOPOTSJbu0W5gajFr8uAOBkmpo7Tkl16D0qR4IWBjzkGoxYfKH3EnHGaU2wTDsQFA54xivP8AxJ44nt2fTvDccbyAnfeSDKKf9kdz+lcLrqa1dxxve6ldzyOu9gznaPT5egrkLyO8t1JbGT9QabYeNdb0qULb6vdW5H8EzGWM+2DmvTfBvxZsdW1CLSPECRWF65CxzK37mY9hn+Fj6Hj3r1iOPMZ2hSSaryQOHLsABRDBlGUdP5VaS0LRlwcdRTorcrGcrjI/lU6xILfbtGfSoHtdzF1B9OK1BawIQqgcnOaWSPy3KAfL2AFR+WTtAXBA6VYWDEeWHbp61C0JdxtXJGOKnW2LLvYYXHbvXBfEDV5iLfwtpB/029OZGU42R+57Z559BV7wv8HDcWkct9eSuD1WKLaPzNbWsfCGyliEi/aRhf4WGOnYV4942+HVxpQMttJK6nnbInP5ivGtXs5IJXWRTuAwRXPtnyiuA2OfcV9G/BP4hya/psnhrV59+qWiAwTSdZ4hx17svAPqMGvXZLUSAbyQQegposiJPl4Hr71ajtnIwxwPWpnRPLwgBPUn2qGVAGyFOOKjCkK23kbuoq5AoFwsby/M+VCAdPxrTS1jKooIJxz2zR9gJYlcYx6dqiZFU7e+2kkiVYhtUg4HI71X1K5h0zR3u5m2hRwM4yewrxj4ZXM/iH4satq99IJ3SUpFtGUVQcfL+GK+qrS4hhtUUcEAcAdM+tSXNxC9tyQRjp6V5d40jt7u0ljjj3Ng/Mea+ZfG2gSpLJKsJOeTgV5PdRRxzFYywPVh/hVjwv4gn8M+NNP1q3OGt5ldx2ZM4dfxGa+149ZtLkL9lmEm6MPkHgqeQfyq/He227yVYt0z6Yq+0kbAqgBIOM9umaltwgQ7wMY7dqfPbI0I5yCPSqb2+2QqDz7HFcZ/bkx1CG9jlMqhg2wj/wCvXVQeJ7VITtUBj91nPA+v0otfFSLfFbqT5G4ck5WMetbFpdWGrgSWs6nAzjocDvitNbSBpgW+bAHXoK8j+OuqtaeHzYQSjIUbwD/CzYJ/Ifka5v4ArE0Oo3EzKGW5zv8AQbRivofTdZ0+4leGG7SV0GSueQKj13xJpGi26/bLlELj5VHJNcjd+IPD13GzC5hDMMhWYfyrzXxve6TPpdwtrtaQqfu818xampS6kVBxvJ6cg1mNCW2yAcnjH6V9A+EPEEg8L6MvmHe9mqufTHGT+K132mapPak3EzLMcfKFPT2rdh1jE9oh6vKXYg8ZwM/z/Su1spYJbcSRfMrDIOMZq5HayTREKMDA/CsbU7pYHKrGQAxGcZNeV27OsyQZA2KAQO/GTmmPdy3N0nIHX5Vb8qzl1FpbiQefKyh9rZ4BIPGK6/w5qEK+KbBRciIRxiWRmb7/APBtHuSRXW3vjvSbK/Nn8xBQK0oIKh+uD6dOteNfGS/A1eIJMsnmJh8jKrjP6kHp9Kg+FHh2/wDEOiz39jdPbxx3YSVFQurLtGcgEZ+lem+HvDusWnjd7gX0clrFKAhSy8ghScbWOAG4zng0zxboZ1r4qfZJZJDaw42hRuz35HeqPiXwPqF/fmGx1F5LDaFjtv7OUMpxzyqjHPvxWPffDiz8OeGJ7q7vZri4dc7ZPlCfhk183az5P9r3Ma4K7vlrEjG4nH3geBXpnhK7jXwtbASIrhnj5Jz94kD9a7nTbuaKwbCKyg7sk9/p2rSi1K4fV4545cBVJWJzkc9cfWvY/B13Fc6CrCQBl689Aeea3jdeTG+yVVySRz0z6Vz2ozzSsCTu+YkgjFeIw6pltjxzFm6Pv6U1DPc28rbtpBwpHY56++KoyNLFZ7GjO8k8qeB7/Wq0d5OGR4XdTGv3hx0Of0NTXOsvJZSRyyPudwWZhgkAd/eub8T60usQBZCS3mbxJu6dcD9a9R/Zp1RY4dV0kT4CTiUEfxZX/wCtX0ZLJDLeQQkZ3NnGOT/hXIySxJ49LYO5pMLgZ59K7K41YJYZbgE8jFfP/wAUPEZNpcxJJxg9DXy9cHzb13O4lmzkVTkVIpwcEEdcfWvQfAdzpUek3MN9LLHL55dNqBhggdyeDkGvQrL+yHsh5OvPGepBjCkex5qyml6dNMPK8RRA9MMMA+5rufDEtxo8ZiTULaeMgZ3Zz+db13r8USDz5IPQfvOT9Kyn8T297cNFHJGHQcqz4Irx1WZlhlK7H25PXGSMVIZMO5t2YFT95ae1yZdNHmr+8z0xgdqgJ37vm2ry2PfH+FZt0wZAu4DsfWuPvxKk0kaKVkDEZJyCM/4V1nwg1GfSfH/kRuEM6cKT1K8/ng19Qw6xZ3NqUl1ZdO1aNS8Lu4AORjBU8MD6fjXlmnyapYeNxq3iLxOhEE4maJZQQxHavRb3xFJq+ktc20ZjgYZQkYyPUV4R47lYwTs0vzHgjNeLyndcNycA5wKrTkYb5hlsjj2rovDa+ZNtWTacZ5Gc4x/ia7CGOaJU2yFcjnC9vpVsTTCYb2yoGTgfe/PpWpaapewwiG3RtpYkluh9q2LWa9dFluEVVQ5yxyD6Gsq6lEUoZrlIy43HPOf881QWd5QArqcHbtLY/wDr097hrfapjRcnj5sg/wD16qtLJI2WlZRnA5zUq2s8iqxZMc4bOOlWI9LeR8mEsT/tiuT8QW0lnLK3lqGjkZcbu2a52wvL7TNRt9RtpDHNbv5ilu/Pevq74X+ObPxtpTWaG3h1DADpKgJX3GeozV/XPCl3YXS3V9cadIRlkEVsqfngVzWveKxY6Y0DzIX9FNeJ+KNWa6gd5G6tkD1rz9nIkLEfN2qnPvZx0UZ6ZxXV+Fwraom9iuWOGB6V3tvaSvM0Rj6HjJ3cVPNbG2xlVZicYzjnnNLBLIGDRxknqBnOKe17qEkvCmNBxnvUkNssjuZ2RSOzEGuSsf8Aj4S9toGEYOwgv1OeCfbvXQyW7T4aOLcP4T04qsmm3jyNhFVCeu4DFaNvpErvEMwu3OVEuK3LXQoEBF5bJxjlZSea4Xx5bLZ6w8iIDA4DhQc8ng/yz+NefzS3BjdQ/wB7gAjn/wDVV7w7r2qaDrEWpWE8lvcRnAZT+YPqK9Ul+JPi/WtLW5nRzEwK7o16kdRXJXup3kztmJ3Y/wB8k4NZclhdXisZleQnoo4Arn9T02SylxKPmYdM9KzJXLONoIIxz3zWrotyYNYhPlsf3isQvfivTLe7ujKkkeUUdWPBz9SatXE9w0KSbVIGeSRknHYCq/2xt7MTGoLZx7DjA96hiuXa781IsjGcbicVs28tg0R8yEybjn5HJx7cVz9p4euOYWcm3Dbtu05NdFa6WYoxJNayeSowvAGePzPFSJcabbxM5hGBjgISeenUf5xWnaX1rPbrJaSoFSQIwUhSM9iPoasPfRNbbzKrKmAxLjC81w3jm7trjTzHuUOlwI8556Ek/T/CvOXljKhQV3KNuAOe368n8qW2gLYRAc857/jXu/wt01L7wfcWF9EQUl3wkjAIIGcfiKs6t4DRLwuIyffH9KWx8HOitlMjOORXnHj/AMOtZSJKF2qTtz6H/OK80ktJzLIduO7H3p88k2laujrjdG4YgjtXoWj+I9EdYhdpLIcDO3vmuisb/Q9Rv/Lt4ZEc/dhaQ4OeMkk1ow2OkzXP2C0u47m5LfNCpB2j1JJrW/4RfTrJwbi3lG7kALye3UnGKzp9JsrgsbSKWGJDty20Bj7EdelZ0N6kWoMghaQKpztYgnnqKuz3RtrYnlpCNgGOg68fX1rIhWS7YXjQF5RIo+Zew7D/AD3rm9VuJf8AhJpXsWdZWTjYcfNnJHvxkVBDqEmofazJJICYz5jO2c8jH/6q5++vnlEdqxVghLBu+OgH5ZqOzsXvJlVQWZzjA5PFe7+BPg7NcRxXmoQBt2CIQeFHq3+Fe86f4NsrGxjFvaCIp8p4wDUjeHTLKysikZ9KfceHoYYs7ORjFeMfFvS9Oj0osxKsWPQc9R/X+teG2+nmWxupGj+VF2qdvG4tjGfTFc/rEYl1Odg2/GFHvg1LonlpdtBJLJCzE7GC5wPQ/wCfWvRvD/hcatK8X9tReZIoQ7RhmBP3efwrsLX4aQ6ZffbrjUTFzg7uWz36CtnW3aRkhsS54G+U4UbMcgDrk1jG8jhsQs0Wfn4UdFHIAwPYVy9nZ21tr4jdgfMCjOeFJxx9M10Umk3UYO87XL8qyknGcAVX1dLmC3aKNU3LJy6Dtx/KuLFkx1LzlG9juOSCFwewNZQtIdNN3NJMscLZxu4x3P8A+quVLC71GSSFAVYgADjP+cV618L/AAe194otBNHgo4kJPfvj6dDX2XpOkRwQoqquAOTjmteSFI87E3FhgntVeO1DyOSoxnoKpakibWHQY6189/F+eCPTI45Y90isXUL3PcH2/wDrV4hcsY7XUT8yoNrKMnoDn8uRXHWiT3t8whRpHkbjA69uK1r3w5eWgXIWN1jySXwc+9a/hLWlj1aESTFLmPDAkgcj617Xp+vSanCofTkmSVS4Lvzjp6Hk88Gp7lYGkgjGmO7Sgt5kcpIT0DfLjNMjtrCBP3ti0uermJmXPoCOv1rzGS0vhqJmnkVAVCgDqemMVv6Z4xv7e9mt7q2N5C772kZiGB6ED+dbl7LZ3trvtkiKTAEK/wB4j2561yGqwvoUE17dBkjUYAYDp2A/wrym+u5tXu/MmysQYssf8zW/4A0NtY8Vw2yrlEbH619keA/Alrptyt+8e540CDbwqg4OPc+/SvVIUEJHAxjgdanESzcE5A65NM+ztFux8ufWsXWLdY4jJIrYHXbXzp8UWkuNSWK3jdyoYHjIJJB2+/avL7Xw5JfzNbX87ASHBhhBkd8YOOK66LwRo+j2AkuNmnRAA7bi48tm9AVTn35Nct4hl8JRKIra5gmfB3eXZlwf+BO3NeV6lLZi+klto2iXOVZV8v8AHAJroNA8Y6tZzJbSXUqliDHKJGXd7Eg9eK9O074j6lb2yw3tw8/cT53cnsc9a6vSPHmsXdmrWtobsjOZEiwuOwOP4q5GHSbu6uo3nMbHG4FjtC/nVttEtZL7Y13GAAA2FbAPX0qxcafo1pAXv9WDBOixxn5MDrzgDA79q8w8feM08QJFY6crpYWp4Z+TI3TP0rjYUb7C0qhlDEhO5POK77wMk+l3X2y2fbJE27c3Q4xnj0r608I/F3w9PbW1rqzCwn2j5m5jb6MOPzxXdW+s2Op6h5VhdJKhwxZGDDntkV1UASGMB+O+TzSyvAYy+BjH51yXivXdK03S3lu5UjGMLzyTXzL468Y6Y0jT4CryG2YLEemew9a85vPiXqMFsbbQ0TToCMtL/E3bJPUmuD1HxFcXt07SXF7dylzmRmx/PNYV3dXBmYSJKcnrI5JH5fWq6SlmI5HUcsfStCNG2CPIwRnJ6ZrstBlnvdNzK5DxDDMR1Hv61v2ou7BmMJnt938UErRk/UCu1tZhc2UkYkTax3BkcblI/mKngsyElQ3QG/DHcPm/OuP+I1ldWWhLHHPEwuWCkRuchR14IrzWe2jMLJjoQBj9TVqwgSTUIIicBG4yOwrrxeR2thMoRUEY+fHJB7CrNjq8yRIxkQSzHAQHlORxj2Fdbpl/NpircWs88Jz96CRkJ/Kuqt/id4qsQu3X7twO02H7Vor8avFLK0b3dvIRxgx8k9uhrzzxh4/vr92FzeGaZuXL/wCqiHpkdTjsP1ryHxD4nW7vVSASzhBjzJjtH/AUHAH5ms23jubqZWmZmjPLe/t/Kt2bT7ayt1gRAZZR5smOy4PHtz/Kua1RfNkMUcZLZwAq5J4FUEimiV3eFlTO3cVxzxx/KrdvnYjkZDcZ6+tdFot5JaXoKlcNxzznP6V1cmo3UttHGYQrr1yevbvWhayPFF5hOAnBxycY7e9WFuZ7hAzSuFxnaCa5bxVMXlhAdsqCSD0H0rlLi4aFvLbLfIG64rQ0qUNqIlK/wn8Og/rTprhmaOBmYieQuwJ64YgZrStJNusjLPncQvP3RntXVx6piIuUYkMQMn0BPP4iqV1qtwbkRJwAD1Ofb+ZqC+vnsoH2jzGxhix+8xHT2XH4muG1nVLuaZhcSs23gqvCj6CsW2jWSd3ccKMgZroEuBAyRhM4HJz2BJrQsn+1HzrlmJuAxYr1Cg4xW5qJt7LSvJs7ZIFkTdtj4LDgfM3U/TpXO6gIyDFJGMbeEB4wfrz2FYAlFzMoVdqgYUemKuWcgI4BHp7V6Tp9zp9/pkM8sUyuwy23GM9D/L9a/9k=';
+function loadURL(src){const im=new Image();im.onload=()=>{const sc=Math.min(1,160/Math.max(im.width,im.height)),W=Math.max(8,Math.round(im.width*sc)),H=Math.max(8,Math.round(im.height*sc)),cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(im,0,0,W,H);loadMatrixFrom(cv)};im.onerror=()=>{$('#imgStatus').textContent='Could not read that image.'};im.src=src}
+$('#imgSel').onchange=e=>e.target.value==='mona'?loadURL(MONA):loadMatrixFrom(sceneImage(e.target.value));
+$('#imgUp').onclick=()=>{$('#imgFile').value='';$('#imgFile').click()};
+$('#imgFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const sc=Math.min(1,160/Math.max(im.width,im.height)),W=Math.max(8,Math.round(im.width*sc)),H=Math.max(8,Math.round(im.height*sc)),cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(im,0,0,W,H);URL.revokeObjectURL(url);loadMatrixFrom(cv)};
+  im.onerror=()=>{$('#imgStatus').textContent='Could not read that image.'};im.src=url};
+$('#imgPlay').onclick=()=>{cancelAnimationFrame(IM.play);const t0=performance.now(),dur=5000,go=now=>{const f=Math.min(1,(now-t0)/dur);IM.k=Math.max(1,Math.round(Math.exp(f*Math.log(IM.r))));$('#imgK').value=IM.k;renderImg();if(f<1)IM.play=requestAnimationFrame(go);else IM.play=null};IM.play=requestAnimationFrame(go)};
+new ResizeObserver(()=>{[WIC,HIC]=fit(ic,icx);drawImgChart()}).observe(ic);
+loadMatrixFrom(sceneImage('scene'));
+
+/* ---------- roadmap ---------- */
+document.querySelector('.road').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(!b)return;
+  const el=document.getElementById(b.dataset.go);if(!el)return;const box=el.closest('.step,.card')||el;
+  box.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+  box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');
+  if(b.dataset.go==='c3'&&b.textContent==='residuals'){S.lines=true;$('#optLines').checked=true;S.t=0;$('#t').value=0;$('#tVal').textContent='0%';dirty=true}});
+
+/* ---------- loop ---------- */
+function loop(now){
+  if(S.tween){const T=S.tween,u=Math.min(1,(now-T.t0)/T.dur),e=u<.5?2*u*u:1-(-2*u+2)**2/2;S.yaw=T.y0+(T.y1-T.y0)*e;S.pitch=T.p0+(T.p1-T.p0)*e;dirty=true;if(u>=1)S.tween=null}
+  if(S.auto&&!drag){S.yaw+=.0035;dirty=true}
+  if(dirty){draw3D();dirty=false}
+  requestAnimationFrame(loop)}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readCSS();dirty=true;draw2D();drawScree();drawSvd();renderMath()});
+readCSS();resize();load();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

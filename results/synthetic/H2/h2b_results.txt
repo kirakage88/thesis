@@ -1,0 +1,12 @@
+H2b results, SYNTHETIC data, 2026-12-24 00:50 
+MADE-UP DATA: shows only that the scripts run. Not for the paper.
+
+ model components pairs auc_full auc_pca delta_auc lower90 upper90      verdict
+   gmm         16   180    0.676   0.661   -0.0148 -0.0359 0.00581 INCONCLUSIVE
+
+TPR and FPR (descriptive)
+ version tpr95  fpr95 tpr85 fpr85
+    full 0.306 0.0325 0.467 0.110
+     pca 0.283 0.0138 0.506 0.136
+
+H2b (non-inferiority margin 0.03): INCONCLUSIVE 

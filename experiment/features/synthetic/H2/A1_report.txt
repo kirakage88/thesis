@@ -1,0 +1,34 @@
+healthy: 20 units, 800 trials, 4800 windows
+injected: 3 units, 540 trials, 3240 windows
+
+trials per injected unit, fault and phase:
+unit_id   fault_type          phase   
+INJ-SYN1  blocked_return_air  post        20
+                              pre         20
+                              recovery    20
+          loose_front_panel   post        20
+                              pre         20
+                              recovery    20
+          reduced_fan_speed   post        20
+                              pre         20
+                              recovery    20
+INJ-SYN2  blocked_return_air  post        20
+                              pre         20
+                              recovery    20
+          loose_front_panel   post        20
+                              pre         20
+                              recovery    20
+          reduced_fan_speed   post        20
+                              pre         20
+                              recovery    20
+INJ-SYN3  blocked_return_air  post        20
+                              pre         20
+                              recovery    20
+          loose_front_panel   post        20
+                              pre         20
+                              recovery    20
+          reduced_fan_speed   post        20
+                              pre         20
+                              recovery    20
+
+warnings: 0

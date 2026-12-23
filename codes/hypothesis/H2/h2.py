@@ -346,15 +346,32 @@ def step_e1(run):
     loadings = pd.concat([loadings, pd.DataFrame([["explained_variance", *share[:k]]], columns=loadings.columns)],
                          ignore_index=True)
     loadings.to_csv(run.work / "E1_pca_loadings.csv", index=False)
+
+    # per feature: its share of each kept component, and how much of its variance they retain
+    squared = full.components_.T ** 2  # feature x component; each component column adds up to 1
+    variance = squared * full.explained_variance_
+    total = variance.sum(axis=1)
+    retained = 100 * np.divide(variance[:, :k].sum(axis=1), total, out=np.full_like(total, np.nan),
+                               where=total > 1e-12)  # empty for a feature that never changes
+    summary = pd.DataFrame(100 * squared[:, :k], columns=[f"{n}_share_percent" for n in names[:k]])
+    summary.insert(0, "feature", ALL_FEATURES)
+    summary.insert(1, "retained_percent", retained)
+    summary.insert(2, "largest_share_in", [names[i] for i in squared[:, :k].argmax(axis=1)])
+    summary.to_csv(run.work / "E1_pca_summary.csv", index=False)
+
     inputs = fit_inputs(d.X_healthy, k)
     windows = pd.concat([d.healthy, d.injected], ignore_index=True)
     features = windows[META + ["window_index"]].copy()
     features[names[:k]] = inputs(windows[ALL_FEATURES].to_numpy(float))
     features.to_csv(run.work / "E1_pca_features.csv", index=False)
     print(f"  {k} components keep {np.cumsum(share)[k - 1]:.1%} of the variance")
+    print("\n  how much of each feature's variance they retain, lowest first:")
+    for row in summary.sort_values("retained_percent").itertuples():
+        print(f"    {row.feature:20s} {row.retained_percent:5.1f}%   largest share in {row.largest_share_in}")
     saved(run.work / "E1_pca.csv", "variance of each component")
     saved(run.work / "E1_pca_features.csv", "components of every window")
     saved(run.work / "E1_pca_loadings.csv", "weight of each feature in each component")
+    saved(run.work / "E1_pca_summary.csv", "share and retained variance of each feature")
 
 
 def winner(run):

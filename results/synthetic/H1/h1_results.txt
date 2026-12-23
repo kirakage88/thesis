@@ -1,5 +1,34 @@
-H1 results, SYNTHETIC data, 2026-12-23 13:03 
+H1 results, SYNTHETIC data, 2026-12-24 01:47 
 MADE-UP DATA: shows only that the scripts run. Not for the paper.
+
+--- Normality of the paired values (Shapiro-Wilk; reported only) ---
+ test     values  unit_id     group         fault_type  n     W       p normal
+  H1a post - pre     <NA>   airflow blocked_return_air 60 0.987 0.78500   TRUE
+  H1a post - pre     <NA>   airflow  loose_front_panel 60 0.979 0.38700   TRUE
+  H1a post - pre     <NA>   airflow  reduced_fan_speed 60 0.977 0.32200   TRUE
+  H1a post - pre     <NA>   ambient blocked_return_air 60 0.925 0.00121  FALSE
+  H1a post - pre     <NA>   ambient  loose_front_panel 60 0.972 0.17600   TRUE
+  H1a post - pre     <NA>   ambient  reduced_fan_speed 60 0.939 0.00472  FALSE
+  H1a post - pre     <NA>   current blocked_return_air 60 0.969 0.13700   TRUE
+  H1a post - pre     <NA>   current  loose_front_panel 60 0.970 0.14400   TRUE
+  H1a post - pre     <NA>   current  reduced_fan_speed 60 0.989 0.87400   TRUE
+  H1a post - pre     <NA>   thermal blocked_return_air 60 0.925 0.00126  FALSE
+  H1a post - pre     <NA>   thermal  loose_front_panel 60 0.985 0.66300   TRUE
+  H1a post - pre     <NA>   thermal  reduced_fan_speed 60 0.965 0.08080   TRUE
+  H1a post - pre     <NA> vibration blocked_return_air 60 0.991 0.94300   TRUE
+  H1a post - pre     <NA> vibration  loose_front_panel 60 0.978 0.33900   TRUE
+  H1a post - pre     <NA> vibration  reduced_fan_speed 60 0.982 0.52600   TRUE
+  H1b      delta INJ-SYN1      <NA> blocked_return_air 20 0.952 0.40600   TRUE
+  H1b      delta INJ-SYN1      <NA>  loose_front_panel 20 0.956 0.46500   TRUE
+  H1b      delta INJ-SYN1      <NA>  reduced_fan_speed 20 0.962 0.58300   TRUE
+  H1b      delta INJ-SYN2      <NA> blocked_return_air 20 0.944 0.28500   TRUE
+  H1b      delta INJ-SYN2      <NA>  loose_front_panel 20 0.963 0.59600   TRUE
+  H1b      delta INJ-SYN2      <NA>  reduced_fan_speed 20 0.959 0.52100   TRUE
+  H1b      delta INJ-SYN3      <NA> blocked_return_air 20 0.979 0.92600   TRUE
+  H1b      delta INJ-SYN3      <NA>  loose_front_panel 20 0.963 0.60400   TRUE
+  H1b      delta INJ-SYN3      <NA>  reduced_fan_speed 20 0.916 0.08170   TRUE
+
+Not normal (p < 0.05): 3 of 24 
 
 --- H1a: post - pre per sensor group, units pooled (Holm over 15) ---
      group         fault_type  n median_pre median_post  median_d effect_size        p                      method units units_positive   p_holm supported
