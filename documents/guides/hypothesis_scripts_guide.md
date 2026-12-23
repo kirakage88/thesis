@@ -134,7 +134,7 @@ Read what it prints:
 - `Trials used` and the number of units should match what you recorded.
 - Every `SKIPPED` line is a trial that was left out, with the reason. The same list is saved in `experiment/features/skipped.csv`.
 
-Wrong labels (phase, fault and so on) are fixed with the editor, then extract again:
+Wrong labels (phase, fault and so on) are fixed with the editor (pick the unit, visit, then session; `a` edits a whole visit except phase and fault), then extract again:
 
 ```powershell
 python codes/experiment/logger/trial_editor.py

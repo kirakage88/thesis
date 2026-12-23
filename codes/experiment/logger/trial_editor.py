@@ -1,10 +1,11 @@
-"""Edit the metadata of every trial in one visit at once.
+"""Edit the metadata of one session's trials at once (unit -> visit -> session).
 
     python codes/experiment/logger/trial_editor.py            (uses experiment/data)
     python codes/experiment/logger/trial_editor.py --data DIR
 
-Pick a unit and visit, then answer each field. Enter keeps the current value, '-' clears it.
-Nothing is written until you confirm. The visit's trials in INVALID get the same values.
+Pick a unit, a visit and a session, then answer each field. Enter keeps the current value, '-' clears it.
+'a' instead of a session edits the whole visit, except phase and fault type.
+Nothing is written until you confirm. The chosen trials in INVALID get the same values.
 Afterwards pair_id is renumbered for the unit (the logger's own rule)."""
 
 import argparse
@@ -37,6 +38,7 @@ FIELDS = {
         "constant": "assumed constant 0.1 m/s"}),
 }
 NUMERIC = ("setpoint_meta", "room_air_speed")
+PER_SESSION = ("phase", "fault_type")  # not offered when editing a whole visit
 
 
 def list_units(base):
@@ -143,8 +145,25 @@ def preview_pairs(unit_dir, trials, changes):
         return renumber_pairs(copy)
 
 
-def show_preview(unit_dir, visit, trials, changes):
-    print(f"\nPreview: {unit_dir.name} visit {visit}, {count(trials)} (* = changes)")
+def sessions_of(trials):
+    """[(session_id, trials)], oldest first; '' collects the trials saved without one."""
+    groups = {}
+    for t in trials:  # scan_unit order: oldest first
+        groups.setdefault(str(t.get("session_id") or ""), []).append(t)
+    return list(groups.items())
+
+
+def show_sessions(unit_dir, visit, sessions):
+    print(f"\n{unit_dir.name}, visit {visit} sessions:")
+    for n, (session, trials) in enumerate(sessions, 1):
+        name = f"session {session}" if session else "no session ID"
+        print(f"  {n:>3}. {name} | phase: {current(trials, 'phase')} | "
+              f"fault: {current(trials, 'fault_type')} | {count(trials)}")
+    print("    a. all sessions (not phase or fault type)")
+
+
+def show_preview(unit_dir, title, trials, changes):
+    print(f"\nPreview: {title}, {count(trials)} (* = changes)")
     print(f"    {'field':<24} {'now':<22} after saving")
     for key, (label, _) in FIELDS.items():
         now = current(trials, key)
@@ -157,22 +176,28 @@ def show_preview(unit_dir, visit, trials, changes):
         print("    pair_id: no change")
         return
     print(f"  * pair_id changes in {len(moved)} trials of this unit:")
-    for v in sorted({str(t.get("visit_id") or "?") for t in moved}):
-        group = [t for t in everyone if str(t.get("visit_id") or "?") == v]
-        print(f"      visit {v}: {span(t.get('pair_id') for t in group)} -> {span(pairs[t['name']] for t in group)}")
+    def where(t):
+        return str(t.get("visit_id") or "?"), str(t.get("session_id") or "")
+
+    for v, session in sorted({where(t) for t in moved}):
+        group = [t for t in everyone if where(t) == (v, session)]
+        name = f"session {session}" if session else "no session ID"
+        print(f"      visit {v}, {name}: {span(t.get('pair_id') for t in group)} -> {span(pairs[t['name']] for t in group)}")
 
 
-def edit(unit_dir, visit, trials):
-    print(f"\n{unit_dir.name}, visit {visit}: {len(trials)} trials")
+def edit(unit_dir, title, trials, skip=()):
+    print(f"\n{title}: {len(trials)} trials")
     changes = {}
     for key, (label, options) in FIELDS.items():
+        if key in skip:
+            continue
         value = ask(key, label, options, trials)
         if value is not None and any(str(t.get(key) or "") != value for t in trials):
             changes[key] = value
     if not changes:
         print("\nNothing to change.")
         return
-    show_preview(unit_dir, visit, trials, changes)
+    show_preview(unit_dir, title, trials, changes)
     healthy = not unit_dir.name.upper().startswith("INJ-")
     if healthy and (changes.get("phase") not in (None, "", "normal") or changes.get("fault_type") not in (None, "", "none")):
         print("  WARNING: this unit ID means healthy, so the feature script will skip these trials.")
@@ -184,7 +209,7 @@ def edit(unit_dir, visit, trials):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Edit the metadata of one visit's trials.")
+    ap = argparse.ArgumentParser(description="Edit the metadata of a session's or visit's trials.")
     ap.add_argument("--data", default=str(DATA), help="data folder that holds the unit folders")
     base = Path(ap.parse_args().data)
     while True:
@@ -205,13 +230,33 @@ def choose_visit(base, unit_dir):
     while True:
         groups = dict(list_units(base))[unit_dir]  # read again after each edit
         show_visits(unit_dir, groups)
-        ans = input("\nVisit id to edit (b = back to units): ").strip()
+        ans = input("\nVisit id (b = back to units): ").strip()
         if ans.lower() in ("b", ""):
             return
         if ans in groups:
-            edit(unit_dir, ans, groups[ans])
+            choose_session(base, unit_dir, ans)
         else:
             print(f"Type one of: {', '.join(groups)}, or b.")
+
+
+def choose_session(base, unit_dir, visit):
+    while True:
+        trials = dict(list_units(base))[unit_dir].get(visit)  # read again after each edit
+        if not trials:
+            return
+        sessions = sessions_of(trials)
+        show_sessions(unit_dir, visit, sessions)
+        ans = input("\nSession number, a = all (b = back to visits): ").strip().lower()
+        if ans in ("b", ""):
+            return
+        title = f"{unit_dir.name} visit {visit}"
+        if ans == "a":
+            edit(unit_dir, f"{title}, all sessions", trials, skip=PER_SESSION)
+        elif ans.isdigit() and 1 <= int(ans) <= len(sessions):
+            session, chosen = sessions[int(ans) - 1]
+            edit(unit_dir, f"{title}, session {session or '(no ID)'}", chosen)
+        else:
+            print(f"Type 1 to {len(sessions)}, a, or b.")
 
 
 if __name__ == "__main__":
