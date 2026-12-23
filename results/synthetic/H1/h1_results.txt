@@ -1,0 +1,36 @@
+H1 results, SYNTHETIC data, 2026-12-23 13:03 
+MADE-UP DATA: shows only that the scripts run. Not for the paper.
+
+--- H1a: post - pre per sensor group, units pooled (Holm over 15) ---
+     group         fault_type  n median_pre median_post  median_d effect_size        p                      method units units_positive   p_holm supported
+   airflow blocked_return_air 60      0.720       0.717 -0.038900    -0.07760 7.01e-01 approximate (ties or zeros)     3              1 1.00e+00     FALSE
+   ambient blocked_return_air 60      0.611       0.608 -0.001720    -0.20600 9.11e-01 approximate (ties or zeros)     3              1 1.00e+00     FALSE
+   current blocked_return_air 60      0.934       0.838 -0.000154    -0.15600 8.53e-01                       exact     3              1 1.00e+00     FALSE
+   thermal blocked_return_air 60      0.838       0.866  0.073900    -0.02620 5.71e-01                       exact     3              2 1.00e+00     FALSE
+ vibration blocked_return_air 60      0.369       0.401  0.009700     0.08210 2.98e-01 approximate (ties or zeros)     3              2 1.00e+00     FALSE
+   airflow  loose_front_panel 60      0.720       0.707 -0.020200    -0.21200 9.19e-01 approximate (ties or zeros)     3              0 1.00e+00     FALSE
+   ambient  loose_front_panel 60      0.747       0.630 -0.026000    -0.26300 9.58e-01 approximate (ties or zeros)     3              1 1.00e+00     FALSE
+   current  loose_front_panel 60      0.674       0.733  0.021800     0.17400 1.28e-01 approximate (ties or zeros)     3              3 1.00e+00     FALSE
+   thermal  loose_front_panel 60      0.824       0.792  0.000000    -0.02120 5.57e-01 approximate (ties or zeros)     3              2 1.00e+00     FALSE
+ vibration  loose_front_panel 60      0.432       0.730  0.252000     0.91500 5.88e-13                       exact     3              3 8.82e-12      TRUE
+   airflow  reduced_fan_speed 60      0.755       0.703 -0.012600     0.07430 3.10e-01 approximate (ties or zeros)     3              2 1.00e+00     FALSE
+   ambient  reduced_fan_speed 60      0.739       0.716  0.003550    -0.04620 6.22e-01 approximate (ties or zeros)     3              1 1.00e+00     FALSE
+   current  reduced_fan_speed 60      0.685       0.753 -0.035800    -0.16700 8.71e-01 approximate (ties or zeros)     3              1 1.00e+00     FALSE
+   thermal  reduced_fan_speed 60      0.734       0.806  0.053300    -0.00109 5.04e-01 approximate (ties or zeros)     3              2 1.00e+00     FALSE
+ vibration  reduced_fan_speed 60      0.403       1.220  0.729000     1.00000 8.36e-12 approximate (ties or zeros)     3              3 1.17e-10      TRUE
+
+Supported: 2 of 15 tests run (15 planned)
+
+--- H1b: does adding vibration help? Per unit and fault (Holm over 3) ---
+  unit_id         fault_type  n median_d_base median_d_vib median_delta        p                      method   p_holm       verdict
+ INJ-SYN1 blocked_return_air 20        0.7590       0.7090      -0.1060 8.53e-01                       exact 8.53e-01 not supported
+ INJ-SYN1  loose_front_panel 20        0.0765       0.8780       0.5390 6.68e-06                       exact 2.00e-05     supported
+ INJ-SYN1  reduced_fan_speed 20        0.9070       2.1000       1.2200 4.78e-05 approximate (ties or zeros) 9.56e-05     supported
+ INJ-SYN2 blocked_return_air 20       -1.3600      -1.5000       0.0351 2.98e-01                       exact 2.98e-01 not supported
+ INJ-SYN2  loose_front_panel 20       -0.5750       0.1720       0.4620 8.39e-05                       exact 1.68e-04     supported
+ INJ-SYN2  reduced_fan_speed 20       -1.5700      -0.6170       0.9900 9.54e-07                       exact 2.86e-06     supported
+ INJ-SYN3 blocked_return_air 20        0.3530      -0.0155      -0.1790 9.62e-01                       exact 9.62e-01 not supported
+ INJ-SYN3  loose_front_panel 20        0.0166       0.4640       0.2930 2.43e-03                       exact 4.86e-03     supported
+ INJ-SYN3  reduced_fan_speed 20        0.3360       1.8000       1.5000 9.54e-07                       exact 2.86e-06     supported
+
+H1b overall: SUPPORTED (at least one unit and fault) 

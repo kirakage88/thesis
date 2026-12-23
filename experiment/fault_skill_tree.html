@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fault Skill Tree</title>
+<style>
+  :root{--bg:#0d1220;--card:#151c2f;--line:#2c3755;--text:#e8ecf6;--dim:#8c97b5;--gold:#f3bd4f;--steel:#7f8db3}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",Arial,sans-serif;padding:16px}
+  h1{font-size:18px;margin:0 0 2px;letter-spacing:.04em}
+  .sub{color:var(--dim);margin-bottom:12px}
+  main{display:grid;grid-template-columns:minmax(360px,1fr) minmax(380px,1.15fr);gap:14px;align-items:start}
+  @media (max-width:860px){main{grid-template-columns:1fr}}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+  svg{display:block;width:100%;height:auto}
+  .node{cursor:pointer;outline:none}
+  .node polygon{fill:#1b2339;stroke:var(--steel);stroke-width:2;transition:fill .2s}
+  .node text{fill:var(--dim);font-size:11.5px;text-anchor:middle}
+  .node .code{font-size:18px;font-weight:700;fill:var(--steel)}
+  .node.picked polygon{stroke:var(--gold);fill:#2b2413;filter:drop-shadow(0 0 6px rgba(243,189,79,.55))}
+  .node.picked .code{fill:var(--gold)} .node.picked text{fill:var(--text)}
+  .node:hover polygon,.node:focus-visible polygon{fill:#2b3656}
+  .node.on polygon{fill:#3d4c7c;stroke:#fff;stroke-width:3}
+  .node.on .code,.node.on text{fill:#fff}
+  .link{stroke:var(--line);stroke-width:3;fill:none}
+  .link.gold{stroke:var(--gold);opacity:.75}
+  .branch{fill:var(--dim);font-size:11px;text-anchor:middle;text-transform:uppercase;letter-spacing:.08em}
+  .tag{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;margin-left:8px;vertical-align:2px}
+  .tag.yes{background:var(--gold);color:#241a02}.tag.no{background:#323d5e;color:#c5cde6}
+  h2{font-size:16px;margin:4px 4px 6px}
+  ol{margin:8px 0;padding-left:24px}
+  li{color:var(--dim);padding:1px 0}
+  li.now{color:#fff;font-weight:700}
+  .facts{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 4px}
+  .facts dt{color:var(--dim)} .facts dd{margin:0}
+  .bar{height:4px;background:var(--line);border-radius:2px;margin:6px 0}
+  .bar i{display:block;height:100%;background:var(--gold);border-radius:2px}
+  button{background:#232d4a;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer;font:inherit}
+  .note{color:var(--dim);font-size:12px;margin:8px 4px 0}
+</style>
+</head>
+<body>
+<h1>FAULT SKILL TREE</h1>
+<div class="sub">Pick a node to watch the fault. Gold = picked for injection. Grey = considered, not picked.</div>
+<main>
+  <section><svg id="tree" viewBox="0 0 460 470" aria-label="Fault skill tree"></svg></section>
+  <section>
+    <h2 id="title"></h2>
+    <svg id="scene" viewBox="0 0 600 400" aria-label="Fault animation"></svg>
+    <div class="bar"><i id="progress"></i></div>
+    <button id="pause">Pause</button> <button id="replay">Replay</button> <button id="inlet">Return inlet: front</button>
+    <ol id="steps"></ol>
+    <dl class="facts" id="facts"></dl>
+    <div class="note">Schematic, not to scale. Animations show how each fault is applied, not measured sensor results.</div>
+  </section>
+</main>
+<script>
+"use strict";
+const FAULTS = {
+  return:{code:"F1",name:"Blocked return air",short:"Return air",picked:true,off:true,view:"side",
+    steps:["Normal cooling.","Switch off, open the panel, fix a sheet over part of the filter.","Close the panel, switch on. Less air gets through.","Switch off, take out the sheet, switch on."],
+    real:"Clogged filter",watch:"Airflow, coil and outlet temperature, current"},
+  speed:{code:"F2",name:"Reduced fan speed",short:"Slow fan",picked:true,view:"side",
+    steps:["Fan is running at maximum.","Change the fan to the lowest speed with the remote.","The unit runs at low speed.","Set the fan back to maximum."],
+    real:"Weakening fan (simulated)",watch:"Airflow, vibration, coil and outlet temperature"},
+  loose:{code:"F3",name:"Loose front panel",short:"Loose panel",picked:true,off:true,view:"side",
+    steps:["Normal cooling.","Switch off and release the latches. The panel stays attached.","Switch on. The unseated panel rattles.","Switch off and close all latches."],
+    real:"Loose part (simulated)",watch:"Vibration"},
+  outlet:{code:"A",name:"Blocked supply outlet",short:"Outlet",view:"side",
+    steps:["Normal cooling.","Cover part of the outlet, clear of the louver and probe.","Run with the outlet partly blocked.","Remove the cover."],
+    real:"Obstructed discharge",watch:"Airflow, outlet temperature"},
+  coil:{code:"B",name:"Coil face blockage",short:"Dirty coil",off:true,view:"side",
+    steps:["Normal cooling.","Switch off, take out the filter, fix mesh on part of the coil, refit.","Switch on and run.","Switch off, remove the mesh, refit the filter."],
+    real:"Fouled evaporator coil",watch:"Coil temperature, airflow"},
+  imbalance:{code:"C",name:"Fan imbalance",short:"Imbalance",off:true,view:"front",
+    steps:["Normal cooling.","Switch off. A technician fixes a small mass to the blower wheel.","Switch on. The wheel vibrates once per turn.","Switch off and remove the mass."],
+    real:"Dirt build-up or damaged blade",watch:"Vibration"},
+  misalign:{code:"D",name:"Misaligned fan",short:"Misaligned",off:true,view:"front",
+    steps:["Normal cooling.","Switch off. A technician shifts the blower wheel from its set position.","Switch on. The wheel wobbles.","Switch off and realign the wheel."],
+    real:"Worn or shifted mounting",watch:"Vibration, current"},
+  gas:{code:"E",name:"Reduced refrigerant",short:"Refrigerant",view:"side",
+    steps:["Normal cooling.","A licensed technician recovers a measured amount into a cylinder. Never vented.","Run on the lower charge. Cooling is weaker.","Recharge to the nameplate amount by weight."],
+    real:"Refrigerant leak",watch:"Coil and outlet temperature, current"}
+};
+const ORDER = Object.keys(FAULTS);
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent,text){
+  const e=document.createElementNS(NS,tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  if(text!==undefined) e.textContent=text;
+  if(parent) parent.appendChild(e);
+  return e;
+}
+
+/* ---------- skill tree ---------- */
+const tree=document.getElementById("tree");
+const POS={return:[75,210],outlet:[75,310],coil:[75,410],speed:[190,210],imbalance:[190,310],misalign:[190,410],loose:[300,210],gas:[400,210]};
+const BRANCH=[["Air path",75,["return","outlet","coil"]],["Fan",190,["speed","imbalance","misalign"]],["Body",300,["loose"]],["Cooling loop",400,["gas"]]];
+for(const [label,x,ids] of BRANCH){
+  el("path",{class:"link"+(FAULTS[ids[0]].picked?" gold":""),d:`M230 74 V100 H${x} V165`},tree);
+  for(let i=1;i<ids.length;i++) el("path",{class:"link",d:`M${x} ${POS[ids[i-1]][1]+40} V${POS[ids[i]][1]-40}`},tree);
+  el("text",{class:"branch",x,y:133},tree,label).setAttribute("style","paint-order:stroke;stroke:#151c2f;stroke-width:8px");
+}
+el("rect",{x:155,y:28,width:150,height:46,rx:10,fill:"#1b2339",stroke:"#6fd0ff","stroke-width":2},tree);
+el("text",{x:230,y:56,fill:"#e8ecf6","text-anchor":"middle","font-weight":700},tree,"Healthy unit");
+const hex=(x,y,r)=>Array.from({length:6},(_,i)=>{const a=Math.PI/3*i-Math.PI/2;return (x+r*Math.cos(a)).toFixed(1)+","+(y+r*Math.sin(a)).toFixed(1);}).join(" ");
+const nodes={};
+for(const id of ORDER){
+  const f=FAULTS[id], [x,y]=POS[id];
+  const g=el("g",{class:"node"+(f.picked?" picked":""),tabindex:0,role:"button","aria-label":f.name},tree);
+  el("polygon",{points:hex(x,y,42)},g);
+  el("text",{class:"code",x,y:y-2},g,f.code);
+  el("text",{x,y:y+17},g,f.short);
+  el("title",{},g,f.name);
+  g.onclick=()=>choose(id);
+  g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(id);}};
+  nodes[id]=g;
+}
+
+/* ---------- scene ---------- */
+const scene=document.getElementById("scene");
+let parts={}, current="return", clock=0, last=null, paused=false, theta=0, flow=0;
+const DUR=[1800,3200,4500,2500], TOTAL=DUR.reduce((a,b)=>a+b);
+const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+
+const PATHS=[0,1,2,3,4,5].map(i=>{
+  const y=128+i*22;
+  return [[585,y-15],[440,y],[395,y+4],[330,y+10],[300-i*4,150+i*9],[190+i*9,215+i*7],[255+i*5,285],[310+i*14,318],[400+i*30,390]];
+});
+const TOP_PATHS=[0,1,2,3,4,5].map(i=>{
+  const x=200+i*24;
+  return [[x,8],[x,74],[x,95],[x-(x-235)*0.35,140],[215+i*9,185],[190+i*9,215+i*7],[255+i*5,285],[310+i*14,318],[400+i*30,390]];
+});
+let inlet="front";
+const polar=(r,a)=>[235+r*Math.cos(a*Math.PI/180),200+r*Math.sin(a*Math.PI/180)];
+const arc=(r,a,b)=>`M${polar(r,a)} A${r} ${r} 0 0 1 ${polar(r,b)}`;
+function along(path,u){
+  const n=path.length-1, s=u*n, i=Math.min(n-1,Math.floor(s)), t=s-i;
+  return [path[i][0]+(path[i+1][0]-path[i][0])*t, path[i][1]+(path[i+1][1]-path[i][1])*t];
+}
+function label(parent,x,y,text,anchor){return el("text",{x,y,fill:"#8c97b5","font-size":12,"text-anchor":anchor||"start"},parent,text);}
+
+function buildSide(){
+  const p=parts={};
+  el("rect",{x:95,y:40,width:30,height:330,fill:"#2a334f"},scene); label(scene,110,388,"wall","middle");
+  el("path",{d:"M125 90 Q125 70 150 70 H430 V88 H150 V300 H235 V316 H125 Z",fill:"#9aa4bf"},scene);
+  p.coilG=el("g",{},scene);
+  el("path",{d:arc(92,-130,30),fill:"none",stroke:"#394362","stroke-width":30},p.coilG);
+  el("path",{d:arc(92,-130,30),fill:"none",stroke:"#aab4cf","stroke-width":28,"stroke-dasharray":"2 7"},p.coilG);
+  for(let a=-118;a<=18;a+=27){const [cx,cy]=polar(92,a); el("circle",{cx,cy,r:6,fill:"#c87b3b"},p.coilG);}
+  p.mesh=el("g",{},scene);
+  const top=inlet==="top";
+  const [m0,m1]=top?[-115,-65]:[-40,5];
+  el("path",{d:arc(110,m0,m1),fill:"none",stroke:"#66d17a","stroke-width":6,"stroke-dasharray":"3 3"},p.mesh);
+  if(top){
+    el("rect",{x:177,y:66,width:166,height:22,fill:"#151c2f"},scene);
+    for(let x=182;x<340;x+=16) el("rect",{x,y:70,width:5,height:11,fill:"#9aa4bf"},scene);
+  }
+  p.filter=el("g",{},scene);
+  el("line",top?{x1:180,x2:340,y1:82,y2:82,stroke:"#5b9bff","stroke-width":6,"stroke-dasharray":"7 4"}:{x1:400,x2:400,y1:94,y2:276,stroke:"#5b9bff","stroke-width":6,"stroke-dasharray":"7 4"},p.filter);
+  p.sheet=el("g",{},scene);
+  el("rect",top?{x:182,y:70,width:80,height:9,fill:"#ff8a5b"}:{x:405,y:98,width:9,height:90,fill:"#ff8a5b"},p.sheet);
+  p.blower=el("g",{},scene);
+  el("circle",{cx:235,cy:200,r:56,fill:"#3a3022",stroke:"#d9a14a","stroke-width":3},p.blower);
+  p.blades=el("g",{},p.blower);
+  for(let i=0;i<12;i++) el("path",{d:"M235 160 q14 -4 18 -13",stroke:"#f4c47c","stroke-width":5,fill:"none",transform:`rotate(${i*30} 235 200)`},p.blades);
+  el("circle",{cx:235,cy:200,r:11,fill:"#8a93ad"},p.blower);
+  el("path",{d:"M235 316 H420 V300",stroke:"#9aa4bf","stroke-width":8,fill:"none"},scene);
+  el("line",{x1:300,y1:322,x2:385,y2:350,stroke:"#eef1f8","stroke-width":8,"stroke-linecap":"round"},scene);
+  p.cover=el("g",{},scene);
+  el("rect",{x:335,y:358,width:95,height:11,fill:"#ff8a5b"},p.cover);
+  p.panel=el("g",{},scene);
+  el("path",{d:"M430 70 Q456 74 456 100 V285 Q452 300 430 300 H420 V292 H442 V92 H430 Z",fill:"#eef1f8"},p.panel);
+  p.latch=el("rect",{x:418,y:290,width:24,height:14,rx:3,fill:"#ff5d5d"},scene);
+  p.rattle=el("g",{stroke:"#ffd166","stroke-width":3,fill:"none"},scene);
+  for(const [x,y] of [[482,140],[490,205],[482,265]]) el("path",{d:`M${x} ${y-14} q12 14 0 28 M${x+12} ${y-20} q18 20 0 40`},p.rattle);
+  p.air=el("g",{},scene);
+  p.dots=[];
+  (top?TOP_PATHS:PATHS).forEach((path,i)=>{for(let k=0;k<7;k++) p.dots.push({i,k,c:el("circle",{r:3.6},p.air)});});
+  label(scene,top?470:500,top?30:85,"warm return air","middle"); label(scene,510,385,"supply air");
+  label(scene,top?362:330,top?140:100,"coil","middle"); label(scene,top?385:405,top?100:62,"filter"); label(scene,168,278,"blower"); label(scene,462,305,"panel");
+
+  p.remote=el("g",{},scene);
+  el("rect",{x:14,y:110,width:68,height:150,rx:12,fill:"#e8ecf6"},p.remote);
+  el("rect",{x:22,y:122,width:52,height:52,rx:5,fill:"#9fd6b0"},p.remote);
+  el("text",{x:48,y:137,"text-anchor":"middle","font-size":11,fill:"#10301b"},p.remote,"FAN");
+  p.bars=[0,1,2].map(i=>el("rect",{x:28+i*15,y:160-i*7,width:11,height:8+i*7,fill:"#10301b"},p.remote));
+  for(let r=0;r<3;r++) for(let c=0;c<2;c++) el("circle",{cx:36+c*24,cy:198+r*20,r:7,fill:"#59627d"},p.remote);
+  p.gas=el("g",{},scene);
+  el("path",{d:"M176 130 H160 V52 H60 V250",stroke:"#c87b3b","stroke-width":7,fill:"none"},p.gas);
+  el("rect",{x:36,y:250,width:48,height:100,rx:18,fill:"none",stroke:"#7fd4a0","stroke-width":3},p.gas);
+  p.level=el("rect",{x:40,width:40,rx:8,fill:"#2f9bff"},p.gas);
+  label(p.gas,60,368,"recovery cylinder","middle");
+  p.drops=[0,1,2,3,4,5].map(()=>el("rect",{width:7,height:7,rx:2,fill:"#57b6ff"},p.gas));
+}
+
+function buildFront(){
+  const p=parts={};
+  el("rect",{x:40,y:70,width:520,height:260,rx:22,fill:"none",stroke:"#9aa4bf","stroke-width":5},scene);
+  el("rect",{x:92,y:152,width:390,height:116,fill:"none",stroke:"#8c97b5","stroke-width":1.5,"stroke-dasharray":"6 5"},scene);
+  label(scene,92,143,"set position");
+  p.wheel=el("g",{},scene);
+  el("rect",{x:92,y:152,width:390,height:116,rx:8,fill:"#3a3022",stroke:"#d9a14a","stroke-width":3},p.wheel);
+  p.slats=Array.from({length:10},()=>el("line",{x1:96,x2:478,stroke:"#f4c47c","stroke-width":4},p.wheel));
+  for(let x=157;x<480;x+=65) el("line",{x1:x,x2:x,y1:152,y2:268,stroke:"#b98233","stroke-width":5},p.wheel);
+  p.mass=el("rect",{x:185,width:38,height:20,rx:4,fill:"#ff4d4d"},p.wheel);
+  el("rect",{x:494,y:175,width:52,height:70,rx:8,fill:"#e0a02e"},scene);
+  el("line",{x1:482,x2:494,y1:210,y2:210,stroke:"#aab4cf","stroke-width":10},scene);
+  label(scene,520,262,"motor","middle"); label(scene,287,302,"blower wheel (seen from the front)","middle");
+  p.sensor=el("g",{},scene);
+  el("rect",{x:562,y:188,width:22,height:44,rx:4,fill:"#6fd0ff"},p.sensor);
+  label(scene,573,180,"sensor","middle");
+  el("text",{x:40,y:352,fill:"#8c97b5","font-size":12},scene,"vibration (illustration)");
+  p.trace=el("path",{fill:"none",stroke:"#6fd0ff","stroke-width":2},scene);
+}
+
+/* q = how far the fault is applied; on = unit powered */
+function state(){
+  let t=clock, step=0;
+  while(t>=DUR[step]){t-=DUR[step];step++;}
+  const u=t/DUR[step], f=FAULTS[current];
+  const q=step===0?0:step===1?smooth(u):step===2?1:1-smooth(u);
+  const on=!(f.off&&(step===1||step===3));
+  return {step,u,q,on,faulted:step===2};
+}
+const show=(e,v)=>e.style.display=v?"":"none";
+
+function drawSide(s,dt){
+  const p=parts,{q,on,faulted,step,u}=s, id=current;
+  const is=x=>id===x;
+  const speed=!on?0:is("speed")?1-0.78*q:1;
+  theta+=dt*0.36*speed; p.blades.setAttribute("transform",`rotate(${theta} 235 200)`);
+  flow+=dt*0.00022*speed;
+  /* panel: opens for work on the filter or coil, or sags when loose */
+  const work=(is("return")||is("coil"))&&(step===1||step===3) ? smooth(Math.min(u,1-u)*5) : 0;
+  let angle=-38*work;
+  if(is("loose")) angle=-11*q+(faulted?Math.sin(clock*0.05)*2.2:0);
+  p.panel.setAttribute("transform",`rotate(${angle} 430 74)`);
+  p.latch.setAttribute("transform",is("loose")?`translate(0 ${20*q})`:"");
+  show(p.rattle,is("loose")&&faulted&&Math.floor(clock/120)%2===0);
+  show(p.sheet,is("return")&&q>0); p.sheet.setAttribute("transform",`translate(${150*(1-q)} 0)`); p.sheet.style.opacity=q;
+  show(p.cover,is("outlet")&&q>0); p.cover.setAttribute("transform",`translate(${130*(1-q)} 0)`); p.cover.style.opacity=q;
+  show(p.mesh,is("coil")&&q>0); p.mesh.setAttribute("transform",`translate(${140*(1-q)} 0)`); p.mesh.style.opacity=q;
+  const lift=is("coil")&&(step===1||step===3)?smooth(Math.min(u,1-u)*3):0;
+  p.filter.setAttribute("transform",`translate(${90*lift} ${-20*lift})`);
+  show(p.remote,is("speed"));
+  const level=is("speed")?Math.round(3-2*q):3;
+  p.bars.forEach((b,i)=>b.style.opacity=i<level?1:0.15);
+  show(p.gas,is("gas"));
+  const h=92*q; p.level.setAttribute("y",346-h); p.level.setAttribute("height",h);
+  p.drops.forEach((d,i)=>{
+    const moving=is("gas")&&(step===1||step===3); show(d,moving);
+    let w=(clock*0.0004+i/6)%1; if(step===3) w=1-w;
+    const [x0,y0,x1]=[176,130,160];
+    const s1=x0-x1, s2=s1+y0-52, s3=s2+x1-60, a=w*(s3+198);
+    const xy=a<s1?[x0-a,y0]:a<s2?[x1,y0-(a-s1)]:a<s3?[x1-(a-s2),52]:[60,52+(a-s3)];
+    d.setAttribute("x",xy[0]-3.5); d.setAttribute("y",xy[1]-3.5);
+  });
+  const weak=is("gas")?q:0;
+  for(const d of p.dots){
+    let v=(flow+d.k/7+d.i*0.037)%1, stuck=null;
+    /* which streams the fault blocks, and where along the path */
+    if(q>0.95&&is("return")&&d.i<3) stuck=inlet==="top"?0.125:0.11;
+    if(q>0.95&&is("coil")&&d.i<3) stuck=inlet==="top"?0.21:0.33;
+    if(q>0.95&&is("outlet")&&d.i>2) stuck=0.86;
+    if(stuck!==null) v=(v*4%1)*stuck;
+    const [x,y]=along((inlet==="top"?TOP_PATHS:PATHS)[d.i],v);
+    d.c.setAttribute("cx",x); d.c.setAttribute("cy",y);
+    const cooled=Math.hypot(x-235,y-200)<92||y>215&&x<300||y>290;
+    d.c.setAttribute("fill",cooled?(weak>0.5?"#c9b7ff":"#59d6ff"):"#ff9d6b");
+    d.c.style.opacity=on?(stuck!==null?0.55:1):0;
+  }
+}
+
+function drawFront(s,dt){
+  const p=parts,{q,on,faulted}=s, imb=current==="imbalance";
+  theta+=dt*(on?0.009:0);
+  const sh=faulted?Math.sin(theta*(imb?1:2))*(imb?6:4):0;
+  const dx=imb?0:14*q, dy=imb?sh:8*q+sh*0.6, tilt=imb?0:4.5*q+(faulted?Math.sin(theta)*1.5:0);
+  p.wheel.setAttribute("transform",`translate(${dx} ${dy}) rotate(${tilt} 287 210)`);
+  p.slats.forEach((l,i)=>{const a=theta+i*Math.PI/5, y=210+52*Math.sin(a);l.setAttribute("y1",y);l.setAttribute("y2",y);l.style.opacity=Math.cos(a)>0?1:0.15;});
+  show(p.mass,imb&&q>0);
+  p.mass.setAttribute("y",200+52*Math.sin(theta)-90*(1-q)*(on?0:1));
+  p.mass.style.opacity=on?(Math.cos(theta)>0?1:0.3):q;
+  p.sensor.setAttribute("transform",`translate(0 ${sh*0.5})`);
+  let d="";
+  for(let x=0;x<=500;x+=4){
+    const ph=theta-x*0.09;
+    const y=!on?0:faulted?(imb?16*Math.sin(ph):8*Math.sin(ph)+9*Math.sin(2*ph)):2*Math.sin(ph*3.1)*Math.sin(ph*1.3);
+    d+=(x?"L":"M")+(40+x)+" "+(375+y).toFixed(1);
+  }
+  p.trace.setAttribute("d",d);
+}
+
+/* ---------- panel text and loop ---------- */
+const stepsEl=document.getElementById("steps");
+let badge, shownStep=-1;
+function choose(id){
+  current=id; clock=0; shownStep=-1;
+  const f=FAULTS[id];
+  for(const k in nodes) nodes[k].classList.toggle("on",k===id);
+  const title=document.getElementById("title");
+  title.textContent=f.code+": "+f.name;
+  const tag=document.createElement("span");
+  tag.className="tag "+(f.picked?"yes":"no"); tag.textContent=f.picked?"PICKED":"NOT PICKED";
+  title.appendChild(tag);
+  scene.textContent="";
+  f.view==="side"?buildSide():buildFront();
+  document.getElementById("inlet").style.display=f.view==="side"?"":"none";
+  badge=el("text",{x:14,y:24,"font-size":15,"font-weight":700},scene);
+  stepsEl.textContent="";
+  for(const s of f.steps){const li=document.createElement("li");li.textContent=s;stepsEl.appendChild(li);}
+  const facts=document.getElementById("facts"); facts.textContent="";
+  for(const [k,v] of [["Stands for",f.real],["Sensors to watch",f.watch]]){
+    const dt=document.createElement("dt"), dd=document.createElement("dd");
+    dt.textContent=k; dd.textContent=v; facts.append(dt,dd);
+  }
+}
+function render(dt){
+  const s=state();
+  FAULTS[current].view==="side"?drawSide(s,dt):drawFront(s,dt);
+  badge.textContent=!s.on?"POWER OFF":s.faulted?"FAULT ACTIVE":s.step===0?"NORMAL":s.step===1?"APPLYING":"REMOVING";
+  badge.setAttribute("fill",!s.on?"#8c97b5":s.faulted?"#ff6b6b":s.step===0?"#63e08c":"#f3bd4f");
+  if(s.step!==shownStep){shownStep=s.step;[...stepsEl.children].forEach((li,i)=>li.className=i===s.step?"now":"");}
+  document.getElementById("progress").style.width=(clock/TOTAL*100)+"%";
+}
+function frame(t){
+  const dt=last===null?0:Math.min(50,t-last); last=t;
+  if(!paused){clock=(clock+dt)%TOTAL; render(dt);} else render(0);
+  requestAnimationFrame(frame);
+}
+document.getElementById("pause").onclick=e=>{paused=!paused;e.target.textContent=paused?"Play":"Pause";};
+document.getElementById("replay").onclick=()=>choose(current);
+document.getElementById("inlet").onclick=e=>{inlet=inlet==="front"?"top":"front";e.target.textContent="Return inlet: "+inlet;choose(current);};
+choose("return");
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

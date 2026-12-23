@@ -15,7 +15,7 @@ import pandas as pd
 
 from extract_features import FAULTS, FEATURE_COLUMNS, META_COLUMNS, PHASES, REPO
 
-SKIP_FIRST = 4  # reference trials recorded before the unit had settled
+SKIP_FIRST = 4  # first trials of each visit, recorded before the unit had settled
 HEALTHY_UNITS, INJECTED_UNITS, TRIALS = 20, 3, 20
 MANILA = timezone(timedelta(hours=8))
 
@@ -34,13 +34,22 @@ FAULT_EFFECTS = {
 
 
 def load_reference(path):
-    """(trials x 6 windows x 20 features) of the settled INJ-1 trials of visit 1."""
+    """(trials x 6 windows x 20 features) of the settled INJ-1 pre-injection trials, all visits.
+
+    Each visit is moved to the average of the visit means, so differences between visits do not
+    count as trial noise (build() adds its own visit offsets).
+    """
     t = pd.read_csv(path)
-    t = t[(t.unit_id == "INJ-1") & (t.visit_id == 1)].sort_values(["trial_id", "window_index"])
-    trials = sorted(t.trial_id.unique())[SKIP_FIRST:]
-    if len(trials) < 2:
-        raise SystemExit(f"{path}: not enough INJ-1 reference trials")
-    return np.stack([t[t.trial_id == i][FEATURE_COLUMNS].to_numpy(float) for i in trials])
+    t = t[(t.unit_id == "INJ-1") & (t.phase == "pre")].sort_values(["visit_id", "timestamp", "window_index"])
+    visits = []
+    for _, v in t.groupby("visit_id"):
+        trials = v.trial_id.unique()[SKIP_FIRST:]  # in time order
+        if len(trials) >= 2:
+            visits.append(np.stack([v[v.trial_id == i][FEATURE_COLUMNS].to_numpy(float) for i in trials]))
+    if not visits:
+        raise SystemExit(f"{path}: not enough INJ-1 pre-injection reference trials")
+    centre = np.mean([v.mean(axis=(0, 1)) for v in visits], axis=0)
+    return np.concatenate([v - v.mean(axis=(0, 1)) + centre for v in visits])
 
 
 def offsets(rng, scale):

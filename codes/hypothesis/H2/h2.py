@@ -1,0 +1,435 @@
+"""H2a and H2b, one step at a time. After each step (and each model in step C) it asks to continue.
+
+    python h2.py                             asks which data set, then runs A1 to D4
+    python h2.py --set synthetic             (or --set real)
+    python h2.py --set synthetic --from C    start again at a step
+    python h2.py --set synthetic --model iforest    step C for one model only
+    python h2.py --set synthetic --from E1   H2b (PCA), after A1 to D4
+    python h2.py --set synthetic --yes       no questions
+
+A1 check, A2 scale, B1 model check,
+C  per model: line (C1), false positive rate (C2), final model and scores (C3), true positive rate (C4),
+D1 summary, D2 Wilcoxon (R), D3 AUC (R), D4 verdict (R),
+E1 PCA, E2 scoring with PCA, E3 non-inferiority (R).
+"""
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "H1"))
+from h1 import ALL_FEATURES, REPO, RSCRIPT, go_on, read_windows, saved  # noqa: E402
+
+from models import MODELS  # noqa: E402
+from models.common import fit_inputs, line, trial_median  # noqa: E402
+
+META = ["unit_id", "unit_type", "visit_id", "trial_id", "phase", "fault_type", "pair_id"]
+AMBIENT = ["ambient_temp_mean", "ambient_rh_mean"]
+FAULTS = ["blocked_return_air", "reduced_fan_speed", "loose_front_panel"]
+
+
+# ---- data -------------------------------------------------------------------
+class Data:
+    """Windows ordered by trial (six per trial) and one metadata row per trial."""
+
+    def __init__(self, source):
+        tables = []
+        for name, kind in (("healthy_windows.csv", "healthy"), ("injected_windows.csv", "injected")):
+            t = read_windows(source / name, kind)
+            tables.append(t.sort_values(["unit_id", "trial_id", "window_index"]).reset_index(drop=True))
+        self.healthy, self.injected = tables
+        self.X_healthy, self.X_injected = (t[ALL_FEATURES].to_numpy(float) for t in tables)
+        self.trials_healthy, self.trials_injected = (t.iloc[::6][META].reset_index(drop=True) for t in tables)
+        self.unit_of_window = self.healthy.unit_id.to_numpy()
+        self.unit_of_trial = self.trials_healthy.unit_id.to_numpy()
+        self.units = sorted(set(self.unit_of_trial))
+
+    def fingerprint(self):
+        h = hashlib.sha256()
+        for t in (self.healthy, self.injected):
+            h.update(t[META + ["window_index"] + ALL_FEATURES].to_csv(index=False).encode())
+        return h.hexdigest()
+
+
+class Run:
+    def __init__(self, source, results, only=None, rerun=False, ask=False, which="synthetic"):
+        self.source, self.results, self.only, self.rerun, self.ask = source, results, only, rerun, ask
+        self.which = which
+        self.work = source / "H2"
+        self.work.mkdir(parents=True, exist_ok=True)
+        results.mkdir(parents=True, exist_ok=True)
+        self._data = None
+
+    @property
+    def data(self):
+        if self._data is None:
+            self._data = Data(self.source)
+        return self._data
+
+
+# ---- A and B ----------------------------------------------------------------
+def check(d):
+    """Stops on unusable data; returns the warnings."""
+    both = set(d.healthy.unit_id) & set(d.injected.unit_id)
+    if both:
+        raise SystemExit(f"STOP: units in both files: {sorted(both)}")
+    if len(d.units) < 3:
+        raise SystemExit("STOP: at least 3 healthy units are needed (two are left out at once).")
+    t = d.trials_injected
+    twice = t[t.pair_id.notna() & t.duplicated(["unit_id", "fault_type", "phase", "pair_id"], keep=False)]
+    if len(twice):
+        raise SystemExit(f"STOP: two trials share unit, fault, phase and pair_id: {list(twice.trial_id)[:4]}")
+    missing = [f for f in FAULTS if f not in set(t.fault_type)]
+    if missing:
+        raise SystemExit(f"STOP: no injected trials for {missing}")
+    warnings = []
+    flat = [f for f, sd in zip(ALL_FEATURES, d.X_healthy.std(axis=0)) if not sd > 1e-12]
+    if flat:
+        warnings.append(f"features that never change in the healthy data: {flat}")
+    for unit in sorted(set(t.unit_id)):
+        for fault in FAULTS:
+            rows = t[(t.unit_id == unit) & (t.fault_type == fault)]
+            pre, post = (set(rows[rows.phase == p].pair_id.dropna()) for p in ("pre", "post"))
+            if len(pre & post) != 20 or pre ^ post:
+                warnings.append(f"{unit} {fault}: {len(pre & post)} pairs (20 planned), "
+                                f"{len(pre ^ post)} without a partner")
+    return warnings
+
+
+def step_a1(run):
+    d = run.data
+    warnings = check(d)
+    t = d.trials_injected
+    text = [f"healthy: {len(d.units)} units, {len(d.trials_healthy)} trials, {len(d.healthy)} windows",
+            f"injected: {t.unit_id.nunique()} units, {len(t)} trials, {len(d.injected)} windows",
+            "", "trials per injected unit, fault and phase:",
+            t.groupby(["unit_id", "fault_type", "phase"]).size().to_string(), "",
+            f"warnings: {len(warnings)}"] + [f"  {w}" for w in warnings]
+    path = run.work / "A1_report.txt"
+    path.write_text("\n".join(text) + "\n", encoding="utf-8")
+    print("\n".join(text[:2]))
+    for w in warnings:
+        print("  WARNING:", w)
+    saved(path, "counts and warnings")
+
+
+def step_a2(run):
+    d = run.data
+    inputs = fit_inputs(d.X_healthy)
+    pd.DataFrame({"feature": ALL_FEATURES, "healthy_mean": inputs.mean, "healthy_sd": inputs.sd}).to_csv(
+        run.work / "A2_scaler.csv", index=False)
+    windows = pd.concat([d.healthy, d.injected], ignore_index=True)
+    out = windows[META + ["window_index"]].copy()
+    out[ALL_FEATURES] = inputs(windows[ALL_FEATURES].to_numpy(float))
+    out.to_csv(run.work / "A2_scaled_windows.csv", index=False)
+    saved(run.work / "A2_scaler.csv", "mean and SD of all healthy windows")
+    saved(run.work / "A2_scaled_windows.csv", "for inspection; the left-out turns scale again by themselves")
+
+
+def step_b1(run):
+    d = run.data
+    X = fit_inputs(d.X_healthy)(d.X_healthy)
+    X = X[::max(1, len(X) // 600)]
+    odd = X[:50] + 8.0
+    text, failed = [], []
+    for name, m in MODELS.items():
+        normal = m.score(m.fit(X), X)
+        again = m.score(m.fit(X), X)
+        strange = m.score(m.fit(X), odd)
+        ok = (np.isfinite(normal).all() and np.isfinite(strange).all()
+              and np.median(strange) > np.median(normal) and np.allclose(normal, again))
+        text.append(f"{name:12s} {'OK' if ok else 'FAILED'}  typical score {np.median(normal):.4g}, "
+                    f"obvious outlier {np.median(strange):.4g}")
+        print("  " + text[-1])
+        if not ok:
+            failed.append(name)
+    (run.work / "B1_model_check.txt").write_text("\n".join(text), encoding="utf-8")
+    saved(run.work / "B1_model_check.txt", "model check")
+    if failed:
+        raise SystemExit(f"STOP: model check failed for {failed}")
+
+
+# ---- C ----------------------------------------------------------------------
+def signature(d, module, k):
+    """Changes when the data, the model file, the shared code or k changes."""
+    h = hashlib.sha256(d.fingerprint().encode())
+    for path in (Path(module.__file__), Path(module.__file__).with_name("common.py")):
+        h.update(path.read_bytes())
+    settings = {n: v for n, v in vars(module).items() if n.isupper()}
+    h.update(repr((sorted(settings.items()), k)).encode())
+    return h.hexdigest()
+
+
+def is_done(run, prefix, name, k):
+    path = run.work / f"{prefix}_{name}_done.json"
+    return path.exists() and json.loads(path.read_text())["signature"] == signature(run.data, MODELS[name], k)
+
+
+def score_model(run, name, prefix="C", k=None):
+    """C1 to C4 for one model. prefix E2 and k = number of components for the PCA version."""
+    d, m = run.data, MODELS[name]
+    start = time.time()
+
+    def fit_without(left_out, log=None):
+        keep = ~np.isin(d.unit_of_window, left_out)
+        inputs = fit_inputs(d.X_healthy[keep], k)
+        return inputs, m.fit(inputs(d.X_healthy[keep]), log=log)
+
+    def scores_of(fitted, windows):
+        inputs, model = fitted
+        return trial_median(m.score(model, inputs(windows)))
+
+    def unit_scores(fitted, unit):
+        return scores_of(fitted, d.X_healthy[d.unit_of_window == unit])
+
+    print(f"\n  [{name}] C1: line from leave-one-unit-out ({len(d.units)} turns)", flush=True)
+    held_out = {}
+    for i, u in enumerate(d.units, 1):
+        t0 = time.time()
+        held_out[u] = unit_scores(fit_without([u]), u)
+        print(f"    turn {i:2d}/{len(d.units)}  left out {u:10s} median score {np.median(held_out[u]):9.4f}"
+              f"  {time.time() - t0:5.1f}s", flush=True)
+    pooled = np.concatenate([held_out[u] for u in d.units])
+    tau95, tau85 = line(pooled, 95), line(pooled, 85)
+    healthy = d.trials_healthy.copy()
+    for u in d.units:
+        healthy.loc[d.unit_of_trial == u, "score"] = held_out[u]
+    healthy.to_csv(run.work / f"{prefix}_{name}_healthy_scores.csv", index=False)
+    print(f"    line: tau95 = {tau95:.4f}, tau85 = {tau85:.4f}")
+
+    print(f"  [{name}] C2: false positive rate, nested ({len(d.units)} turns)", flush=True)
+    pairs = {}  # {two units left out: {unit: its trial scores}}
+    fpr_rows, flagged, seen = [], 0, 0
+    for i, u in enumerate(d.units, 1):
+        t0 = time.time()
+        others = [v for v in d.units if v != u]
+        for j, v in enumerate(others, 1):
+            key = frozenset((u, v))
+            if key not in pairs:
+                print(f"    turn {i:2d}: fit {j:2d}/{len(others)}", end="\r", flush=True)
+                fitted = fit_without([u, v])
+                pairs[key] = {w: unit_scores(fitted, w) for w in (u, v)}
+        rest = np.concatenate([pairs[frozenset((u, v))][v] for v in others])
+        own95, own85 = line(rest, 95), line(rest, 85)
+        over95, over85 = held_out[u] > own95, held_out[u] > own85
+        rows = healthy[healthy.unit_id == u].copy()
+        rows["tau95"], rows["tau85"], rows["flag95"], rows["flag85"] = own95, own85, over95, over85
+        fpr_rows.append(rows)
+        flagged, seen = flagged + int(over95.sum()), seen + len(over95)
+        print(f"    turn {i:2d}/{len(d.units)}  {u:10s} line {own95:9.4f}  flagged {int(over95.sum()):3d}/"
+              f"{len(over95):<3d}  running FPR {flagged / seen:6.1%}  {time.time() - t0:6.1f}s", flush=True)
+    fpr = pd.concat(fpr_rows, ignore_index=True)
+    fpr.to_csv(run.work / f"{prefix}_{name}_fpr_trials.csv", index=False)
+
+    print(f"  [{name}] C3: final model on all {len(d.units)} healthy units", flush=True)
+    final = fit_without([], log=lambda text: print(text, flush=True))
+    injected = d.trials_injected.copy()
+    injected["score"] = scores_of(final, d.X_injected)
+    injected.to_csv(run.work / f"{prefix}_{name}_injected_scores.csv", index=False)
+    insample = d.trials_healthy.copy()
+    insample["score"] = scores_of(final, d.X_healthy)
+    insample.to_csv(run.work / f"{prefix}_{name}_insample.csv", index=False)
+    joblib.dump(final, run.work / f"{prefix}_{name}_model.joblib")
+
+    post, pre = injected[injected.phase == "post"], injected[injected.phase == "pre"]
+    rates = {"model": name, "tau95": tau95, "tau85": tau85,
+             "healthy_trials": len(fpr), "healthy_flagged95": int(fpr.flag95.sum()),
+             "fpr95": fpr.flag95.mean(), "fpr85": fpr.flag85.mean(),
+             "post_trials": len(post), "post_flagged95": int((post.score > tau95).sum()),
+             "tpr95": (post.score > tau95).mean(), "tpr85": (post.score > tau85).mean(),
+             "pre_share95": (pre.score > tau95).mean(), "seconds": round(time.time() - start, 1)}
+    pd.DataFrame([rates]).to_csv(run.work / f"{prefix}_{name}_rates.csv", index=False)
+    (run.work / f"{prefix}_{name}_done.json").write_text(json.dumps({"signature": signature(d, m, k)}))
+    print(f"  [{name}] C4: TPR {rates['tpr95']:.1%} ({rates['post_flagged95']}/{len(post)} post trials), "
+          f"FPR {rates['fpr95']:.1%} ({rates['healthy_flagged95']}/{len(fpr)}), "
+          f"pre above line {rates['pre_share95']:.1%}, {rates['seconds']:.0f}s")
+
+
+def step_c(run):
+    check(run.data)
+    names = [run.only] if run.only else list(MODELS)
+    for i, name in enumerate(names):
+        if not run.rerun and is_done(run, "C", name, None):
+            print(f"  [{name}] already done for this data and these settings (use --rerun to repeat)")
+            continue
+        score_model(run, name)
+        if run.ask and i < len(names) - 1 and not go_on(f"Continue with {names[i + 1]}? [Y/n] "):
+            raise SystemExit("Stopped. Run again with --from C; finished models are kept.")
+
+
+# ---- D and E ----------------------------------------------------------------
+def need_scores(run, prefix, name, k=None):
+    if not is_done(run, prefix, name, k):
+        step = "step C" if prefix == "C" else "step E2"
+        raise SystemExit(f"STOP: {name} has no up-to-date scores. Run {step} first.")
+
+
+def step_d1(run):
+    d = run.data
+    injected, insample = d.trials_injected.copy(), d.trials_healthy.copy()
+    summary, per_unit = [], []
+    for name in MODELS:
+        need_scores(run, "C", name)
+        scores = pd.read_csv(run.work / f"C_{name}_injected_scores.csv")
+        injected[f"score_{name}"] = scores.set_index("trial_id").score.reindex(injected.trial_id).to_numpy()
+        inside = pd.read_csv(run.work / f"C_{name}_insample.csv")
+        insample[f"score_{name}"] = inside.set_index("trial_id").score.reindex(insample.trial_id).to_numpy()
+        rates = pd.read_csv(run.work / f"C_{name}_rates.csv").iloc[0]
+        summary.append(rates.to_dict())
+        for unit, t in scores.groupby("unit_id"):
+            post, pre = t[t.phase == "post"].score, t[t.phase == "pre"].score
+            per_unit.append({"model": name, "unit_id": unit, "tpr95": (post > rates.tau95).mean(),
+                             "pre_share95": (pre > rates.tau95).mean(),
+                             "tpr_not_from_fault_alone": bool((pre > rates.tau95).mean() > 0.15)})
+    injected.to_csv(run.work / "C_injected_scores.csv", index=False)
+    insample.to_csv(run.work / "C_insample_healthy.csv", index=False)
+    summary, per_unit = pd.DataFrame(summary), pd.DataFrame(per_unit)
+    summary.to_csv(run.results / "h2a_summary.csv", index=False)
+    per_unit.to_csv(run.results / "h2a_per_unit.csv", index=False)
+
+    ambient = []
+    for unit, t in d.injected.groupby("unit_id"):
+        for f in AMBIENT:
+            low, high = d.healthy[f].min(), d.healthy[f].max()
+            ambient.append({"unit_id": unit, "feature": f, "unit_min": t[f].min(), "unit_max": t[f].max(),
+                            "healthy_min": low, "healthy_max": high,
+                            "share_outside_healthy": ((t[f] < low) | (t[f] > high)).mean()})
+    pd.DataFrame(ambient).to_csv(run.results / "h2a_ambient.csv", index=False)
+
+    show = summary[["model", "fpr95", "tpr95", "pre_share95", "fpr85", "tpr85", "seconds"]]
+    print(show.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+    print()
+    print(per_unit.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+    saved(run.results / "h2a_summary.csv", "TPR and FPR per model")
+    saved(run.results / "h2a_per_unit.csv", "TPR and pre share per injected unit")
+
+
+def r_step(run, step):
+    if not RSCRIPT.exists():
+        raise SystemExit(f"STOP: R was not found at {RSCRIPT}")
+    command = [str(RSCRIPT), str(HERE / "h2_tests.R"), step, run.which, str(run.work), str(run.results)]
+    if subprocess.run(command).returncode != 0:
+        raise SystemExit("STOP: the R script failed (message above).")
+
+
+def r_after_scores(step):
+    def run_step(run):
+        for name in MODELS:
+            need_scores(run, "C", name)
+        r_step(run, step)
+    return run_step
+
+
+def pca_size(d):
+    """Fewest components with at least 95 % of the variance on all healthy windows."""
+    full = fit_inputs(d.X_healthy, k=len(ALL_FEATURES)).pca
+    return int(np.searchsorted(np.cumsum(full.explained_variance_ratio_), 0.95) + 1), full
+
+
+def step_e1(run):
+    d = run.data
+    k, full = pca_size(d)
+    share = full.explained_variance_ratio_
+    names = [f"PC{i + 1}" for i in range(len(share))]
+    pd.DataFrame({"component": names, "explained_variance": share, "cumulative": np.cumsum(share),
+                  "kept": np.arange(len(share)) < k}).to_csv(run.work / "E1_pca.csv", index=False)
+    loadings = pd.DataFrame(full.components_[:k].T, columns=names[:k])
+    loadings.insert(0, "feature", ALL_FEATURES)
+    loadings = pd.concat([loadings, pd.DataFrame([["explained_variance", *share[:k]]], columns=loadings.columns)],
+                         ignore_index=True)
+    loadings.to_csv(run.work / "E1_pca_loadings.csv", index=False)
+    inputs = fit_inputs(d.X_healthy, k)
+    windows = pd.concat([d.healthy, d.injected], ignore_index=True)
+    features = windows[META + ["window_index"]].copy()
+    features[names[:k]] = inputs(windows[ALL_FEATURES].to_numpy(float))
+    features.to_csv(run.work / "E1_pca_features.csv", index=False)
+    print(f"  {k} components keep {np.cumsum(share)[k - 1]:.1%} of the variance")
+    saved(run.work / "E1_pca.csv", "variance of each component")
+    saved(run.work / "E1_pca_features.csv", "components of every window")
+    saved(run.work / "E1_pca_loadings.csv", "weight of each feature in each component")
+
+
+def winner(run):
+    path = run.results / "h2a_auc.csv"
+    if not path.exists():
+        raise SystemExit("STOP: h2a_auc.csv is missing. Run steps A1 to D4 first.")
+    auc = pd.read_csv(path)
+    pooled = auc[auc.unit_id == "pooled"]
+    return pooled.loc[pooled.auc.idxmax(), "model"]
+
+
+def step_e2(run):
+    for name in MODELS:
+        need_scores(run, "C", name)
+    name, k = winner(run), pca_size(run.data)[0]
+    print(f"  model with the highest AUC: {name}; {k} components")
+    if not run.rerun and is_done(run, "E2", name, k):
+        print("  already done for this data and these settings (use --rerun to repeat)")
+    else:
+        score_model(run, name, prefix="E2", k=k)
+
+
+def step_e3(run):
+    name, k = winner(run), pca_size(run.data)[0]
+    need_scores(run, "C", name)
+    need_scores(run, "E2", name, k)
+    (run.work / "E2_winner.txt").write_text(f"{name}\n{k}\n")
+    r_step(run, "h2b")
+
+
+STEPS = {"A1": ("check the data", step_a1), "A2": ("scale", step_a2), "B1": ("model check", step_b1),
+         "C": ("line, FPR, final model and TPR, per model", step_c), "D1": ("summary", step_d1),
+         "D2": ("Wilcoxon (R)", r_after_scores("wilcoxon")), "D3": ("AUC (R)", r_after_scores("auc")),
+         "D4": ("verdict (R)", r_after_scores("verdict")), "E1": ("PCA", step_e1),
+         "E2": ("scoring with PCA", step_e2), "E3": ("non-inferiority (R)", step_e3)}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--set", choices=["real", "synthetic"], dest="which")
+    ap.add_argument("--from", default="A1", dest="start", type=str.upper,
+                    choices=list(STEPS) + ["C1", "C2", "C3", "C4"])
+    ap.add_argument("--model", choices=list(MODELS), help="step C for one model only")
+    ap.add_argument("--rerun", action="store_true", help="repeat models that are already done")
+    ap.add_argument("--yes", action="store_true", help="do not ask between steps")
+    ap.add_argument("--features", help="other folder with the two window files (for tests)")
+    ap.add_argument("--results", help="other results folder (for tests)")
+    args = ap.parse_args(argv)
+    if not args.which:
+        try:
+            args.which = {"r": "real", "s": "synthetic"}[input("Real or synthetic data? [r/s] ").strip().lower()[:1]]
+        except (KeyError, EOFError, KeyboardInterrupt):
+            raise SystemExit("STOP: answer r or s.")
+    sub = "synthetic" if args.which == "synthetic" else ""
+    source = Path(args.features) if args.features else REPO / "experiment" / "features" / sub
+    results = Path(args.results) if args.results else REPO / "results" / sub / "H2"
+    run = Run(source, results, only=args.model, rerun=args.rerun, ask=not args.yes, which=args.which)
+
+    start = "C" if args.start.startswith("C") else args.start
+    if args.model and start in ("A1", "A2", "B1"):
+        start = "C"
+    order = list(STEPS)
+    end = order.index("E3") if start.startswith("E") else order.index("D4")
+    todo = order[order.index(start):end + 1]
+    if args.model:
+        todo = ["C"]
+    for i, key in enumerate(todo):
+        name, step = STEPS[key]
+        print(f"\nStep {key}: {name}", flush=True)
+        step(run)
+        if i < len(todo) - 1 and not args.yes and not go_on(f"Continue to step {todo[i + 1]}? [Y/n] "):
+            print(f"Stopped. To go on later: python {Path(__file__).name} --set {args.which} --from {todo[i + 1]}")
+            return
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()

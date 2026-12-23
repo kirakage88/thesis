@@ -1,0 +1,46 @@
+{
+  "unit_id": "INJ-1",
+  "session_id": "20261222_212228",
+  "unit_type": "injected",
+  "visit_id": "2",
+  "phase": "recovery",
+  "fault_type": "blocked_return_air",
+  "location": "residential",
+  "setpoint_meta": "20",
+  "room_air_speed": "",
+  "room_air_speed_method": "",
+  "packets_received": {
+    "1": 35,
+    "3": 139,
+    "4": 34
+  },
+  "missing_nodes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "sensor_problems": [],
+  "trial_id": 45846,
+  "start_utc_ms": 1797945845102,
+  "aborted": true,
+  "receiver_lost": null,
+  "invalid": true,
+  "start_utc": "2026-12-22T13:24:05.102000+00:00",
+  "start_spread_ms": 8.054,
+  "clock_offset_ms": -102,
+  "nodes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "duplicates_removed": 0,
+  "current_boots": 1,
+  "probe_readings": 35,
+  "fake_data": false,
+  "complete": false,
+  "invalid_reason": "aborted by the researcher; node 1 350/600 samples; node 2 335/600 samples; node 3 3475/6000 samples; node 4 340/600 samples",
+  "invalid_by": "auto",
+  "invalid_at": "2026-12-22T21:24:40"
+}

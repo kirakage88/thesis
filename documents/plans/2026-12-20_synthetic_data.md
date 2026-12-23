@@ -9,7 +9,7 @@ Date: 2026-12-20. Purpose: test the scoring pipeline and the R tests before real
 
 ## Reference
 
-`experiment/features/injected_windows.csv`, unit INJ-1, visit 1, leaving out the first 4 trials (not stabilized). Its mean is the baseline; whole trials of its window-to-window residuals are resampled, which keeps the relations between features.
+Changed 2026-12-23 (the visit 1 trials used before no longer exist). `experiment/features/injected_windows.csv`, unit INJ-1, `pre` phase of every visit, leaving out the first 4 trials of each visit (not stabilized). Each visit is moved to the average of the visit means; that average is the baseline, and whole trials of the window-to-window residuals are resampled, which keeps the relations between features.
 
 ## Design
 

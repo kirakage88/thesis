@@ -5,7 +5,7 @@
   "strength": 1.0,
   "visits": 2,
   "seed": 1,
-  "reference_trials": 16,
+  "reference_trials": 32,
   "unit_sd": {
     "ambient_temp_mean": 1.0,
     "ambient_rh_mean": 4.0,

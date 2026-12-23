@@ -684,6 +684,19 @@ def unit_setup(args):
     return meta
 
 
+def show_metadata(meta, out_dir):
+    """Print the details that the next trial will be saved with, so a wrong entry is seen before recording."""
+    print("\n  Metadata for the next trial:")
+    if not meta:
+        print("    none (test run without units)")
+    for k in (["session_id"] if meta else []) + META_FIELDS:
+        if meta:
+            print(f"    {k:22s} {meta.get(k) or '(blank)'}")
+    print(f"    {'data folder':22s} {out_dir}")
+    if meta.get("unit_id"):
+        print(f"    {'valid trials so far':22s} {count_valid(out_dir, meta)} of {expected_trials(meta.get('phase'))}")
+
+
 def reopen(port, wait_s=60):
     """Open the receiver's COM port again after the cable was pulled. Returns True when it is back."""
     if isinstance(port, NoPort):
@@ -1064,6 +1077,7 @@ def session(port, args):
                     print("  Units are not used in this test run (start the logger with --unit-id to use them).")
             elif cmd == "c":
                 check_connections(port, args.nodes, last=last)
+                show_metadata(meta, args.out)
             elif cmd == "l":
                 live_view(port, args.nodes)
             elif cmd == "a":

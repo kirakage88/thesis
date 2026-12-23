@@ -8,6 +8,7 @@ Raw trial files are only read. calibration.json (next to this script) holds the 
 """
 import argparse
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -198,6 +199,17 @@ def find_trials(data):
     return sorted(units + loose, key=lambda p: (p.parent.name, p.name))
 
 
+def natural(text):
+    """Sort key that reads digit runs as numbers: visit 2 before 10, unit S2-1 before S10-1."""
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p.lower()) for p in re.findall(r"\d+|\D+", str(text))]
+
+
+def window_order(row):
+    """Order of the output rows: unit, visit, phase (pre, post, recovery), then trial time and window."""
+    phase = PHASES.index(row["phase"]) if row["phase"] in PHASES else 0  # healthy rows are all "normal"
+    return natural(row["unit_id"]), natural(row["visit_id"]), phase, row["trial_id"], row["window_index"]
+
+
 def extract(data, out, cfg, unit=None):
     """Read every trial under `data` and rebuild the outputs in `out`. Returns (rows by unit type, skipped, trials used)."""
     data, out = Path(data), Path(out)
@@ -219,8 +231,7 @@ def extract(data, out, cfg, unit=None):
     out.mkdir(parents=True, exist_ok=True)
     suffix = f"_{unit}" if unit else ""
     for kind, kind_rows in rows.items():
-        table = pd.DataFrame(kind_rows, columns=META_COLUMNS + FEATURE_COLUMNS)
-        table = table.sort_values(["unit_id", "trial_id", "window_index"])
+        table = pd.DataFrame(sorted(kind_rows, key=window_order), columns=META_COLUMNS + FEATURE_COLUMNS)
         table.to_csv(out / f"{kind}_windows{suffix}.csv", index=False)
     pd.DataFrame(skipped, columns=["unit_id", "trial", "reason"]).to_csv(out / f"skipped{suffix}.csv", index=False)
     used_constants = {"run_at": datetime.now().isoformat(timespec="seconds"), "data_folder": str(data), **cfg}

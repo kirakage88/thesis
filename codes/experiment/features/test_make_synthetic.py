@@ -1,7 +1,10 @@
 """python -m unittest test_make_synthetic"""
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 import make_synthetic as ms
 from extract_features import FEATURE_COLUMNS, META_COLUMNS
@@ -28,6 +31,19 @@ class Synthetic(unittest.TestCase):
 
     def test_rerun_identical(self):
         self.assertTrue(ms.build(self.reference)["injected"].equals(self.data["injected"]))
+
+    def test_reference_is_settled_pre_trials_without_visit_offsets(self):
+        rows = [{"unit_id": "INJ-1", "visit_id": v, "phase": phase, "trial_id": f"v{v}{phase}{k}",
+                 "timestamp": f"2026-12-21T12:{k:02d}", "window_index": w,
+                 **{c: 10.0 * v + (99 if phase == "post" or k < ms.SKIP_FIRST else k) for c in FEATURE_COLUMNS}}
+                for v in (2, 3) for phase in ("pre", "post") for k in range(6) for w in range(6)]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "windows.csv"
+            pd.DataFrame(rows).to_csv(path, index=False)
+            reference = ms.load_reference(path)
+        self.assertEqual(reference.shape, (4, 6, 20))
+        # trials 4 and 5 of each visit, centred on (24.5 + 34.5) / 2
+        np.testing.assert_allclose(reference[:, 0, 0], [29, 30, 29, 30])
 
     def test_fault_only_in_post(self):
         def change(table, fault):
