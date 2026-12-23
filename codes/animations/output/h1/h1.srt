@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:05,000
+First question: do the sensors react to a fault?
+
+2
+00:00:05,000 --> 00:00:10,000
+Three faults: blocked air, slow fan, loose panel.
+
+3
+00:00:10,000 --> 00:00:15,000
+We record before, with, and after each fault.
+
+4
+00:00:15,000 --> 00:00:20,000
+Each sensor group is compared, before against with.
+
+5
+00:00:20,000 --> 00:00:25,000
+Next question: does adding vibration help?
+
+6
+00:00:25,000 --> 00:00:30,000
+We run it with and without vibration, then compare.

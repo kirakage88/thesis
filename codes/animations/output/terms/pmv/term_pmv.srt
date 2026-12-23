@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:05,000
+How warm does a room feel to people?
+
+2
+00:00:05,000 --> 00:00:10,000
+PMV predicts the average vote of a group.
+
+3
+00:00:10,000 --> 00:00:15,000
+Minus three is cold. Plus three is hot.
+
+4
+00:00:15,000 --> 00:00:20,000
+Zero means neutral.
+
+5
+00:00:20,000 --> 00:00:25,000
+It uses air temperature, humidity and air speed.
+
+6
+00:00:25,000 --> 00:00:30,000
+Also how active you are, and what you wear.
+
+7
+00:00:30,000 --> 00:00:35,000
+We fix those: seated work, light clothes.
+
+8
+00:00:35,000 --> 00:00:40,000
+So one number stands for how the room feels.

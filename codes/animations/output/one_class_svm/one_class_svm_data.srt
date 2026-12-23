@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:05,000
+This aircon looks fine. But is it behaving normally?
+
+2
+00:00:05,000 --> 00:00:10,000
+Every 10 seconds of readings becomes one dot.
+
+3
+00:00:10,000 --> 00:00:15,000
+The model only ever learns from healthy units.
+
+4
+00:00:15,000 --> 00:00:20,000
+It draws a boundary around the healthy dots.
+
+5
+00:00:20,000 --> 00:00:25,000
+A dot far outside that boundary is unusual.
+
+6
+00:00:25,000 --> 00:00:30,000
+Unusual enough to cross the line? Check that unit.

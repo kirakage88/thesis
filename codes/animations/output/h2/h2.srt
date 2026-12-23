@@ -1,0 +1,39 @@
+1
+00:00:00,000 --> 00:00:05,000
+Second question: which model can we trust?
+
+2
+00:00:05,000 --> 00:00:10,000
+All four learn from healthy units only.
+
+3
+00:00:10,000 --> 00:00:15,000
+To pass, catch at least 80% of fault trials.
+
+4
+00:00:15,000 --> 00:00:20,000
+And raise false alarms on 15% of healthy ones at most.
+
+5
+00:00:20,000 --> 00:00:25,000
+Why both? Think of a 38 degree fever line.
+
+6
+00:00:25,000 --> 00:00:30,000
+All rise from 36.5 to about 37.3.
+
+7
+00:00:30,000 --> 00:00:35,000
+The Wilcoxon test passes: the rise is real.
+
+8
+00:00:35,000 --> 00:00:40,000
+Detection fails: nobody crosses the line.
+
+9
+00:00:40,000 --> 00:00:45,000
+Then we compress the 20 numbers using PCA.
+
+10
+00:00:45,000 --> 00:00:50,000
+It passes if it loses less than 0.03 in AUC.

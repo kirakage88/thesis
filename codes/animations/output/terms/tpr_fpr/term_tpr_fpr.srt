@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:05,000
+Think of a smoke alarm.
+
+2
+00:00:05,000 --> 00:00:10,000
+A real fire that rings it is a catch.
+
+3
+00:00:10,000 --> 00:00:15,000
+Burnt toast that rings it is a false alarm.
+
+4
+00:00:15,000 --> 00:00:20,000
+TPR: of all real fires, how many were caught?
+
+5
+00:00:20,000 --> 00:00:25,000
+FPR: of all harmless cases, how many rang?
+
+6
+00:00:25,000 --> 00:00:30,000
+For us, fire means fault, and toast means healthy.
+
+7
+00:00:30,000 --> 00:00:35,000
+We want 80% caught, and 15% false alarms at most.

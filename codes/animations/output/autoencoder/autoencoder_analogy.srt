@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:05,000
+Can an artist redraw someone from a few notes?
+
+2
+00:00:05,000 --> 00:00:10,000
+The artist practises only on the usual classmates.
+
+3
+00:00:10,000 --> 00:00:15,000
+Each face is squeezed into a few short notes.
+
+4
+00:00:15,000 --> 00:00:20,000
+Then it is drawn again from those notes alone.
+
+5
+00:00:20,000 --> 00:00:25,000
+The unusual one comes out wrong.
+
+6
+00:00:25,000 --> 00:00:30,000
+Our aircon readings are redrawn the same way.

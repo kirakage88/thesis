@@ -1,0 +1,47 @@
+1
+00:00:00,000 --> 00:00:05,000
+What does AUC tell us?
+
+2
+00:00:05,000 --> 00:00:10,000
+Take one trial with a fault, and one without.
+
+3
+00:00:10,000 --> 00:00:15,000
+Did the model score the fault one higher?
+
+4
+00:00:15,000 --> 00:00:20,000
+Now try every possible pair.
+
+5
+00:00:20,000 --> 00:00:25,000
+AUC is the share of pairs it gets right.
+
+6
+00:00:25,000 --> 00:00:30,000
+Now draw it. Slide a line from high to low.
+
+7
+00:00:30,000 --> 00:00:35,000
+Each fault dot it passes: the curve steps up.
+
+8
+00:00:35,000 --> 00:00:40,000
+Each healthy dot it passes: a step right.
+
+9
+00:00:40,000 --> 00:00:45,000
+The area under it, the integral, is the AUC.
+
+10
+00:00:45,000 --> 00:00:50,000
+Each square is one pair. Same 15 of 16.
+
+11
+00:00:50,000 --> 00:00:55,000
+One means perfect. A half is a coin toss.
+
+12
+00:00:55,000 --> 00:01:00,000
+It judges the ranking, before any line is drawn.

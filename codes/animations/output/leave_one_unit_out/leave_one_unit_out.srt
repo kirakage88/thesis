@@ -1,0 +1,63 @@
+1
+00:00:00,000 --> 00:00:05,000
+Where should the alarm line go?
+
+2
+00:00:05,000 --> 00:00:10,000
+Easy idea: score the units the model learned from.
+
+3
+00:00:10,000 --> 00:00:15,000
+But it knows them, so those scores look too good.
+
+4
+00:00:15,000 --> 00:00:20,000
+So hide one unit, and train on the other 19.
+
+5
+00:00:20,000 --> 00:00:25,000
+Score the hidden unit. Then hide the next one.
+
+6
+00:00:25,000 --> 00:00:30,000
+After 20 turns, every score is from an unseen unit.
+
+7
+00:00:30,000 --> 00:00:35,000
+The line sits at the 95th percentile of those scores.
+
+8
+00:00:35,000 --> 00:00:40,000
+Counting false alarms has one more catch.
+
+9
+00:00:40,000 --> 00:00:45,000
+Unit 1's own scores helped to place that line.
+
+10
+00:00:45,000 --> 00:00:50,000
+Like a student helping to set the passing mark.
+
+11
+00:00:50,000 --> 00:00:55,000
+So we go one level deeper: a loop inside a loop.
+
+12
+00:00:55,000 --> 00:01:00,000
+Set unit 1 aside. It is the one judged.
+
+13
+00:01:00,000 --> 00:01:05,000
+Then hide one of the other 19, and train on 18.
+
+14
+00:01:05,000 --> 00:01:10,000
+Do all 19, and the line ignores unit 1.
+
+15
+00:01:10,000 --> 00:01:15,000
+Now test unit 1. Above the line: false alarm.
+
+16
+00:01:15,000 --> 00:01:20,000
+Do this for all 20 units, and count the share flagged.

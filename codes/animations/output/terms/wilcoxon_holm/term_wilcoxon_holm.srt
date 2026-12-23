@@ -1,0 +1,59 @@
+1
+00:00:00,000 --> 00:00:05,000
+Did the fault really change the readings?
+
+2
+00:00:05,000 --> 00:00:10,000
+Compare each before with its after, pair by pair.
+
+3
+00:00:10,000 --> 00:00:15,000
+The usual tool for this is the paired t-test.
+
+4
+00:00:15,000 --> 00:00:20,000
+But it expects the changes to form a bell shape.
+
+5
+00:00:20,000 --> 00:00:25,000
+Our scores may lean one way, with wild values.
+
+6
+00:00:25,000 --> 00:00:30,000
+So we do not assume a bell shape at all.
+
+7
+00:00:30,000 --> 00:00:35,000
+Wilcoxon is the non-parametric partner. It ranks.
+
+8
+00:00:35,000 --> 00:00:40,000
+If it were a bell after all, we lose very little.
+
+9
+00:00:40,000 --> 00:00:45,000
+Rank the changes from smallest to largest.
+
+10
+00:00:45,000 --> 00:00:50,000
+Add up the ranks that went up, and down.
+
+11
+00:00:50,000 --> 00:00:55,000
+If nearly all went up, luck is unlikely.
+
+12
+00:00:55,000 --> 00:01:00,000
+That chance is the p-value. Small is convincing.
+
+13
+00:01:00,000 --> 00:01:05,000
+But run 15 tests, and one may win by luck.
+
+14
+00:01:05,000 --> 00:01:10,000
+Holm sets a stricter bar, strongest result first.
+
+15
+00:01:10,000 --> 00:01:15,000
+At the first one that fails, we stop.

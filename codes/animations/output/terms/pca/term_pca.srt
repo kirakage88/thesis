@@ -1,0 +1,47 @@
+1
+00:00:00,000 --> 00:00:05,000
+Twenty numbers are a lot to look at.
+
+2
+00:00:05,000 --> 00:00:10,000
+Many of them rise and fall together.
+
+3
+00:00:10,000 --> 00:00:15,000
+PCA finds the direction with the most spread.
+
+4
+00:00:15,000 --> 00:00:20,000
+Then the next one, at a right angle.
+
+5
+00:00:20,000 --> 00:00:25,000
+Like choosing the best angle for a shadow.
+
+6
+00:00:25,000 --> 00:00:30,000
+We keep enough to cover 95% of the spread.
+
+7
+00:00:30,000 --> 00:00:35,000
+Fewer numbers, nearly the same picture.
+
+8
+00:00:35,000 --> 00:00:40,000
+Think of compressing a photo, a grid of numbers.
+
+9
+00:00:40,000 --> 00:00:45,000
+It splits into layers, most important first.
+
+10
+00:00:45,000 --> 00:00:50,000
+Add the layers back, and the picture sharpens.
+
+11
+00:00:50,000 --> 00:00:55,000
+A few layers already look like the original.
+
+12
+00:00:55,000 --> 00:01:00,000
+Tiny details go last. So might a small fault.
