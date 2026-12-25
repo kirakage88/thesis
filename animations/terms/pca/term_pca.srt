@@ -20,28 +20,48 @@ Like choosing the best angle for a shadow.
 
 6
 00:00:25,000 --> 00:00:30,000
-We keep enough to cover 95% of the spread.
+Each PC is a weighted mix of the numbers.
 
 7
 00:00:30,000 --> 00:00:35,000
-Fewer numbers, nearly the same picture.
+The weights are loadings. Most spread wins.
 
 8
 00:00:35,000 --> 00:00:40,000
-Think of compressing a photo, a grid of numbers.
+Square a loading to get its percentage.
 
 9
 00:00:40,000 --> 00:00:45,000
-It splits into layers, most important first.
+Within one PC, the percentages add to 100.
 
 10
 00:00:45,000 --> 00:00:50,000
-Add the layers back, and the picture sharpens.
+A big share does not prove it spots faults.
 
 11
 00:00:50,000 --> 00:00:55,000
-A few layers already look like the original.
+We keep enough to cover 95% of the spread.
 
 12
 00:00:55,000 --> 00:01:00,000
+Fewer numbers, nearly the same picture.
+
+13
+00:01:00,000 --> 00:01:05,000
+Think of compressing a photo, a grid of numbers.
+
+14
+00:01:05,000 --> 00:01:10,000
+It splits into layers, most important first.
+
+15
+00:01:10,000 --> 00:01:15,000
+Add the layers back, and the picture sharpens.
+
+16
+00:01:15,000 --> 00:01:20,000
+A few layers already look like the original.
+
+17
+00:01:20,000 --> 00:01:25,000
 Tiny details go last. So might a small fault.

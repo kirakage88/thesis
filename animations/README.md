@@ -23,7 +23,7 @@ Listed in the order they were first made; later additions to a clip keep its num
 | 15 | [`term_tpr_fpr`](output/terms/tpr_fpr/term_tpr_fpr.mp4) | `terms/tpr_fpr` | 35 s | catches and false alarms, as a smoke alarm |
 | 16 | [`term_wilcoxon_holm`](output/terms/wilcoxon_holm/term_wilcoxon_holm.mp4) | `terms/wilcoxon_holm` | 75 s | why Wilcoxon and not a paired t-test, then Holm correction |
 | 17 | [`term_bootstrap`](output/terms/bootstrap/term_bootstrap.mp4) | `terms/bootstrap` | 60 s | redrawing the data to get an uncertainty range, and what 95% does and does not mean |
-| 18 | [`term_pca`](output/terms/pca/term_pca.mp4) | `terms/pca` | 60 s | fewer numbers, nearly the same picture, shown with photo compression |
+| 18 | [`term_pca`](output/terms/pca/term_pca.mp4) | `terms/pca` | 85 s | fewer numbers, loadings and their percentages, then photo compression |
 | 19 | [`term_pmv`](output/terms/pmv/term_pmv.mp4) | `terms/pmv` | 40 s | how warm a room feels, as one number |
 | 20 | [`term_z_score`](output/terms/z_score/term_z_score.mp4) | `terms/z_score` | 35 s | how unusual a reading is |
 | 21 | [`term_esp_now`](output/terms/esp_now/term_esp_now.mp4) | `terms/esp_now` | 40 s | how the boards send readings |

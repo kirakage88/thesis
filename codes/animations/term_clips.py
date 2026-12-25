@@ -646,7 +646,8 @@ class Bootstrap(Term):
 
 class Pca(Term):
     clip = "term_pca"
-    scenes = ("many", "together", "first", "second", "shadow", "keep", "fewer",
+    scenes = ("many", "together", "first", "second", "shadow", "mix", "weights", "square",
+              "shares", "caution", "keep", "fewer",
               "photo", "layers", "sharpen", "enough", "detail")
 
     def many(self):
@@ -685,6 +686,56 @@ class Pca(Term):
         self.play(FadeOut(self.line2, self.tag2), run_time=0.4)
         flat = [self.centre + np.dot([px, py, 0], self.axis1) * self.axis1 for px, py in self.points]
         self.play(*[d.animate.move_to(p) for d, p in zip(self.dots, flat)], run_time=2.2)
+
+    # PC1 of an invented five-number example
+    LOADINGS = (0.564, 0.541, 0.496, 0.279, 0.256)
+
+    def formula(self, weights):
+        terms = VGroup(*[words(f"{w} × {name}", 32, ORANGE if w == "?" else INK)
+                         for w, name in zip(weights, "ABCDE")])
+        for term in terms[1:]:
+            term.become(VGroup(words("+", 32, MUTED), term.copy()).arrange(RIGHT, buff=0.22))
+        return VGroup(words("PC1 =", 34, ORANGE), *terms).arrange(RIGHT, buff=0.22).move_to(UP * 0.6)
+
+    def mix(self):
+        self.clear_stage()
+        self.recipe = self.formula("?????")
+        head = title("invented example: five numbers, A to E", 2.6, 26, MUTED)
+        self.play(FadeIn(head), run_time=0.5)
+        self.play(FadeIn(self.recipe), run_time=1.0)
+
+    def weights(self):
+        filled = self.formula([f"{w:.3f}" for w in self.LOADINGS])
+        self.play(FadeOut(self.recipe), FadeIn(filled), run_time=1.0)
+        self.recipe = filled
+        self.play(FadeIn(words("these five weights are the loadings of PC1 (its eigenvector)", 26, GREEN)
+                         .move_to(DOWN * 0.7)), run_time=0.8)
+
+    def square(self):
+        self.clear_stage()
+        step = words("A:   0.564 × 0.564 = 0.318", 40).move_to(UP * 0.8)
+        result = words("31.8% of PC1", 48, GREEN).move_to(DOWN * 0.6)
+        self.play(FadeIn(step), run_time=0.8)
+        self.play(FadeIn(result, scale=1.3), run_time=0.8)
+
+    def shares(self):
+        self.clear_stage()
+        bars = VGroup()
+        for i, (name, w) in enumerate(zip("ABCDE", self.LOADINGS)):
+            share = 100 * w ** 2
+            height = 0.11 * share
+            x = -4 + 2 * i
+            bar = Rectangle(width=1.1, height=height, color=BLUE, fill_opacity=0.85, stroke_width=0)
+            bar.move_to([x, -1.7 + height / 2, 0])
+            bars.add(VGroup(bar, words(f"{share:.1f}%", 28).next_to(bar, UP, buff=0.15),
+                            words(name, 28, MUTED).move_to([x, -2.0, 0])))
+        head = title("share of each number in PC1 (total 100%, after rounding)", 2.6, 26, MUTED)
+        self.play(FadeIn(head), LaggedStart(*[FadeIn(b, shift=UP * 0.2) for b in bars], lag_ratio=0.2),
+                  run_time=2.0)
+
+    def caution(self):
+        self.play(FadeIn(words("PCA never sees which trials had a fault", 28, RED).move_to([3.0, 1.9, 0])),
+                  run_time=0.8)
 
     def keep(self):
         self.clear_stage()
