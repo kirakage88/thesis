@@ -7,7 +7,7 @@ import { StatusDot } from './cards';
 import { Chart, type Plot } from './Chart';
 import shell from './dashboard.module.css';
 import css from './pages.module.css';
-import { day, GROUPS, LIMIT, moment, type Notice, NOTICES, type Trial, type Unit } from './sample';
+import { day, GROUPS, LIMIT, moment, type Notice, type Trial, type Unit } from './data';
 
 export const SAYS = { alert: 'Above the limit', watch: 'Close to the limit', offline: 'No data' } as const;
 export const when = ({ start, end }: Notice) => {
@@ -63,16 +63,23 @@ function Detail({ notice, checked, onCheck, onOpen }: { notice: Notice; checked:
   );
 }
 
-interface Props { notice: Notice; checked: ReadonlySet<string>; onPick: (n: Notice) => void; onCheck: (n: Notice) => void; onOpen: (u: Unit) => void }
+interface Props { notices: Notice[]; notice: Notice | null; checked: ReadonlySet<string>; isOpen: (n: Notice) => boolean; onPick: (n: Notice) => void; onCheck: (n: Notice) => void; onOpen: (u: Unit) => void }
 
-export function Alerts({ notice, checked, onPick, onCheck, onOpen }: Props) {
-  const isOpen = (n: Notice) => !n.end && !checked.has(n.id);
-  const groups = { open: NOTICES.filter(isOpen), closed: NOTICES.filter(n => !isOpen(n)) };
-  const [tab, setTab] = useState<keyof typeof groups>(isOpen(notice) ? 'open' : 'closed');
+type Side = 'open' | 'closed';
+
+export function Alerts({ notices, notice, checked, isOpen, onPick, onCheck, onOpen }: Props) {
+  const groups = { open: notices.filter(isOpen), closed: notices.filter(n => !isOpen(n)) };
+  const side: Side = notice && !isOpen(notice) ? 'closed' : 'open', now = notice && notice.id + side;
+  const [tab, setTab] = useState<Side>(side);
+  // The tab follows the selected alert: when another one is picked elsewhere, and when it opens or closes.
+  const [followed, setFollowed] = useState(now);
+  if (followed !== now) { setFollowed(now); setTab(side); }
   const rows = groups[tab];
   const detail = useRef<HTMLDivElement>(null);
   // On a tablet the details are below the list.
   const pick = (n: Notice) => { onPick(n); if (matchMedia('(max-width: 900px)').matches) detail.current?.scrollIntoView({ block: 'start' }); };
+  // After checking one, the next open alert is selected.
+  const check = (n: Notice) => { const next = groups.open.find(x => x !== n); onCheck(n); if (isOpen(n) && next) onPick(next); };
   const tabs = [{ id: 'open', label: `Open ${groups.open.length}` }, { id: 'closed', label: `Closed ${groups.closed.length}` }] as const;
   return (
     <>
@@ -91,7 +98,7 @@ export function Alerts({ notice, checked, onPick, onCheck, onOpen }: Props) {
             ))}
           </ol>
         )}
-        <div ref={detail} className={css.holder}><Detail key={notice.id} notice={notice} checked={checked.has(notice.id)} onCheck={() => onCheck(notice)} onOpen={onOpen} /></div>
+        {notice && rows.includes(notice) && <div ref={detail} className={css.holder}><Detail key={notice.id} notice={notice} checked={checked.has(notice.id)} onCheck={() => check(notice)} onOpen={onOpen} /></div>}
       </div>
     </>
   );

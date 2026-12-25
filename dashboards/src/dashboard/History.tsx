@@ -8,19 +8,20 @@ import css from './pages.module.css';
 import type { State } from './state';
 import { Key, monthName, trialsIn, UnitPicker, YearOfWeeks } from './Year';
 
-export function History({ unit, month, setMonth, chooseForHistory }: State) {
-  const plot = useMemo(() => timePlot(`Every trial of ${unit.id} in ${monthName(month)}`, trialsIn(unit, month)), [unit, month]);
+export function History({ unit, calendar, month, setMonth, chooseForHistory }: State) {
+  const name = monthName(calendar, month);
+  const plot = useMemo(() => timePlot(`Every trial of ${unit.id} in ${name}`, trialsIn(calendar, unit, month)), [unit, calendar, month, name]);
   return (
     <>
       <div className={shell.head}><h1>History</h1><UnitPicker unit={unit} onChoose={chooseForHistory} /></div>
       <div className={`${shell.panel} ${css.month}`}>
         <section className={`card in ${css.days}`} style={vars({ '--i': 1 })}>
-          <YearOfWeeks unit={unit} month={month} onMonth={setMonth} />
+          <YearOfWeeks unit={unit} calendar={calendar} month={month} onMonth={setMonth} />
           <Key />
         </section>
         <section className={`card frost in ${shell.hero}`} style={vars({ '--i': 2 })}>
-          <h2>{monthName(month)}, every trial</h2>
-          <div className={`${shell.plots} ${css.full}`}><div><Chart plot={plot} bars={false} /></div></div>
+          <h2>{name}, every trial</h2>
+          {plot.x.length > 0 ? <div className={`${shell.plots} ${css.full}`}><div><Chart plot={plot} bars={false} /></div></div> : <p className={shell.none}>No trials in {name}</p>}
         </section>
       </div>
     </>

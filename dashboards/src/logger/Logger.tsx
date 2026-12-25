@@ -25,7 +25,7 @@ export function Logger({ api, edit }: { api: LoggerApi; edit: EditApi }) {
   return (
     <div className={css.page}>
       <header className={css.top}>
-        <a className={css.logo} href="/" aria-label="Style sheet"><Logo size="100%" /></a>
+        <span className={css.logo}><Logo size="100%" /></span>
         <div className={css.title}><h1>Trial logger</h1>{mode && <p className="small">{NOTE[mode]}</p>}</div>
         <Tabs label="Logger" tabs={TABS} current={tab} onChange={setTab} className={css.tabs} />
         <ThemeButton />

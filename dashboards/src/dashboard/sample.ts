@@ -1,34 +1,7 @@
 // Made-up numbers for looking at the layout. The unit names are real (documents/floorplan/), the values are not:
-// nothing here was measured; replaced by source.ts when real scores exist.
+// nothing here was measured. source.ts hands them to the pages.
 import type { Status } from '../shared/status';
-
-export type Group = 'ambient' | 'thermal' | 'current' | 'vibration' | 'airflow';
-export const GROUPS: Record<Group, string> = { ambient: 'Ambient', thermal: 'Thermal', current: 'Current', vibration: 'Vibration', airflow: 'Airflow' };
-/** The names of each group's `figures`, in order. */
-export const FEATURES: Record<Group, string[]> = {
-  ambient: ['Room temperature', 'Humidity'],
-  thermal: ['Inlet', 'Outlet', 'Coil', 'Inlet − outlet'],
-  current: ['Average', 'Variation', 'Trend'],
-  vibration: ['Strength', 'Sharpness', 'Peak frequency'],
-  airflow: ['Average', 'Variation'],
-};
-export const LIMIT = 1;
-
-/** One reading per second of the latest trial. */
-export interface Channel { label: string; unit: string; digits: number; values: number[] }
-/** One number per trial; the last one is the latest trial. */
-export interface Figure { value: number; unit: string; digits: number; usual: readonly [number, number]; trials: number[] }
-export interface Trial { time: Date; score: number }
-export interface Unit {
-  id: string; status: Status; lastTrial: string;
-  /** Every trial of the year, oldest first. */
-  history: Trial[];
-  /** The last 20 of them. */
-  scores: number[];
-  distance: Record<Group, number>;
-  channels: Record<Group, Channel[]>;
-  figures: Record<Group, Figure[]>;
-}
+import { arrange, type Channel, type Data, type Figure, furthest, type Group, GROUPS, LIMIT, mean, moment, type Notice, type Unit } from './data';
 
 const NORMAL = {
   room: 26.4, humidity: 52, inlet: 25.6, outlet: 14.4, coil: 11.2, current: 4.62, currentNoise: 0.035, currentSlope: 0.02,
@@ -67,15 +40,10 @@ function randomFrom(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
   };
 }
-export const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 const spread = (v: number[]) => { const m = mean(v); return Math.sqrt(mean(v.map(x => (x - m) ** 2))); };
 
-export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export const day = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
-export const moment = (d: Date) => `${day(d)}, ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
-
 /** The days of the last 12 months up to today, oldest first. */
-export const DAYS = Array.from({ length: 359 }, (_, i) => new Date(2026, 0, 1 + i));
+const DAYS = Array.from({ length: 359 }, (_, i) => new Date(2026, 0, 1 + i));
 
 /** No trials on Sundays, at New Year and in Holy Week. */
 const closed = (d: Date) => d.getDay() === 0 || (d.getMonth() === 0 && d.getDate() < 5) || (d.getMonth() === 3 && d.getDate() >= 2 && d.getDate() <= 4);
@@ -142,28 +110,10 @@ function build({ id, status, last, score, past, distance, change }: Recipe, seed
   };
 }
 
-export const UNITS = RECIPES.map(build);
-
-/** The sensor group furthest from normal. */
-export const furthest = (u: Unit) => (Object.keys(GROUPS) as Group[]).reduce((a, b) => (u.distance[b] > u.distance[a] ? b : a));
-
-const WORST: Status[] = ['alert', 'watch', 'offline', 'normal'];
-/** Worst first; within a status, the highest score first. */
-export const RANKED = [...UNITS].sort((a, b) => WORST.indexOf(a.status) - WORST.indexOf(b.status) || b.scores[19] - a.scores[19]);
-
-/** One stretch of trials that needed attention. `end` is null while it goes on. */
-export interface Notice {
-  id: string; unit: Unit; status: 'alert' | 'watch' | 'offline';
-  start: Date; end: Date | null;
-  /** First and last trial, as places in `unit.history`. */
-  from: number; to: number;
-  high: number; group: Group | null;
-}
-
 function noticesOf(unit: Unit, { past }: Recipe): Notice[] {
   const { history, status } = unit, final = history.length - 1;
   const notice = (kind: Notice['status'], from: number, to: number, ended: boolean, group: Group | null): Notice => ({
-    id: `${unit.id}-${kind}-${from}`, unit, status: kind, from, to, group,
+    id: `${unit.id}-${kind}-${history[from].time.getTime()}`, unit, status: kind, from, to, group,
     start: history[from].time, end: ended ? history[to].time : null, high: Math.max(...history.slice(from, to + 1).map(t => t.score)),
   });
   // Trials above the limit, joined when three or fewer normal trials lie between them.
@@ -178,6 +128,8 @@ function noticesOf(unit: Unit, { past }: Recipe): Notice[] {
   if (status === 'offline') found.push(notice('offline', final, final, false, null));
   return found;
 }
-/** Still going first, in the same order as RANKED; then the newest. */
-export const NOTICES = UNITS.flatMap((u, i) => noticesOf(u, RECIPES[i]))
-  .sort((a, b) => Number(!!a.end) - Number(!!b.end) || (a.end ? b.start.getTime() - a.start.getTime() : RANKED.indexOf(a.unit) - RANKED.indexOf(b.unit)));
+
+export function sampleData(): Data {
+  const units = RECIPES.map(build);
+  return arrange(units, units.flatMap((u, i) => noticesOf(u, RECIPES[i])), DAYS);
+}

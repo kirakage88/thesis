@@ -107,6 +107,6 @@
 .menu div a { border-radius: 99px; display: grid; align-content: center; justify-items: center; gap: 2px; font-size: var(--t-1); line-height: 1.1; color: var(--muted); text-decoration: none; }
 .menu div a[aria-current=page] { background: var(--frost-soft); color: var(--ink); }
 .menu div span { position: relative; }
-.menu div b { position: absolute; top: -6px; left: 13px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: var(--alert); color: #f7f9fc; font-size: .75rem; line-height: 18px; text-align: center; }
+.menu div b { position: absolute; top: -6px; left: 13px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: var(--alert); color: var(--on-status); font-size: .75rem; line-height: 18px; text-align: center; }
 .menu > a { flex: none; width: var(--menu); background: var(--button); color: var(--on-button); display: grid; place-items: center; }
 .menu > a[aria-current=page] { background: var(--deep); color: var(--panel); }

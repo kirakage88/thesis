@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { LoggerApi, Setup, SetupOptions } from './api';
 import { Modal } from './Modal';
 import css from './logger.module.css';
@@ -35,6 +35,11 @@ export function SetupDialog({ api, current, onClose }: { api: LoggerApi; current
 
   useEffect(() => { api.getUnits().then(setUnits).catch(() => setUnits([])); }, [api]);
 
+  // The logger program sends its state again and again; `current` is then a new object with the same content.
+  // It must not start the lookup again, because that replaces what was typed.
+  const now = useRef(current);
+  now.current = current;
+
   // Look the unit up shortly after the typing stops.
   useEffect(() => {
     setOptions(null);
@@ -45,12 +50,12 @@ export function SetupDialog({ api, current, onClose }: { api: LoggerApi; current
         if (gone) return;
         setOptions(found);
         setError('');
-        const same = current && current.unit_id === found.unit;
-        setForm(same ? current : found.fresh);
+        const was = now.current;
+        setForm(was && was.unit_id === found.unit ? was : found.fresh);
       }).catch((e: Error) => { if (!gone) { setForm(null); setError(e.message); } });
     }, 300);
     return () => { gone = true; clearTimeout(timer); };
-  }, [api, unit, current]);
+  }, [api, unit]);
 
   const change = (key: keyof Setup) => (value: string) => setForm(f => f && { ...f, [key]: value });
   const type = (key: keyof Setup) => (e: { target: { value: string } }) => change(key)(e.target.value);
@@ -97,7 +102,7 @@ export function SetupDialog({ api, current, onClose }: { api: LoggerApi; current
         )}
 
         {form && (
-          <div className={css.answers}>
+          <div className={css.answers} inert={!options}>{/* not until the unit is looked up: these may belong to the last one */}
             <Label text="Visit"><input className={css.input} value={form.visit_id} onChange={type('visit_id')} /></Label>
             <Choice text="Phase" value={form.phase} options={PHASES} onChange={change('phase')} />
             <Choice text="Fault" value={form.fault_type} options={FAULTS} onChange={change('fault_type')} />

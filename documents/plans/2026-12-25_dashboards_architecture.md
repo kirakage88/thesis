@@ -22,14 +22,15 @@ Demo dashboard (React)  <- JSON files         <-  export script     <- ML scores
 ```
 dashboards/
   package.json  vite.config.ts  tsconfig.json
-  index.html              style sheet
+  index.html              leads to the dashboard
+  style/index.html        style sheet
   logger/index.html
   dashboard/index.html
   tools/plans.py          turns the DWG floor plans into plans.json; works on copies
   src/
     shared/      theme.css, Tabs, status, StatusCrystal and crystal (Three.js), Logo, ThemeButton
     logger/      api.ts (interface + preview), Logger, Record, EditTrials, Field
-    dashboard/   Dashboard.tsx (wide layout), state.ts (shared by both layouts), one file per page; later source.ts and jsonSource.ts
+    dashboard/   Dashboard.tsx (wide layout), state.ts (shared by both layouts), one file per page; data.ts (types), source.ts (where pages get their data), sample.ts (made-up numbers)
       phone/     Phone.tsx (phone layout)
       map/       CampusMap.tsx (labels and buttons), scene.ts (Three.js), campus.ts (streets, places), plans.json (made by tools/plans.py)
     style/       the style sheet page
@@ -65,7 +66,7 @@ codes/experiment/logger/
 
 ## Demo dashboard
 
-- Screens read data through one interface in `source.ts` (`listUnits`, `getScores`, `getReadings`). Now it reads JSON files exported by Python; after the thesis a Supabase version replaces it without changing the screens.
+- Every page reads one snapshot (units, alerts, days) from `source.ts` with `useData()`. `source.set()` replaces the snapshot and every page follows, so data can change every second (built 2026-12-25; replaces the planned `listUnits`, `getScores`, `getReadings`). Now it holds the sample; exported JSON or Supabase can fill it later without changing the pages.
 - Scores and thresholds are computed in Python. The browser never runs a model.
 - Shows recorded trials, labelled as recorded. Synthetic data must be labelled as synthetic.
 - Shows a status and the sensor group furthest from normal, never a named fault.
@@ -100,7 +101,7 @@ codes/experiment/logger/
 2. Logger server and Record page, tested against a fake receiver.
 3. Edit trials page.
 4. Side-by-side check on the real nodes (below).
-5. Demo dashboard with exported JSON. **Layout filled with made-up sample data 2026-12-25** (`src/dashboard/sample.ts`, labelled "Sample data" on the page; charts in `Chart.tsx` with `uplot`). `source.ts` replaces the sample file when real scores exist.
+5. Demo dashboard with exported JSON. **Layout filled with made-up sample data 2026-12-25** (`src/dashboard/sample.ts`, labelled "Sample data" on the page; charts in `Chart.tsx` with `uplot`). `source.ts` gets real scores instead of the sample when they exist.
 
 **Safety rule for data collection:** the terminal logger stays the default and the fallback. The page is used for healthy collection (from 2027-01-04) only if, by 2027-01-02, it has recorded 10 complete trials on the real nodes with the same files, columns, sample counts and metadata fields as the terminal logger. The two are never run at the same time, since only one program can open the COM port.
 

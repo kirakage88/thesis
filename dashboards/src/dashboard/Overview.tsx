@@ -5,7 +5,7 @@ import { Tabs } from '../shared/Tabs';
 import { LatestReadings, Reading, SensorGroups, UnitStatus, vars } from './cards';
 import { Chart, Legend, type Plot, PlotTable } from './Chart';
 import css from './dashboard.module.css';
-import { FEATURES, furthest, type Group, GROUPS, LIMIT, mean, moment, type Unit } from './sample';
+import { FEATURES, furthest, type Group, GROUPS, LIMIT, mean, moment, type Unit } from './data';
 
 const CHARTS = [['Line', ChartLine], ['Bars', ChartColumn], ['Table', Table2]] as const;
 
@@ -24,7 +24,7 @@ const TABS = (Object.keys(VIEWS) as View[]).map(id => ({ id, label: VIEWS[id].ta
 /** The main card: scores per trial, or the latest trial per second (line) and per 10-s window (bars and table). */
 export function plotsOf(unit: Unit, view: View, windows: boolean): Plot[] {
   if (view === 'overview') {
-    const x = unit.scores.map((_, i) => i + 1), times = unit.history.slice(-20);
+    const x = unit.scores.map((_, i) => i + 1), times = unit.history.slice(-unit.scores.length);
     return [{ title: 'Anomaly score', unit: '', digits: 2, x, tick: String, name: t => `Trial ${t}, ${moment(times[t - 1].time)}`, lines: [{ label: 'Score', values: unit.scores }], limit: LIMIT }];
   }
   const channels = unit.channels[view].map(c => windows ? { ...c, values: [0, 1, 2, 3, 4, 5].map(w => mean(c.values.slice(w * 10, w * 10 + 10))) } : c);
@@ -41,7 +41,7 @@ export function Overview({ unit }: { unit: Unit }) {
   const { main, cols, cards } = VIEWS[view];
   const offline = unit.status === 'offline';
   const plots = useMemo(() => plotsOf(unit, view, chart !== 'Line'), [unit, view, chart]);
-  const what = view === 'overview' ? 'Last 20 trials'
+  const what = view === 'overview' ? `Last ${unit.scores.length} trials`
     : `Latest trial${plots.length > 1 ? '' : `, ${plots[0].unit}`}, ${chart === 'Line' ? 'every second' : 'average of each 10 seconds'}`;
   const card = (i: number) => {
     if (view !== 'overview') return <Reading figure={unit.figures[view][i]} offline={offline} />;

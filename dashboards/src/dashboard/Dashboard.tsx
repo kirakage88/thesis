@@ -5,6 +5,7 @@ import { Logo } from '../shared/Logo';
 import { STATUS, type Status, StatusBadge } from '../shared/status';
 import { StatusCrystal } from '../shared/StatusCrystal';
 import { ThemeButton } from '../shared/ThemeButton';
+import { ONLINE } from '../shared/online';
 import { Alerts, SAYS, when } from './Alerts';
 import { SensorGroups, StatusDot, Unusual, vars } from './cards';
 import css from './dashboard.module.css';
@@ -12,13 +13,13 @@ import { History } from './History';
 import { Overview } from './Overview';
 import { CampusMap, matches } from './map/CampusMap';
 import { Phone } from './phone/Phone';
-import { furthest, GROUPS, type Notice, NOTICES, RANKED, UNITS } from './sample';
+import { furthest, GROUPS, latest, type Data, type Notice } from './data';
 import { Setup } from './Setup';
+import { useData } from './source';
 import { go, type Page, PAGES, type State, useDashboard, usePhone } from './state';
 import { Units } from './Units';
 
 const MENU = [['overview', LayoutDashboard], ['map', MapIcon], ['units', AirVent], ['alerts', Bell], ['history', HistoryIcon]] as const;
-const QUEUE = RANKED.filter(u => u.status !== 'normal');
 
 /** A list of units or alerts in the right column. */
 function Queue({ label, rows }: { label: string; rows: { key: string; status: Status; name: string; note: string; value: string; picked?: boolean; onClick: () => void }[] }) {
@@ -36,25 +37,30 @@ function Queue({ label, rows }: { label: string; rows: { key: string; status: St
 }
 
 export function Dashboard() {
-  const state = useDashboard();
+  const data = useData();
+  return data.units.length ? <Loaded data={data} /> : <main className={css.empty}><h1>Unit health</h1><p>No units yet.</p></main>;
+}
+
+function Loaded({ data }: { data: Data }) {
+  const state = useDashboard(data);
   return usePhone() ? <Phone state={state} /> : <Wide state={state} />;
 }
 
 function Wide({ state }: { state: State }) {
-  const { page, part, sub, unit, notice, checked, query, setQuery, notify, news, pickNotice, pickUnit, openUnit, openAlerts, check, saveNotify, choose, next } = state;
+  const { data: { ranked, notices }, page, part, sub, unit, notice, checked, query, setQuery, notify, news, isOpen, pickNotice, pickUnit, openUnit, openAlerts, check, saveNotify, choose, next } = state;
   const openMap = () => { if (page !== 'map') go('map'); }; // an open building stays open while searching
   const bell = useRef<HTMLDivElement>(null);
   useEffect(() => { bell.current?.hidePopover(); }, [page]);
   const openNotice = (n: Notice) => { state.openNotice(n); bell.current?.hidePopover(); };
 
   const wide = page === 'setup' || page === 'map';
-  const own = NOTICES.filter(n => n.unit === unit);
+  const own = notices.filter(n => n.unit === unit), queue = ranked.filter(u => u.status !== 'normal');
 
   const views: Record<Page, () => ReactNode> = {
     overview: () => <Overview unit={unit} />,
-    map: () => <CampusMap place={part} floor={Number(sub) || 1} unit={unit} query={query} onOpen={choose} next={next} head={(back, title) => <div className={css.title}>{back}<h1>{title}</h1></div>} />,
-    units: () => <Units unit={unit} onPick={pickUnit} onOpen={openUnit} />,
-    alerts: () => <Alerts notice={notice} checked={checked} onPick={pickNotice} onCheck={check} onOpen={openUnit} />,
+    map: () => <CampusMap units={ranked} place={part} floor={Number(sub) || 1} unit={unit} query={query} onOpen={choose} next={next} head={(back, title) => <div className={css.title}>{back}<h1>{title}</h1></div>} />,
+    units: () => <Units units={ranked} unit={unit} onPick={pickUnit} onOpen={openUnit} />,
+    alerts: () => <Alerts notices={notices} notice={notice} checked={checked} isOpen={isOpen} onPick={pickNotice} onCheck={check} onOpen={openUnit} />,
     history: () => <History {...state} />,
     setup: () => <><div className={css.head}><h1>Setup</h1></div><Setup notify={notify} onNotify={saveNotify} /></>,
   };
@@ -62,10 +68,9 @@ function Wide({ state }: { state: State }) {
   const side: Record<Exclude<Page, 'setup' | 'map'>, () => ReactNode> = {
     overview: () => <>
       <header><h2>Needs attention</h2><span className="small">Score</span></header>
-      <Queue label="Units that need attention" rows={QUEUE.map(u => {
-        const out = u.status === 'offline';
-        return { key: u.id, status: u.status, name: u.id, note: out ? 'Offline' : GROUPS[furthest(u)], value: out ? '–' : u.scores[19].toFixed(2), picked: u === unit, onClick: () => pickUnit(u) };
-      })} />
+      {queue.length ? <Queue label="Units that need attention" rows={queue.map(u => (
+        { key: u.id, status: u.status, name: u.id, note: u.status === 'offline' ? 'Offline' : GROUPS[furthest(u)], value: latest(u), picked: u === unit, onClick: () => pickUnit(u) }
+      ))} /> : <p className="small">Every unit is normal.</p>}
     </>,
     units: () => <>
       <h2>Sensor groups</h2><SensorGroups unit={unit} />
@@ -83,19 +88,19 @@ function Wide({ state }: { state: State }) {
   return (
     <div className={css.page} data-wide={wide}>
       <nav className={css.rail} aria-label="Main">
-        <a className={css.logo} href="/" aria-label="Style sheet"><Logo size="100%" /></a>
+        <a className={css.logo} href="#overview" aria-label="Unit health"><Logo size="100%" /></a>
         {MENU.map(([id, Icon]) => (
           <a key={id} href={`#${id}`} className="round plain" aria-current={page === id ? 'page' : undefined} aria-label={PAGES[id]} title={PAGES[id]} onClick={id === 'alerts' ? openAlerts : undefined}><Icon size={20} /></a>
         ))}
-        <a className={`round plain ${css.push}`} href="/logger/" aria-label="Trial logger" title="Trial logger"><ClipboardList size={20} /></a>
-        <a className="round plain" href="#setup" aria-current={page === 'setup' ? 'page' : undefined} aria-label="Setup" title="Setup"><Settings size={20} /></a>
+        {!ONLINE && <a className={`round plain ${css.push}`} href="/logger/" aria-label="Trial logger" title="Trial logger"><ClipboardList size={20} /></a>}
+        <a className={`round plain ${ONLINE ? css.push : ''}`} href="#setup" aria-current={page === 'setup' ? 'page' : undefined} aria-label="Setup" title="Setup"><Settings size={20} /></a>
       </nav>
 
       <header className={css.bar}>
-        <form className={css.search} role="search" onSubmit={e => { e.preventDefault(); const [first] = matches(query); if (first) choose(first); }}>
+        <form className={css.search} role="search" onSubmit={e => { e.preventDefault(); const [first] = matches(query, ranked); if (first) choose(first); }}>
           <Search size={20} />
           <input id="find" type="search" placeholder="Find a unit" aria-label="Find a unit" autoComplete="off" value={query}
-            onClick={openMap} onChange={e => { setQuery(e.target.value); openMap(); }} />
+            onClick={openMap} onChange={e => { setQuery(e.target.value); openMap(); }} onKeyDown={e => { if (e.key === 'Escape') setQuery(''); }} />
         </form>
         <p className={css.sample}>Sample data</p>
         <ThemeButton />
@@ -113,10 +118,12 @@ function Wide({ state }: { state: State }) {
         <section className={`card night in ${css.crystal}`} style={vars({ '--i': 4 })} aria-label="Status of the selected unit">
           <StatusCrystal status={unit.status} />
           <div className={css.now} aria-live="polite"><h2>{unit.id}</h2><StatusBadge status={unit.status} /></div>
-          <div className={css.states} role="group" aria-label="Show a sample unit with this status">
+          <div className={css.states} role="group" aria-label="Show a unit with this status">
             {(Object.keys(STATUS) as Status[]).map(s => {
               const { label, Icon } = STATUS[s];
-              return <button key={s} data-status={s} aria-pressed={s === unit.status} aria-label={label} title={label} onClick={() => pickUnit(UNITS.find(u => u.status === s)!)}><Icon size={20} /></button>;
+              // Alerts can only show a unit that had one.
+              const first = ranked.find(u => u.status === s && (page !== 'alerts' || notices.some(n => n.unit === u)));
+              return <button key={s} data-status={s} aria-pressed={s === unit.status} aria-label={label} title={label} disabled={!first} onClick={() => first && pickUnit(first)}><Icon size={20} /></button>;
             })}
           </div>
         </section>

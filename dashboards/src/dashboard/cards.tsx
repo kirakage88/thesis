@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react';
 import { STATUS, type Status, StatusBadge } from '../shared/status';
 import css from './cards.module.css';
-import { FEATURES, type Figure, type Group, GROUPS, LIMIT, type Unit } from './sample';
+import { FEATURES, type Figure, type Group, GROUPS, LIMIT, type Unit } from './data';
 
 const NONE = '–';
 export const vars = (v: Record<`--${string}`, string | number>) => v as CSSProperties;
@@ -24,11 +24,11 @@ export function LatestReadings({ unit }: { unit: Unit }) {
 
 export function UnitStatus({ unit, furthest }: { unit: Unit; furthest: string }) {
   if (unit.status === 'offline') return <><StatusBadge status="offline" /><p className={css.note}>Last trial {unit.lastTrial}</p></>;
-  const score = unit.scores[unit.scores.length - 1];
+  const score = unit.scores.at(-1);
   return (
     <>
       <StatusBadge status={unit.status} />
-      <p>Score {score.toFixed(2)}, {score > LIMIT ? 'above' : 'below'} the limit of {LIMIT.toFixed(2)}</p>
+      <p>{score === undefined ? 'No score yet' : `Score ${score.toFixed(2)}, ${score > LIMIT ? 'above' : 'below'} the limit of ${LIMIT.toFixed(2)}`}</p>
       <p className={css.note}>Furthest from normal: {furthest}</p>
     </>
   );
@@ -64,7 +64,7 @@ export function Unusual({ unit }: { unit: Unit }) {
   );
 }
 
-/** One feature: the latest value, its usual range, and the last 20 trials. */
+/** One feature: the latest value, its usual range, and the last trials (20 at most). */
 export function Reading({ figure: { value, unit, digits, usual: [low, high], trials }, offline }: { figure: Figure; offline: boolean }) {
   if (offline) return <p className={css.value}>{NONE}</p>;
   const min = Math.min(low, ...trials), max = Math.max(high, ...trials);
@@ -73,9 +73,9 @@ export function Reading({ figure: { value, unit, digits, usual: [low, high], tri
     <>
       <p className={css.value}>{value.toFixed(digits)}{unit && <span> {unit}</span>}</p>
       <p className={css.note}>{value > high ? 'High, usual ' : value < low ? 'Low, usual ' : 'Usual '}{low} to {high}</p>
-      <svg className={css.spark} viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Last 20 trials">
-        <title>Last 20 trials</title>
-        <polyline points={trials.map((v, i) => `${(i / (trials.length - 1)) * 100},${y(v)}`).join(' ')} />
+      <svg className={css.spark} viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`Last ${trials.length} trials`}>
+        <title>Last {trials.length} trials</title>
+        <polyline points={trials.map((v, i) => `${(i / Math.max(1, trials.length - 1)) * 100},${y(v)}`).join(' ')} />
       </svg>
     </>
   );

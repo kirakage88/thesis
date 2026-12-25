@@ -4,7 +4,7 @@ import { type Choice, setTheme, useThemeChoice } from '../shared/theme';
 import { SAYS } from './Alerts';
 import { StatusDot, vars } from './cards';
 import css from './pages.module.css';
-import { LIMIT, type Notice } from './sample';
+import { LIMIT, type Notice } from './data';
 
 export type Notify = Record<Notice['status'], boolean>;
 const THEMES: Record<Choice, string> = { light: 'Light', dark: 'Dark', system: 'System' };

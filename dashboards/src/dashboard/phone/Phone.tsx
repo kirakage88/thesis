@@ -3,6 +3,7 @@ import { AirVent, ArrowLeft, ArrowRight, Bell, Check, ChevronDown, ChevronRight,
 import { type ReactNode, useMemo, useState } from 'react';
 import { StatusBadge } from '../../shared/status';
 import { StatusCrystal } from '../../shared/StatusCrystal';
+import { ONLINE } from '../../shared/online';
 import { Tabs } from '../../shared/Tabs';
 import { factsOf, plotOf, SAYS, timePlot, when } from '../Alerts';
 import { Reading, StatusDot, vars } from '../cards';
@@ -10,17 +11,15 @@ import { Chart, Legend, PlotTable } from '../Chart';
 import { spotOf } from '../map/campus';
 import { CampusMap, matches } from '../map/CampusMap';
 import { plotsOf, VIEWS } from '../Overview';
-import { FEATURES, furthest, type Group, GROUPS, LIMIT, type Notice, NOTICES, RANKED, type Unit } from '../sample';
+import { FEATURES, furthest, type Group, GROUPS, latest, LIMIT, type Notice, type Unit } from '../data';
 import { Setup } from '../Setup';
 import { go, type Page, type State } from '../state';
-import { type Filter, FILTERS, Scores } from '../Units';
+import { type Filter, filtersOf, Scores } from '../Units';
 import { Key, monthName, trialsIn, UnitPicker, YearOfMonths } from '../Year';
 import css from './phone.module.css';
 
 const MENU = [['overview', 'Home', House], ['units', 'Units', AirVent], ['alerts', 'Alerts', Bell], ['history', 'History', HistoryIcon]] as const;
-const ATTENTION = RANKED.filter(u => u.status !== 'normal');
 const isGroup = (name: string): name is Group => name in GROUPS;
-const latest = (u: Unit) => (u.status === 'offline' ? '–' : u.scores[19].toFixed(2));
 
 function Head({ title, back, children }: { title: string; back?: () => void; children?: ReactNode }) {
   return (
@@ -39,7 +38,8 @@ function mainReading(u: Unit, g: Group) {
   return `${FEATURES[g][i]} ${f.value.toFixed(f.digits)} ${f.unit}`;
 }
 
-function Home({ unit, pickUnit }: State) {
+function Home({ data, unit, pickUnit }: State) {
+  const attention = data.ranked.filter(u => u.status !== 'normal');
   const [table, setTable] = useState(false);
   const plots = useMemo(() => plotsOf(unit, 'overview', false), [unit]);
   const off = unit.status === 'offline', far = furthest(unit), at = spotOf(unit.id);
@@ -65,7 +65,7 @@ function Home({ unit, pickUnit }: State) {
 
       <section className="card frost in" style={vars({ '--i': 1 })}>
         <header className={css.row}>
-          <div><h2>Anomaly score</h2><p className={css.what}>Last 20 trials</p></div>
+          <div><h2>Anomaly score</h2><p className={css.what}>Last {unit.scores.length} trials</p></div>
           {!off && <button className="round" aria-pressed={table} aria-label="Show as a table" onClick={() => setTable(!table)}>{table ? <ChartLine size={20} /> : <Table2 size={20} />}</button>}
         </header>
         {off ? <p>No data since {unit.lastTrial}</p> : (
@@ -90,11 +90,12 @@ function Home({ unit, pickUnit }: State) {
       <section className={css.near}>
         <header className={css.row}><h2>Needs attention</h2><a href="#units">See all</a></header>
         <ul>
-          {ATTENTION.map(u => (
+          {attention.map(u => (
             <li key={u.id}><button aria-pressed={u === unit} onClick={() => { pickUnit(u); scrollTo({ top: 0, behavior: 'smooth' }); }}>
               <StatusDot status={u.status} /><b>{u.id}</b><span>{u.status === 'offline' ? 'Offline' : GROUPS[furthest(u)]}</span><span>{latest(u)}</span>
             </button></li>
           ))}
+          {attention.length === 0 && <li>Every unit is normal.</li>}
         </ul>
       </section>
     </>
@@ -123,13 +124,13 @@ function GroupPage({ unit, group }: { unit: Unit; group: Group }) {
   );
 }
 
-function UnitsPage({ unit, openUnit }: State) {
+function UnitsPage({ data: { ranked }, unit, openUnit }: State) {
   const [filter, setFilter] = useState<Filter>('all');
-  const rows = RANKED.filter(u => filter === 'all' || u.status === filter);
+  const rows = ranked.filter(u => filter === 'all' || u.status === filter);
   return (
     <>
       <Head title="Units" />
-      <Tabs label="Status" tabs={FILTERS} current={filter} onChange={setFilter} className={css.tabs} />
+      <Tabs label="Status" tabs={filtersOf(ranked)} current={filter} onChange={setFilter} className={css.tabs} />
       <ul className={css.units} role="tabpanel" id="tabpanel" aria-labelledby={`tab-${filter}`}>
         {rows.map(u => (
           <li key={u.id}><button aria-current={u === unit} onClick={() => openUnit(u)}>
@@ -169,9 +170,9 @@ function AlertCard({ notice: n, open, state }: { notice: Notice; open: boolean; 
 }
 
 function AlertsPage(state: State) {
-  const { isOpen, notice } = state;
-  const groups = { open: NOTICES.filter(isOpen), closed: NOTICES.filter(n => !isOpen(n)) };
-  const [tab, setTab] = useState<keyof typeof groups>(isOpen(notice) ? 'open' : 'closed');
+  const { data: { notices }, isOpen, notice } = state;
+  const groups = { open: notices.filter(isOpen), closed: notices.filter(n => !isOpen(n)) };
+  const [tab, setTab] = useState<keyof typeof groups>(notice && !isOpen(notice) ? 'closed' : 'open');
   const tabs = [{ id: 'open', label: `Open ${groups.open.length}` }, { id: 'closed', label: `Closed ${groups.closed.length}` }] as const;
   return (
     <>
@@ -185,20 +186,21 @@ function AlertsPage(state: State) {
   );
 }
 
-function HistoryPage({ unit, month, setMonth, chooseForHistory, openNotice }: State) {
-  const plot = useMemo(() => timePlot(`Every trial of ${unit.id} in ${monthName(month)}`, trialsIn(unit, month)), [unit, month]);
-  const own = NOTICES.filter(n => n.unit === unit);
+function HistoryPage({ data, unit, calendar, month, setMonth, chooseForHistory, openNotice }: State) {
+  const name = monthName(calendar, month);
+  const plot = useMemo(() => timePlot(`Every trial of ${unit.id} in ${name}`, trialsIn(calendar, unit, month)), [unit, calendar, month, name]);
+  const own = data.notices.filter(n => n.unit === unit);
   return (
     <>
       <Head title="History" />
       <div className={css.unitPicker}><UnitPicker unit={unit} onChoose={chooseForHistory} /></div>
       <section className={`card panel in ${css.year}`}>
-        <YearOfMonths unit={unit} month={month} onMonth={setMonth} />
+        <YearOfMonths unit={unit} calendar={calendar} month={month} onMonth={setMonth} />
         <Key />
       </section>
       <section className="card frost">
-        <h2>{monthName(month)}, every trial</h2>
-        <div className={css.plot}><Chart plot={plot} bars={false} /></div>
+        <h2>{name}, every trial</h2>
+        {plot.x.length > 0 ? <div className={css.plot}><Chart plot={plot} bars={false} /></div> : <p>No trials in {name}</p>}
       </section>
       <section className={css.near}>
         <h2>Its alerts</h2>
@@ -219,12 +221,12 @@ function HistoryPage({ unit, month, setMonth, chooseForHistory, openNotice }: St
   );
 }
 
-function MapPage({ part, sub, unit, query, setQuery, choose, next }: State) {
+function MapPage({ data: { ranked }, part, sub, unit, query, setQuery, choose, next }: State) {
   return (
-    <CampusMap place={part} floor={Number(sub) || 1} unit={unit} query={query} onOpen={choose} next={next} head={(back, _, title) => <>
+    <CampusMap units={ranked} place={part} floor={Number(sub) || 1} unit={unit} query={query} onOpen={choose} next={next} head={(back, _, title) => <>
       <header className={css.head}>{back}<h1>{title}</h1><p className={css.sample}>Sample data</p></header>
-      <form className={css.search} role="search" onSubmit={e => { e.preventDefault(); const [first] = matches(query); if (first) choose(first); }}>
-        <Search size={20} /><input type="search" placeholder="Find a unit" aria-label="Find a unit" autoComplete="off" enterKeyHint="go" value={query} onChange={e => setQuery(e.target.value)} />
+      <form className={css.search} role="search" onSubmit={e => { e.preventDefault(); const [first] = matches(query, ranked); if (first) choose(first); }}>
+        <Search size={20} /><input type="search" placeholder="Find a unit" aria-label="Find a unit" autoComplete="off" enterKeyHint="go" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setQuery(''); }} />
       </form>
     </>} />
   );
@@ -241,7 +243,7 @@ export function Phone({ state }: { state: State }) {
     setup: () => <>
       <Head title="Setup" back={() => go('overview')} />
       <Setup notify={notify} onNotify={saveNotify} />
-      <a className={`button ${css.link}`} href="/logger/"><ClipboardList size={20} />Trial logger</a>
+      {!ONLINE && <a className={`button ${css.link}`} href="/logger/"><ClipboardList size={20} />Trial logger</a>}
     </>,
   };
   return (

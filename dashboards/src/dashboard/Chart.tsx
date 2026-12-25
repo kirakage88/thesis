@@ -23,21 +23,35 @@ export interface Plot {
 export const colorOf = (i: number, count: number) => (count === 1 ? '--ink' : `--line-${i + 1}`);
 const show = (v: number, { digits, unit }: Plot) => `${v.toFixed(digits)}${unit && ` ${unit}`}`;
 
+/** What the chart says, for people who cannot see it. */
+export function describe(plot: Plot) {
+  if (!plot.x.length) return `${plot.title}. No data.`;
+  const lines = plot.lines.map(({ label, values }) => `${plot.lines.length > 1 ? `${label}: highest` : 'Highest'} ${show(Math.max(...values), plot)}, latest ${show(values[values.length - 1], plot)}`);
+  return `${plot.title}. ${lines.join('. ')}${plot.limit === undefined ? '' : `. Limit ${show(plot.limit, plot)}`}.`;
+}
+const dataOf = ({ x, lines }: Plot): uPlot.AlignedData => [x, ...lines.map(l => l.values)];
+
 export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [tip, setTip] = useState<{ i: number; left: number; flip: boolean } | null>(null);
   const colors = useTheme();
+  const made = useRef<uPlot>(null), drawn = useRef<Plot>(null);
+  // New values go into the chart that is there, which reads the newest plot through `now`.
+  // Only another shape (or the theme, or bars instead of a line) makes a new chart.
+  const now = useRef(plot);
+  now.current = plot;
+  const shape = JSON.stringify([plot.unit, plot.digits, plot.limit, !!plot.ticks, plot.x.length <= 20, plot.lines.map(l => l.label)]);
 
   useEffect(() => {
     const el = host.current!;
     const style = getComputedStyle(el);
     const color = (name: string) => style.getPropertyValue(name).trim();
-    const { x, lines, limit } = plot;
+    const { x, lines, limit, digits, ticks } = now.current;
     const ink = color('--ink'), font = '13px "Atkinson Hyperlegible Next Variable", sans-serif';
     const dots = !bars && x.length <= 20;
 
     const drawBars = (u: uPlot) => {
-      const { ctx } = u, px = devicePixelRatio, slot = u.bbox.width / x.length, gap = 2 * px;
+      const { ctx } = u, px = devicePixelRatio, { x, lines } = now.current, slot = u.bbox.width / x.length, gap = 2 * px;
       const w = Math.min(24 * px, (slot * 0.7) / lines.length - gap), whole = (w + gap) * lines.length - gap;
       const bottom = u.valToPos(0, 'y', true);
       ctx.save();
@@ -66,7 +80,7 @@ export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
       ctx.font = font.replace('13', String(13 * px));
       ctx.textAlign = 'left';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(`Limit ${limit.toFixed(plot.digits)}`, left + 4 * px, y - 5 * px);
+      ctx.fillText(`Limit ${limit.toFixed(digits)}`, left + 4 * px, y - 5 * px);
       ctx.restore();
     };
     const range = (_: uPlot, min: number, max: number): uPlot.Range.MinMax => {
@@ -78,11 +92,11 @@ export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
     const axis = { stroke: ink, font, ticks: { show: false } };
 
     const chart = new uPlot({
-      width: el.clientWidth, height: el.clientHeight, legend: { show: false }, padding: [10, plot.ticks ? 24 : 12, 0, 0],
+      width: el.clientWidth, height: el.clientHeight, legend: { show: false }, padding: [10, ticks ? 24 : 12, 0, 0],
       cursor: { y: false, drag: { x: false, y: false }, points: { show: !bars } },
       scales: { x: { time: false, range: (_, min, max) => (bars ? [min - 0.5, max + 0.5] : dots ? [min - 0.4, max + 0.4] : [min, max]) }, y: { range } },
       axes: [
-        { ...axis, size: 28, gap: 6, grid: { show: false }, incrs: bars && x.length < 10 ? [1] : [1, 2, 5, 10, 20], ...(plot.ticks && { splits: (u: uPlot) => thin(u, plot.ticks!) }), values: (_, at) => at.map(v => (x.includes(v) ? plot.tick(v) : '')) },
+        { ...axis, size: 28, gap: 6, grid: { show: false }, incrs: bars && x.length < 10 ? [1] : [1, 2, 5, 10, 20], ...(ticks && { splits: (u: uPlot) => thin(u, now.current.ticks!) }), values: (_, at) => at.map(v => (now.current.x.includes(v) ? now.current.tick(v) : '')) },
         { ...axis, size: 44, gap: 8, space: 34, grid: { stroke: color('--blank'), width: 1 } },
       ],
       series: [{}, ...lines.map(({ label }, i): uPlot.Series => {
@@ -95,21 +109,28 @@ export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
         setCursor: [u => {
           const i = u.cursor.idx, left = u.cursor.left ?? -1;
           if (i == null || left < 0) return setTip(null);
-          const at = u.valToPos(x[i], 'x');
+          const at = u.valToPos(u.data[0][i], 'x');
           setTip({ i, left: u.over.offsetLeft + at, flip: at > u.over.clientWidth / 2 });
         }],
       },
-    }, [x, ...lines.map(l => l.values)], el);
+    }, dataOf(now.current), el);
+    made.current = chart;
+    drawn.current = now.current;
 
     let gone = false;
     document.fonts.ready.then(() => { if (!gone) chart.redraw(); });
     const resize = new ResizeObserver(() => { if (el.clientWidth && el.clientHeight) chart.setSize({ width: el.clientWidth, height: el.clientHeight }); });
     resize.observe(el);
-    return () => { gone = true; resize.disconnect(); chart.destroy(); setTip(null); };
-  }, [plot, bars, colors]);
+    return () => { gone = true; resize.disconnect(); chart.destroy(); made.current = null; setTip(null); };
+  }, [shape, bars, colors]);
+  useEffect(() => {
+    if (drawn.current === plot) return;
+    drawn.current = plot;
+    made.current?.setData(dataOf(plot));
+  }, [plot]);
 
   return (
-    <div className={css.chart} role="img" aria-label={`${plot.title}. The table view lists the values.`}>
+    <div className={css.chart} role="img" aria-label={describe(plot)}>
       <div ref={host} className={css.canvas} />
       {tip && tip.i < plot.x.length && (
         <div className={css.tip} data-flip={tip.flip} style={{ left: tip.left }}>

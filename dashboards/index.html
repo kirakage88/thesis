@@ -2,17 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Style sheet</title>
-    <script>
-      // Set the theme before the first paint.
-      // Light unless something else was chosen; 'system' follows the computer or phone.
-      { let t = 'light'; try { t = localStorage.getItem('theme') ?? t; } catch { /* light */ }
-        document.documentElement.dataset.theme = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; }
-    </script>
+    <title>Unit health</title>
+    <link rel="icon" type="image/svg+xml" href="/src/shared/icon.svg" />
+    <script>location.replace('/dashboard/' + location.hash);</script>
+    <meta http-equiv="refresh" content="0; url=/dashboard/" />
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/style/main.tsx"></script>
-  </body>
+  <body><a href="/dashboard/">Unit health</a></body>
 </html>

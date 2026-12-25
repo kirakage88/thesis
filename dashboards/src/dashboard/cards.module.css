@@ -20,7 +20,7 @@
   .rows { gap: 8px; }
   .spark { flex: none; height: 48px; }
 }
-.dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--c); color: #f7f9fc; }
+.dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--c); color: var(--on-status); }
 .unusual { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 8px; align-content: start; border-radius: 16px; }
 .unusual li { padding: 7px 14px; border-radius: 16px; background: var(--well); line-height: 1.25; font-variant-numeric: tabular-nums; }
 .unusual p { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
