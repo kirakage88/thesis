@@ -1,5 +1,5 @@
 codes/experiment/**/secrets.h
-codes/experiment/logger/supabase_secrets.json
+codes/experiment/**/supabase_secrets.json
 
 # editor, R and Office leftovers
 .Rhistory

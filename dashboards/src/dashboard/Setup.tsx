@@ -5,7 +5,7 @@ import { SAYS } from './Alerts';
 import { StatusDot, vars } from './cards';
 import css from './pages.module.css';
 import { LIMIT, type Notice } from './data';
-import { chooseModel } from './live';
+import { chooseModel } from './model';
 import { useData } from './source';
 
 export type Notify = Record<Notice['status'], boolean>;
@@ -31,7 +31,7 @@ export function Setup({ notify, onNotify }: { notify: Notify; onNotify: (n: Noti
               ))}
             </div>
           </section>
-          {live && <section className="card in" style={vars({ '--i': 2 })}>
+          {live && live.models.length > 0 && <section className="card in" style={vars({ '--i': 2 })}>
             <h2>Model</h2>
             <div className={css.choices} role="radiogroup" aria-label="Model">
               {live.models.map((name, i) => <label key={name}><input type="radio" name="model" checked={live.model === i} onChange={() => chooseModel(i)} />{name}</label>)}
@@ -44,7 +44,7 @@ export function Setup({ notify, onNotify }: { notify: Notify; onNotify: (n: Noti
               <div><dt>Alert</dt><dd>Above {LIMIT.toFixed(2)}</dd></div>
               <div><dt>Watch</dt><dd>Rule not decided yet</dd></div>
               <div><dt>One trial</dt><dd>60 seconds</dd></div>
-              <div><dt>Data</dt><dd>{live ? 'Simulated' : 'Sample'}, not measured</dd></div>
+              <div><dt>Data</dt><dd>{live?.real ? 'Measured by our sensors' : `${live ? 'Simulated' : 'Sample'}, not measured`}</dd></div>
             </dl>
           </section>
         </div>

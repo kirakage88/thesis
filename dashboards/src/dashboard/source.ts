@@ -1,7 +1,8 @@
-// Where every page gets its data. It starts with the sample; in demo mode live.ts calls `source.set`
-// with new data once a second, and every page follows.
+// Where every page gets its data. It starts with the sample; in demo mode live.ts, and online cloud.ts, call
+// `source.set` with new data once a second, and every page follows. The online build never shows the sample.
 import { useSyncExternalStore } from 'react';
-import type { Data } from './data';
+import { ONLINE } from '../shared/online';
+import { arrange, type Data } from './data';
 import { sampleData } from './sample';
 
 export function createSource(first: Data) {
@@ -14,5 +15,5 @@ export function createSource(first: Data) {
     subscribe(tell: () => void) { listeners.add(tell); return () => { listeners.delete(tell); }; },
   };
 }
-export const source = createSource(sampleData());
+export const source = createSource(ONLINE ? arrange([], [], []) : sampleData());
 export const useData = () => useSyncExternalStore(source.subscribe, source.get);

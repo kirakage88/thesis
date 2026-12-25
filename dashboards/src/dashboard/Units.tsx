@@ -6,12 +6,13 @@ import { Tabs } from '../shared/Tabs';
 import { StatusDot } from './cards';
 import shell from './dashboard.module.css';
 import css from './pages.module.css';
-import { furthest, GROUPS, latest, LIMIT, type Unit } from './data';
+import { furthestName, latest, LIMIT, type Unit } from './data';
 
 export type Filter = 'all' | Status;
-export const filtersOf = (units: Unit[]) => (['all', 'alert', 'watch', 'normal', 'offline'] as Filter[]).map(id => {
+export const filtersOf = (units: Unit[]) => (['all', 'alert', 'watch', 'normal', 'unscored', 'offline'] as Filter[]).flatMap(id => {
+  if (id === 'unscored' && !units.some(u => u.status === id)) return [];
   const count = id === 'all' ? units.length : units.filter(u => u.status === id).length;
-  return { id, label: `${id === 'all' ? 'All' : STATUS[id].label} ${count}` };
+  return [{ id, label: `${id === 'all' ? 'All' : STATUS[id].label} ${count}` }];
 });
 const TOP = 1.6; // the same scale in every row, so the rows can be compared
 
@@ -44,9 +45,9 @@ export function Units({ units, unit, onPick, onOpen }: { units: Unit[]; unit: Un
                   <tr key={u.id} data-picked={u === unit} onClick={() => onPick(u)}>
                     <th scope="row"><button aria-pressed={u === unit}><StatusDot status={u.status} /><span>{u.id}<span className="small">{STATUS[u.status].label}</span></span></button></th>
                     <td>{latest(u)}</td>
-                    <td className={css.wide}>{off ? <span className="small">No new data</span> : <Scores unit={u} />}</td>
-                    <td>{off ? '–' : GROUPS[furthest(u)]}</td>
-                    <td className={css.widest}>{u.lastTrial}</td>
+                    <td className={css.wide}>{off ? <span className="small">No new data</span> : u.status === 'unscored' ? <span className="small">No score</span> : <Scores unit={u} />}</td>
+                    <td>{off ? '–' : furthestName(u)}</td>
+                    <td className={css.widest}>{u.lastTrial || '–'}</td>
                     <td><button className="round plain" aria-label={`Open ${u.id}`} title={`Open ${u.id}`} onClick={e => { e.stopPropagation(); onOpen(u); }}><ArrowRight size={20} /></button></td>
                   </tr>
                 );

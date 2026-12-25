@@ -11,7 +11,10 @@ import { clock, day, GROUPS, LIMIT, moment, type Notice, type Trial, type Unit }
 
 export const SAYS = { alert: 'Above the limit', watch: 'Close to the limit', offline: 'No data' } as const;
 export const when = ({ start, end, trace }: Notice) => {
-  if (trace) return end ? `${clock(start)} to ${clock(end)}` : `Since ${clock(start)}`;
+  if (trace) {
+    const at = start.toDateString() === new Date().toDateString() || !end ? clock(start) : moment(start);
+    return end ? `${at} to ${clock(end)}` : `Since ${at}`;
+  }
   if (!end) return `Since ${day(start)}`;
   return start.getMonth() === end.getMonth() ? `${start.getDate()} to ${day(end)}` : `${day(start)} to ${day(end)}`;
 };
@@ -28,8 +31,8 @@ export function timePlot(title: string, trials: Trial[]): Plot {
 /** Up to 20 trials, with a few after the end so the return to normal shows. */
 export function plotOf({ unit, to, trace }: Notice): Plot {
   if (trace) {
-    const x = trace.map((_, i) => i), at = (i: number) => clock(trace[i].time);
-    return { title: `Score of ${unit.id}`, unit: '', digits: 2, x, tick: at, name: at, limit: LIMIT, ticks: x.filter(i => trace[i].time.getSeconds() % 30 === 0), lines: [{ label: 'Score', values: trace.map(t => t.score) }] };
+    const x = trace.map((_, i) => i), at = (i: number) => clock(trace[i].time), half = (i: number) => Math.floor(trace[i].time.getTime() / 30_000);
+    return { title: `Score of ${unit.id}`, unit: '', digits: 2, x, tick: at, name: at, limit: LIMIT, ticks: x.filter(i => i > 0 && half(i) !== half(i - 1)), lines: [{ label: 'Score', values: trace.map(t => t.score) }] };
   }
   const stop = Math.min(unit.history.length, to + 5);
   return timePlot(`Score of ${unit.id}`, unit.history.slice(Math.max(0, stop - 20), stop));

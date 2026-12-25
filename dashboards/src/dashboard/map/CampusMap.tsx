@@ -3,7 +3,7 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, LocateFixed, Tag } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { StatusDot } from '../cards';
-import type { Unit } from '../data';
+import { needsAttention, type Unit } from '../data';
 import { BUILDINGS, type BuildingId, type Place, PLACES, PLANS, spotOf } from './campus';
 import { go, type Page, PAGES } from '../state';
 import css from './map.module.css';
@@ -93,11 +93,11 @@ export function CampusMap({ units, place: open, floor: asked, unit, query, onOpe
       )}
       <div ref={host} className={css.map} data-flat={flat} data-names={names}>
         {place === 'campus' ? PLACES.map(b => {
-          const its = unitsIn(units, b), busy = its.filter(u => u.status !== 'normal').length;
+          const its = unitsIn(units, b), busy = its.filter(needsAttention).length, live = its.filter(u => u.status !== 'offline').length;
           return (
             <button key={b} className={css.pin} data-in="campus" {...point(b, its.map(u => u.id))} onClick={() => go('map', b)}>
               {its[0] && <StatusDot status={its[0].status} />}
-              <span>{BUILDINGS[b].name}<span className="small">{its.length} units, {busy ? `${busy} need attention` : 'all normal'}</span></span>
+              <span>{BUILDINGS[b].name}<span className="small">{its.length} units, {busy ? `${busy} need attention` : its.every(u => u.status === 'normal') ? 'all normal' : live ? `${live} live` : 'none live'}</span></span>
             </button>
           );
         }) : unitsIn(units, place, floor).map(u => (

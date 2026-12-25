@@ -6,6 +6,7 @@ const LOOK: Record<Status, { color: number; open: number; spin: number }> = {
   normal: { color: 0x2db3a2, open: 0, spin: 1 },
   watch: { color: 0x8580e6, open: 0.5, spin: 1 },
   alert: { color: 0xd4457c, open: 1, spin: 1 },
+  unscored: { color: 0x7fb3c4, open: 0, spin: 1 },
   offline: { color: 0x5c6678, open: 0, spin: 0 },
 };
 

@@ -10,8 +10,8 @@ import { Chart, Legend, PlotTable } from '../Chart';
 import { NO_LOGGER } from '../live';
 import { spotOf } from '../map/campus';
 import { CampusMap, matches } from '../map/CampusMap';
-import { coverOf, plotsOf, VIEWS } from '../Overview';
-import { FEATURES, furthest, type Group, GROUPS, latest, LIMIT, type Notice, type Unit } from '../data';
+import { coverOf, noScore, plotsOf, VIEWS } from '../Overview';
+import { FEATURES, furthestName, type Group, GROUPS, latest, LIMIT, needsAttention, noData, type Notice, text, type Unit } from '../data';
 import { Setup } from '../Setup';
 import { go, type Page, type State } from '../state';
 import { type Filter, filtersOf, Scores } from '../Units';
@@ -35,21 +35,21 @@ function Head({ title, back, children }: { title: string; back?: () => void; chi
 /** The number that says most about a sensor group. */
 function mainReading(u: Unit, g: Group) {
   const i = g === 'thermal' ? 3 : 0, f = u.figures[g][i];
-  return `${FEATURES[g][i]} ${f.value.toFixed(f.digits)} ${f.unit}`;
+  return `${FEATURES[g][i]} ${text(f.value, f.digits, f.unit)}`;
 }
 
 function Home({ data, unit, pickUnit }: State) {
-  const attention = data.ranked.filter(u => u.status !== 'normal');
+  const attention = data.ranked.filter(needsAttention);
   const [table, setTable] = useState(false);
   const plots = useMemo(() => plotsOf(unit, 'overview', table), [unit, table]);
-  const off = unit.status === 'offline', far = furthest(unit), at = spotOf(unit.id);
+  const off = unit.status === 'offline', missing = noScore(unit, data.live?.models), at = spotOf(unit.id);
   return (
     <>
       <Head title="Unit health"><a className="round" href="#setup" aria-label="Setup"><Settings size={20} /></a></Head>
       <section data-guide="unit" className={`card night in ${css.unit}`} aria-label="Selected unit">
         <header aria-live="polite"><h2>{unit.id}</h2><StatusBadge status={unit.status} /></header>
         <div className={css.score}>
-          <p><b>{latest(unit)}</b><span>{off ? 'No new score' : `Score, limit ${LIMIT.toFixed(2)}`}</span></p>
+          <p><b>{latest(unit)}</b><span>{off || missing ? 'No new score' : `Score, limit ${LIMIT.toFixed(2)}`}</span></p>
           <StatusCrystal status={unit.status} />
         </div>
         <nav aria-label={`More about ${unit.id}`}>
@@ -58,18 +58,18 @@ function Home({ data, unit, pickUnit }: State) {
           <a href="#units"><Repeat2 size={22} />Change unit</a>
         </nav>
         <dl>
-          <div><dt>Furthest group</dt><dd>{off ? '–' : GROUPS[far]}</dd></div>
-          <div><dt>{lastOf(unit)}</dt><dd>{unit.lastTrial}</dd></div>
+          <div><dt>Furthest group</dt><dd>{off ? '–' : furthestName(unit)}</dd></div>
+          <div><dt>{lastOf(unit)}</dt><dd>{unit.lastTrial || 'None yet'}</dd></div>
         </dl>
       </section>
 
       <section data-guide="score" className="card frost in" style={vars({ '--i': 1 })}>
         <header className={css.row}>
-          <div><h2>Anomaly score</h2><p className={css.what}>{coverOf(unit, 'overview', table)}</p></div>
-          {!off && <button className="round" aria-pressed={table} aria-label="Show as a table" onClick={() => setTable(!table)}>{table ? <ChartLine size={20} /> : <Table2 size={20} />}</button>}
+          <div><h2>Anomaly score</h2>{!off && !missing && <p className={css.what}>{coverOf(unit, 'overview', table)}</p>}</div>
+          {!off && !missing && <button className="round" aria-pressed={table} aria-label="Show as a table" onClick={() => setTable(!table)}>{table ? <ChartLine size={20} /> : <Table2 size={20} />}</button>}
         </header>
         <ModelPicker />
-        {off ? <p>No data since {unit.lastTrial}</p> : (
+        {off || missing ? <p>{off ? noData(unit) : missing}</p> : (
           <div className={css.plot} data-table={table}>{table ? <PlotTable key={unit.id} plots={plots} head="Trial" newestFirst /> : <Chart plot={plots[0]} bars={false} />}</div>
         )}
       </section>
@@ -80,7 +80,7 @@ function Home({ data, unit, pickUnit }: State) {
           {(Object.keys(GROUPS) as Group[]).map(g => (
             <li key={g}><a href={`#overview/${g}`}>
               <span>{GROUPS[g]}<span className="small">{off ? 'No new data' : mainReading(unit, g)}</span></span>
-              <span>{off ? '–' : `${unit.distance[g].toFixed(1)} SD`}{!off && <i style={vars({ '--w': `${(unit.distance[g] / 4) * 100}%` })} />}</span>
+              <span>{off ? '–' : text(unit.distance[g], 1, 'SD')}{!off && Number.isFinite(unit.distance[g]) && <i style={vars({ '--w': `${(unit.distance[g] / 4) * 100}%` })} />}</span>
               <ChevronRight size={20} />
             </a></li>
           ))}
@@ -93,10 +93,10 @@ function Home({ data, unit, pickUnit }: State) {
         <ul>
           {attention.map(u => (
             <li key={u.id}><button aria-pressed={u === unit} onClick={() => { pickUnit(u); scrollTo({ top: 0, behavior: 'smooth' }); }}>
-              <StatusDot status={u.status} /><b>{u.id}</b><span>{u.status === 'offline' ? 'Offline' : GROUPS[furthest(u)]}</span><span>{latest(u)}</span>
+              <StatusDot status={u.status} /><b>{u.id}</b><span>{u.status === 'offline' ? 'Offline' : furthestName(u)}</span><span>{latest(u)}</span>
             </button></li>
           ))}
-          {attention.length === 0 && <li>Every unit is normal.</li>}
+          {attention.length === 0 && <li>{data.units.every(u => u.status === 'normal') ? 'Every unit is normal.' : 'No unit has an alert.'}</li>}
         </ul>
       </section>
     </>
@@ -109,10 +109,10 @@ function GroupPage({ unit, group }: { unit: Unit; group: Group }) {
   return (
     <>
       <Head title={GROUPS[group]} back={() => go('overview')} />
-      <p className={css.under}><StatusDot status={unit.status} />{unit.id}{!off && `, ${unit.distance[group].toFixed(1)} SD from normal`}</p>
+      <p className={css.under}><StatusDot status={unit.status} />{unit.id}{!off && Number.isFinite(unit.distance[group]) && `, ${unit.distance[group].toFixed(1)} SD from normal`}</p>
       <section className={`card frost in ${css.lines}`}>
         <h2>{VIEWS[group].main}</h2>
-        {off ? <p>No data since {unit.lastTrial}</p> : <>
+        {off ? <p>{noData(unit)}</p> : <>
           <p className={css.what}>{coverOf(unit, group, false)}{plots.length === 1 && `, ${plots[0].unit}`}, every second</p>
           {plots[0].lines.length > 1 && <Legend lines={plots[0].lines} />}
           {plots.map(p => <div key={p.title}>{plots.length > 1 && <h3>{p.title}</h3>}<div className={css.plot}><Chart plot={p} bars={false} /></div></div>)}
@@ -136,8 +136,8 @@ function UnitsPage({ data: { ranked }, unit, openUnit }: State) {
         {rows.map(u => (
           <li key={u.id}><button aria-current={u === unit} onClick={() => openUnit(u)}>
             <StatusDot status={u.status} />
-            <span><b>{u.id}</b><span className="small">{u.status === 'offline' ? `Since ${u.lastTrial}` : GROUPS[furthest(u)]}</span></span>
-            {u.status !== 'offline' && <Scores unit={u} />}
+            <span><b>{u.id}</b><span className="small">{u.status === 'offline' ? noData(u) : furthestName(u)}</span></span>
+            {u.status !== 'offline' && u.status !== 'unscored' && <Scores unit={u} />}
             <span>{latest(u)}</span>
           </button></li>
         ))}

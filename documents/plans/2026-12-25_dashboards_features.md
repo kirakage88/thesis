@@ -52,6 +52,8 @@ Date: 2026-12-25. Status: the map (1) is built with sample statuses, the sidebar
 
 **Requested:** a way to see the name of each sidebar button.
 
+**Built 2026-12-25 (chosen by the researcher, replaces the open and close button proposed below):** pointing at an icon, or reaching it with the keyboard, shows its name under it, and the other icons move aside with a soft bounce, like water. With reduced motion set on the computer, the name appears without movement.
+
 **Details (proposed)**
 - A button at the top of the sidebar opens it to show icons with names, and closes it again. The main section narrows to make room, so everything still fits the screen. The choice is remembered.
 - When closed, hovering or focusing an icon shows its name at once in a label beside it.

@@ -1,6 +1,6 @@
 // The frame around every page: menu, search, notifications, the status of the selected unit.
-import { AirVent, ArrowRight, Bell, CircleQuestionMark, ClipboardList, History as HistoryIcon, LayoutDashboard, Map as MapIcon, PanelLeftClose, PanelLeftOpen, Search, Settings } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { AirVent, ArrowRight, Bell, CircleQuestionMark, ClipboardList, History as HistoryIcon, LayoutDashboard, Map as MapIcon, Search, Settings } from 'lucide-react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Logo } from '../shared/Logo';
 import { STATUS, type Status, StatusBadge } from '../shared/status';
 import { StatusCrystal } from '../shared/StatusCrystal';
@@ -14,7 +14,7 @@ import { NO_LOGGER } from './live';
 import { Overview } from './Overview';
 import { CampusMap, matches } from './map/CampusMap';
 import { Phone } from './phone/Phone';
-import { furthest, GROUPS, latest, type Data, type Notice } from './data';
+import { furthestName, latest, needsAttention, type Data, type Notice } from './data';
 import { Setup } from './Setup';
 import { useData } from './source';
 import { go, type Page, PAGES, type State, useDashboard, usePhone } from './state';
@@ -50,14 +50,12 @@ function Loaded({ data }: { data: Data }) {
 function Wide({ state }: { state: State }) {
   const { data: { ranked, notices }, page, part, sub, unit, notice, checked, query, setQuery, notify, news, isOpen, pickNotice, pickUnit, openUnit, openAlerts, check, saveNotify, choose, next } = state;
   const openMap = () => { if (page !== 'map') go('map'); }; // an open building stays open while searching
-  const [named, setNamed] = useState(() => { try { return localStorage.getItem('menu') === 'names'; } catch { return false; } });
-  const nameMenu = () => { setNamed(!named); try { localStorage.setItem('menu', named ? 'icons' : 'names'); } catch { /* the choice just isn't remembered */ } };
   const bell = useRef<HTMLDivElement>(null);
   useEffect(() => { bell.current?.hidePopover(); }, [page]);
   const openNotice = (n: Notice) => { state.openNotice(n); bell.current?.hidePopover(); };
 
   const wide = page === 'setup' || page === 'map';
-  const own = notices.filter(n => n.unit === unit), queue = ranked.filter(u => u.status !== 'normal');
+  const own = notices.filter(n => n.unit === unit), queue = ranked.filter(needsAttention);
 
   const views: Record<Page, () => ReactNode> = {
     overview: () => <Overview unit={unit} />,
@@ -72,8 +70,8 @@ function Wide({ state }: { state: State }) {
     overview: () => <>
       <header><h2>Needs attention</h2><span className="small">Score</span></header>
       {queue.length ? <Queue label="Units that need attention" rows={queue.map(u => (
-        { key: u.id, status: u.status, name: u.id, note: u.status === 'offline' ? 'Offline' : GROUPS[furthest(u)], value: latest(u), picked: u === unit, onClick: () => pickUnit(u) }
-      ))} /> : <p className="small">Every unit is normal.</p>}
+        { key: u.id, status: u.status, name: u.id, note: u.status === 'offline' ? 'Offline' : furthestName(u), value: latest(u), picked: u === unit, onClick: () => pickUnit(u) }
+      ))} /> : <p className="small">{ranked.every(u => u.status === 'normal') ? 'Every unit is normal.' : 'No unit has an alert.'}</p>}
     </>,
     units: () => <>
       <h2>Sensor groups</h2><SensorGroups unit={unit} />
@@ -89,10 +87,9 @@ function Wide({ state }: { state: State }) {
   };
 
   return (
-    <div className={css.page} data-wide={wide} data-named={named}>
+    <div className={css.page} data-wide={wide}>
       <nav className={css.rail} aria-label="Main">
         <a className={css.logo} href="#overview" aria-label="Unit health"><Logo size="100%" /></a>
-        <button className={`round plain ${css.names}`} aria-expanded={named} aria-label={named ? 'Hide the names' : 'Show the names'} onClick={nameMenu}>{named ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}<span>{named ? 'Hide the names' : 'Show the names'}</span></button>
         {MENU.map(([id, Icon]) => (
           <a key={id} href={`#${id}`} className="round plain" aria-current={page === id ? 'page' : undefined} data-guide={id} onClick={id === 'alerts' ? openAlerts : undefined}><Icon size={20} /><span>{PAGES[id]}</span></a>
         ))}
@@ -123,7 +120,7 @@ function Wide({ state }: { state: State }) {
           <StatusCrystal status={unit.status} />
           <div className={css.now} aria-live="polite"><h2>{unit.id}</h2><StatusBadge status={unit.status} /></div>
           <div className={css.states} role="group" aria-label="Show a unit with this status">
-            {(Object.keys(STATUS) as Status[]).map(s => {
+            {(Object.keys(STATUS) as Status[]).filter(s => s !== 'unscored' || ranked.some(u => u.status === s)).map(s => {
               const { label, Icon } = STATUS[s];
               // Alerts can only show a unit that had one.
               const first = ranked.find(u => u.status === s && (page !== 'alerts' || notices.some(n => n.unit === u)));

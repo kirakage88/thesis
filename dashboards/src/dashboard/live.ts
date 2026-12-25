@@ -1,31 +1,17 @@
 // Demo mode (`/dashboard/?demo`): turns the messages of the demo program into what the pages show, once a second.
 import { followDemo, type Hello, type Tick } from '../shared/demoFeed';
 import { ONLINE } from '../shared/online';
-import { arrange, type Channel, clock, type Data, type Figure, type Group, GROUPS, LIMIT, type Notice, type Trial, type Unit } from './data';
+import { arrange, type Channel, clock, type Data, type Figure, type Group, LIMIT, type Notice, type Trial, type Unit } from './data';
+import { FIGURES, KEYS, READINGS, share } from './kinds';
+import { chosenModel, onModel } from './model';
 import { sampleData } from './sample';
 import { source } from './source';
 
-export const DEMO = new URLSearchParams(location.search).has('demo');
+export const DEMO = !ONLINE && new URLSearchParams(location.search).has('demo');
 /** Neither the online build nor the demo program has the logger. */
 export const NO_LOGGER = ONLINE || DEMO;
 
-const KEYS = Object.keys(GROUPS) as Group[];
-// Unit of measure, decimals, and what to multiply by, in the order of the program's FIGURES and READINGS.
-type Kind = [unit: string, digits: number, times?: number];
-const FIGURES: Record<Group, Kind[]> = {
-  ambient: [['°C', 1], ['%', 0]], thermal: [['°C', 1], ['°C', 1], ['°C', 1], ['°C', 1]],
-  current: [['A', 2], ['A', 3], ['A/min', 2, 60]], vibration: [['m/s²', 2], ['', 1], ['Hz', 1]], airflow: [['m/s', 1], ['m/s', 2]],
-};
-const READINGS: Record<Group, [label: string, ...Kind][]> = {
-  ambient: [['Room temperature', '°C', 1], ['Humidity', '%', 0]], thermal: [['Inlet', '°C', 1], ['Outlet', '°C', 1], ['Coil', '°C', 1]],
-  current: [['Current', 'A', 2]], vibration: [['Vibration', 'm/s²', 2]], airflow: [['Air speed', 'm/s', 1]],
-};
 const TRACE = 180, AROUND = 60, AFTER = 30, LONGEST = 900; // seconds
-/** Gives every group its share of a flat list. */
-function share<T, R>(kinds: Record<Group, T[]>, make: (kind: T, place: number) => R) {
-  let place = 0;
-  return Object.fromEntries(KEYS.map(g => [g, kinds[g].map(k => make(k, place++))])) as Record<Group, R[]>;
-}
 
 /** Keeps what the messages added up to, and makes the pages' data from it for one model. */
 export function createLive(first: Hello) {
@@ -88,17 +74,11 @@ export function createLive(first: Hello) {
 }
 
 const NOTHING: Data = { units: [], ranked: [], notices: [], days: [], live: { connected: false, models: [], model: 0 } };
-const saved = () => { try { return Number(localStorage.getItem('model')) || 0; } catch { return 0; } };
-let live: ReturnType<typeof createLive> | null = null, model = saved(), connected = false;
-const show = () => { if (live) source.set(live.data(model < live.models.length ? model : 0, connected)); };
-
-export function chooseModel(next: number) {
-  model = next;
-  try { localStorage.setItem('model', String(next)); } catch { /* the choice just isn't remembered */ }
-  show();
-}
+let live: ReturnType<typeof createLive> | null = null, connected = false;
+const show = () => { if (live) source.set(live.data(chosenModel(live.models.length), connected)); };
 
 export function startDemo() {
+  onModel(show);
   source.set(NOTHING);
   return followDemo({
     hello: h => { live = createLive(h); connected = true; show(); },

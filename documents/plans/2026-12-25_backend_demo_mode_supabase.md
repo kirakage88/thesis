@@ -25,7 +25,7 @@ python codes/experiment/demo/demo_server.py
 - **Measured (all 16 units, simulated time):** scores passed the limit 23 to 43 s after a click (Isolation Forest with airflow excepted, see below), and all were back below it 39 to 45 s after the click that ends the disturbance. No false alarm in one simulated hour with the default seed.
 - **Isolation Forest does not reliably react to airflow alone.** It stays near its limit. This is how the model behaves, so it was not hidden. For that button, show another model.
 - **The same seed is used every time**, so each run shows the same units and noise as the tested one (`--seed` changes it).
-- **Dashboard in demo mode:** the score chart covers the last 3 minutes, with the last 10 seconds as a thin line. The year in History is made up. Checked alerts, the chosen model and the menu names are remembered in the browser.
+- **Dashboard in demo mode:** the score chart covers the last 3 minutes, with the last 10 seconds as a thin line. The year in History is made up. Checked alerts and the chosen model are remembered in the browser.
 - **Guide:** five short notes on the first visit, which can be skipped, and opened again from Setup.
 - Tests: `test_demo_server.py` and `dashboards/tests/demo.test.tsx`.
 - For step 4: the first message to a page is about 240 KB, so it needs another way online (a table, or a shorter past). The message each second is about 5 KB. It also says which groups were destabilized; leave that out online.

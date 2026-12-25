@@ -1,5 +1,6 @@
 """Checks of the demo program, with the synthetic models in experiment/features/synthetic/. Run: python test_demo_server.py"""
 import http.client
+import http.server
 import json
 import threading
 import unittest
@@ -99,6 +100,13 @@ class WebTest(unittest.TestCase):
         self.assertTrue(self.demo.on[0, 1])
         self.assertEqual(self.post("/api/demo/reset", {})[0], 200)
         self.assertFalse(self.demo.on.any())
+
+    @unittest.skipUnless((ds.DIST / "demo" / "index.html").exists(), "the pages are not built")
+    def test_a_second_start_finds_the_first(self):
+        self.assertTrue(ds.running(self.server.server_port))
+        with http.server.HTTPServer(("127.0.0.1", 0), http.server.BaseHTTPRequestHandler) as other:
+            threading.Thread(target=other.handle_request, daemon=True).start()
+            self.assertFalse(ds.running(other.server_port))
 
     def test_refused(self):
         good = {"unit": "S104-1", "group": "thermal", "on": True}

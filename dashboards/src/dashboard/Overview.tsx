@@ -5,7 +5,8 @@ import { Tabs } from '../shared/Tabs';
 import { lastOf, LatestReadings, ModelPicker, Reading, SensorGroups, UnitStatus, vars } from './cards';
 import { Chart, Legend, type Plot, PlotTable } from './Chart';
 import css from './dashboard.module.css';
-import { clock, FEATURES, furthest, type Group, GROUPS, LIMIT, mean, moment, type Unit } from './data';
+import { useData } from './source';
+import { clock, FEATURES, furthestName, type Group, GROUPS, LIMIT, mean, moment, type Unit } from './data';
 
 const CHARTS = [['Line', ChartLine], ['Bars', ChartColumn], ['Table', Table2]] as const;
 
@@ -24,7 +25,7 @@ const TABS = (Object.keys(VIEWS) as View[]).map(id => ({ id, label: VIEWS[id].ta
 /** The main card: scores per trial (live: every second, as a line), or the latest trial per second (line) and per 10-s window (bars and table). */
 export function plotsOf(unit: Unit, view: View, windows: boolean): Plot[] {
   if (view === 'overview' && unit.live && !windows) {
-    const { time, main, raw } = unit.live, x = main.map((_, i) => i - main.length + 1);
+    const { time, main, raw, at } = unit.live, x = at ?? main.map((_, i) => i - main.length + 1);
     return [{
       title: 'Anomaly score', unit: '', digits: 2, x, tick: t => (t ? `${-t} s ago` : 'now'), name: t => clock(new Date(time.getTime() + t * 1000)),
       lines: [{ label: 'Score', values: main }, { label: 'Last 10 seconds', values: raw, thin: true }], limit: LIMIT,
@@ -45,21 +46,26 @@ export function plotsOf(unit: Unit, view: View, windows: boolean): Plot[] {
 /** What the chart of a view covers. */
 export function coverOf(unit: Unit, view: View, windows: boolean) {
   if (view !== 'overview') return unit.live ? 'Last 60 seconds' : 'Latest trial';
-  return unit.live && !windows ? 'Last 3 minutes' : `Last ${unit.scores.length} trials`;
+  const long = Math.max(1, Math.round((unit.live?.at ? -(unit.live.at[0] ?? 0) : unit.live?.main.length ?? 0) / 60));
+  return unit.live && !windows ? `Last ${long === 1 ? 'minute' : `${long} minutes`}` : `Last ${unit.scores.length} trials`;
 }
+
+/** Why there is no chart of scores, or null. */
+export const noScore = (unit: Unit, models?: string[]) => (unit.status !== 'unscored' ? null
+  : models?.length ? 'No score. It needs one minute of data from every sensor.' : 'No score yet. The models still have to learn from healthy units.');
 
 export function Overview({ unit }: { unit: Unit }) {
   const [view, setView] = useState<View>('overview');
   const [chart, setChart] = useState<string>('Line');
   const { main, cols, cards } = VIEWS[view];
-  const offline = unit.status === 'offline';
+  const offline = unit.status === 'offline', { live } = useData(), missing = view === 'overview' ? noScore(unit, live?.models) : null;
   const plots = useMemo(() => plotsOf(unit, view, chart !== 'Line'), [unit, view, chart]);
   const covers = coverOf(unit, view, chart !== 'Line');
   const what = view === 'overview' ? covers
     : `${covers}${plots.length > 1 ? '' : `, ${plots[0].unit}`}, ${chart === 'Line' ? 'every second' : 'average of each 10 seconds'}`;
   const card = (i: number) => {
     if (view !== 'overview') return <Reading figure={unit.figures[view][i]} offline={offline} />;
-    return [<LatestReadings unit={unit} />, <UnitStatus unit={unit} furthest={GROUPS[furthest(unit)]} />, <SensorGroups unit={unit} />][i];
+    return [<LatestReadings unit={unit} />, <UnitStatus unit={unit} furthest={furthestName(unit)} />, <SensorGroups unit={unit} />][i];
   };
 
   return (
@@ -68,7 +74,7 @@ export function Overview({ unit }: { unit: Unit }) {
         <h1>Unit health</h1>
         <dl className={css.figures}>
           <div><dt>Unit</dt><dd>{unit.id}</dd></div>
-          <div><dt>{lastOf(unit)}</dt><dd>{unit.lastTrial}</dd></div>
+          <div><dt>{lastOf(unit)}</dt><dd>{unit.lastTrial || 'None yet'}</dd></div>
         </dl>
       </div>
       <Tabs label="Sensor groups" tabs={TABS} current={view} onChange={setView} className={css.tabs} />
@@ -80,7 +86,7 @@ export function Overview({ unit }: { unit: Unit }) {
               <button key={name} className="round plain" aria-pressed={chart === name} aria-label={name} title={name} onClick={() => setChart(name)}><Icon size={20} /></button>
             ))}
           </div>
-          {offline ? <p className={css.none}>No data from {unit.id} since {unit.lastTrial}</p> : <>
+          {offline ? <p className={css.none}>{unit.lastTrial ? `No data from ${unit.id} since ${unit.lastTrial}` : `No data from ${unit.id} yet`}</p> : missing ? <p className={css.none}>{missing}</p> : <>
             <div className={css.about}><p>{what}</p>{view === 'overview' && <ModelPicker />}{plots[0].lines.length > 1 && <Legend lines={plots[0].lines} />}</div>
             <div className={css.plots}>
               {chart === 'Table' ? <PlotTable key={view + unit.id} plots={plots} head={view === 'overview' ? 'Trial' : 'Time'} newestFirst={view === 'overview'} /> : plots.map(p => (

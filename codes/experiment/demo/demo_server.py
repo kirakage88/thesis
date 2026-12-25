@@ -11,6 +11,7 @@ import json
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 from collections import deque
 from pathlib import Path
@@ -306,6 +307,15 @@ def keep_going(demo, stop):
         due = max(due + 1, time.monotonic() - 5)
 
 
+def running(port):
+    """Whether this demo already answers on the port."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/demo/", timeout=2) as reply:
+            return b"<title>Demo controls</title>" in reply.read()
+    except OSError:
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--web-port", type=int, default=PORT)
@@ -316,15 +326,21 @@ def main():
     args = ap.parse_args()
     if not args.dev and not (DIST / "demo" / "index.html").exists():
         raise SystemExit(f"The pages are not built yet. Run: {BUILD}")
+    url = f"http://127.0.0.1:{DEV_PORT if args.dev else args.web_port}"
+    links = f"Controls:  {url}/demo/\nDashboard: {url}/dashboard/?demo"
+    if running(args.web_port):
+        print(f"The demo is already running, in another window.\n{links}")
+        if not args.no_browser:
+            webbrowser.open(f"{url}/demo/")
+        return
     print("Loading the four models...", flush=True)
     demo, stop = Demo(args.source, args.seed), threading.Event()
     try:
         server = DemoServer(demo, args.web_port, dev=args.dev)
     except OSError:
-        raise SystemExit(f"Port {args.web_port} is in use. Is the demo already running?")
+        raise SystemExit(f"Port {args.web_port} is used by another program. Close it, or add --web-port 8770.")
     threading.Thread(target=keep_going, args=(demo, stop), daemon=True).start()
-    url = f"http://127.0.0.1:{DEV_PORT if args.dev else server.server_port}"
-    print(f"Simulated data, not measured.\nControls:  {url}/demo/\nDashboard: {url}/dashboard/?demo\nKeep this window open. Ctrl+C = quit.", flush=True)
+    print(f"Simulated data, not measured.\n{links}\nKeep this window open. Ctrl+C = quit.", flush=True)
     if not args.no_browser:
         webbrowser.open(f"{url}/demo/")
     with server:

@@ -29,10 +29,10 @@ export function useDashboard(data: Data) {
   const [name, part = '', sub = ''] = useSyncExternalStore(listen, address).split('/');
   const page: Page = name in PAGES ? name as Page : 'overview';
   const { units, notices } = data;
-  const [unitId, setUnit] = useState(units[0].id);
+  const [unitId, setUnit] = useState<string>(); // until one is picked: `data.first`
   const [noticeId, setNotice] = useState<string>(); // until one is picked: the first
   const notice = notices.find(n => n.id === noticeId) ?? notices.at(0) ?? null;
-  const unit = (page === 'alerts' && notice?.unit) || (units.find(u => u.id === unitId) ?? units[0]);
+  const unit = (page === 'alerts' && notice?.unit) || (units.find(u => u.id === (unitId ?? data.first)) ?? units[0]);
   const [checked, setChecked] = useState(savedChecked);
   const [query, setQuery] = useState('');
   const [notify, setNotify] = useState(savedNotify);

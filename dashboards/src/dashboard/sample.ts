@@ -1,7 +1,7 @@
 // Made-up numbers for looking at the layout. The unit names are real (documents/floorplan/), the values are not:
 // nothing here was measured. source.ts hands them to the pages.
 import type { Status } from '../shared/status';
-import { arrange, type Channel, type Data, type Figure, furthest, type Group, GROUPS, LIMIT, mean, moment, type Notice, type Unit } from './data';
+import { arrange, type Channel, type Data, daysTo, type Figure, furthest, type Group, GROUPS, LIMIT, mean, moment, type Notice, type Unit } from './data';
 
 const NORMAL = {
   room: 26.4, humidity: 52, inlet: 25.6, outlet: 14.4, coil: 11.2, current: 4.62, currentNoise: 0.035, currentSlope: 0.02,
@@ -41,9 +41,6 @@ function randomFrom(seed: number) {
   };
 }
 const spread = (v: number[]) => { const m = mean(v); return Math.sqrt(mean(v.map(x => (x - m) ** 2))); };
-
-/** The days of the last 12 months up to `today`, oldest first. */
-const daysTo = (today: Date) => Array.from({ length: 359 }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - 358 + i));
 
 /** No trials on Sundays, at New Year and in Holy Week. */
 const closed = (d: Date) => d.getDay() === 0 || (d.getMonth() === 0 && d.getDate() < 5) || (d.getMonth() === 3 && d.getDate() >= 2 && d.getDate() <= 4);

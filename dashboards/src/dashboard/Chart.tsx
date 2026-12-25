@@ -4,6 +4,7 @@ import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { useTheme } from '../shared/theme';
 import css from './chart.module.css';
+import { text } from './data';
 
 export interface Plot {
   title: string;
@@ -22,15 +23,16 @@ export interface Plot {
 
 /** One line uses the text colour, with a helper line in the deep colour; several use the checked chart colours, in this order. */
 const colorOf = (i: number, lines: Plot['lines']) => (lines[i].thin ? '--deep' : lines.length === 1 || lines.some(l => l.thin) ? '--ink' : `--line-${i + 1}`);
-const show = (v: number, { digits, unit }: Plot) => `${v.toFixed(digits)}${unit && ` ${unit}`}`;
+const show = (v: number, { digits, unit }: Plot) => text(v, digits, unit);
 
 /** What the chart says, for people who cannot see it. */
 export function describe(plot: Plot) {
-  if (!plot.x.length) return `${plot.title}. No data.`;
-  const lines = plot.lines.map(({ label, values }) => `${plot.lines.length > 1 ? `${label}: highest` : 'Highest'} ${show(Math.max(...values), plot)}, latest ${show(values[values.length - 1], plot)}`);
+  if (!plot.lines.some(l => l.values.some(Number.isFinite))) return `${plot.title}. No data.`;
+  const lines = plot.lines.map(({ label, values }) => `${plot.lines.length > 1 ? `${label}: highest` : 'Highest'} ${show(Math.max(...values.filter(Number.isFinite)), plot)}, latest ${show(values[values.length - 1], plot)}`);
   return `${plot.title}. ${lines.join('. ')}${plot.limit === undefined ? '' : `. Limit ${show(plot.limit, plot)}`}.`;
 }
-const dataOf = ({ x, lines }: Plot): uPlot.AlignedData => [x, ...lines.map(l => l.values)];
+/** A missing value becomes a gap in the line. */
+const dataOf = ({ x, lines }: Plot): uPlot.AlignedData => [x, ...lines.map(l => l.values.map(v => (Number.isFinite(v) ? v : null)))];
 
 export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
   const host = useRef<HTMLDivElement>(null);
@@ -59,6 +61,7 @@ export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
       lines.forEach(({ values }, s) => {
         ctx.fillStyle = color(colorOf(s, lines));
         values.forEach((v, i) => {
+          if (!Number.isFinite(v)) return;
           const top = u.valToPos(v, 'y', true);
           ctx.beginPath();
           ctx.roundRect(u.valToPos(x[i], 'x', true) - whole / 2 + s * (w + gap), top, w, bottom - top, [4 * px, 4 * px, 0, 0]);
@@ -84,7 +87,8 @@ export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
       ctx.fillText(`Limit ${limit.toFixed(digits)}`, left + 4 * px, y - 5 * px);
       ctx.restore();
     };
-    const range = (_: uPlot, min: number, max: number): uPlot.Range.MinMax => {
+    const range = (_: uPlot, min: number | null, max: number | null): uPlot.Range.MinMax => {
+      if (min === null || max === null) return [0, limit === undefined ? 1 : limit * 1.15]; // nothing to draw
       if (bars || limit !== undefined) return [0, Math.max(max, limit ?? 0) * 1.15];
       const pad = Math.max((max - min) * 0.15, Math.abs(max) * 0.02);
       return [min - pad, max + pad];
@@ -179,7 +183,7 @@ export function PlotTable({ plots, head, newestFirst = false }: { plots: Plot[];
         <tbody>
           {order.map(i => (
             <tr key={i}><th scope="row">{first.name(first.x[i])}</th>{columns.map(({ plot, line }) => (
-              <td key={line.label} data-above={plot.limit !== undefined && line.values[i] > plot.limit}>{line.values[i].toFixed(plot.digits)}</td>
+              <td key={line.label} data-above={plot.limit !== undefined && line.values[i] > plot.limit}>{text(line.values[i], plot.digits)}</td>
             ))}</tr>
           ))}
         </tbody>
