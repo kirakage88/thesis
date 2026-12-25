@@ -21,22 +21,27 @@ export const usePhone = () => useSyncExternalStore(listenSize, () => PHONE.match
 const EVERYTHING: Notify = { alert: true, watch: true, offline: true };
 const savedNotify = (): Notify => { try { return { ...EVERYTHING, ...JSON.parse(localStorage.getItem('notify') ?? '{}') }; } catch { return EVERYTHING; } };
 
+const keepChecked = (ids: ReadonlySet<string>) => { try { localStorage.setItem('checked', JSON.stringify([...ids].slice(-300))); } catch { /* it just isn't remembered */ } };
+const savedChecked = (): ReadonlySet<string> => { try { return new Set(JSON.parse(localStorage.getItem('checked') ?? '[]') as string[]); } catch { return new Set(); } };
+
 /** `data` must have at least one unit. The selected unit and alert are kept by id, because new data brings new objects. */
 export function useDashboard(data: Data) {
   const [name, part = '', sub = ''] = useSyncExternalStore(listen, address).split('/');
   const page: Page = name in PAGES ? name as Page : 'overview';
   const { units, notices } = data;
   const [unitId, setUnit] = useState(units[0].id);
-  const [noticeId, setNotice] = useState(notices[0]?.id);
+  const [noticeId, setNotice] = useState<string>(); // until one is picked: the first
   const notice = notices.find(n => n.id === noticeId) ?? notices.at(0) ?? null;
   const unit = (page === 'alerts' && notice?.unit) || (units.find(u => u.id === unitId) ?? units[0]);
-  const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
+  const [checked, setChecked] = useState(savedChecked);
   const [query, setQuery] = useState('');
   const [notify, setNotify] = useState(savedNotify);
   const calendar = useMemo(() => calendarOf(data.days), [data.days]);
   const [month, setMonth] = useState<number | null>(null); // null: the newest
   // The page that a unit picked on the map opens. History sends people there to choose its unit, and gets them back.
   const [next, setNext] = useState<Page>('overview');
+  // In demo mode the guide opens by itself once; Setup can open it again.
+  const [guide, setGuide] = useState(() => !!data.live && page === 'overview' && !part && !guideSeen());
 
   useEffect(() => {
     document.title = `${PAGES[page]} | Unit health`;
@@ -63,6 +68,8 @@ export function useDashboard(data: Data) {
     news: notices.filter(n => isOpen(n) && notify[n.status]),
     openUnit: (u: Unit) => { pickUnit(u); go('overview'); },
     calendar, month: Math.min(month ?? calendar.latest, calendar.latest), setMonth, next,
+    guide, openGuide: () => { go('overview'); setGuide(true); },
+    closeGuide: () => { setGuide(false); try { localStorage.setItem('guide', 'seen'); } catch { /* it opens again next time */ } },
     /** Before showing the map from History. */
     chooseForHistory: () => setNext('history'),
     /** A unit picked on the map. */
@@ -70,8 +77,10 @@ export function useDashboard(data: Data) {
     openNotice: (n: Notice) => { pickNotice(n); go('alerts'); },
     /** Before showing Alerts: select an open alert, of the selected unit if it has one. */
     openAlerts: () => { if (!notice || !isOpen(notice) || notice.unit !== unit) { const n = notices.find(isOpen); if (n) pickNotice(n); } },
-    check: (n: Notice) => setChecked(old => { const next = new Set(old); if (!next.delete(n.id)) next.add(n.id); return next; }),
+    check: (n: Notice) => setChecked(old => { const next = new Set(old); if (!next.delete(n.id)) next.add(n.id); keepChecked(next); return next; }),
     saveNotify: (n: Notify) => { setNotify(n); try { localStorage.setItem('notify', JSON.stringify(n)); } catch { /* the choice just isn't remembered */ } },
   };
 }
+/** Whether the first-visit guide was finished or skipped in this browser. */
+const guideSeen = () => { try { return localStorage.getItem('guide') === 'seen'; } catch { return true; } };
 export type State = ReturnType<typeof useDashboard>;

@@ -1,6 +1,6 @@
 # Dashboards: saved features
 
-Date: 2026-12-25. Status: the map (1) is built with sample statuses; 2 and 3 are saved for later. Architecture: `2026-12-25_dashboards_architecture.md`. Points marked (proposed) are suggestions, not the researcher's words.
+Date: 2026-12-25. Status: the map (1) is built with sample statuses, the sidebar names (2) and the logger's pop-up (3) are built. Architecture: `2026-12-25_dashboards_architecture.md`. Points marked (proposed) are suggestions, not the researcher's words.
 
 ## 1. Dashboard: choose a unit on a map
 

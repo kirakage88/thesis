@@ -30,7 +30,7 @@ dashboards/
   src/
     shared/      theme.css, Tabs, status, StatusCrystal and crystal (Three.js), Logo, ThemeButton
     logger/      api.ts (interface + preview), Logger, Record, EditTrials, Field
-    dashboard/   Dashboard.tsx (wide layout), state.ts (shared by both layouts), one file per page; data.ts (types), source.ts (where pages get their data), sample.ts (made-up numbers)
+    dashboard/   Dashboard.tsx (wide layout), state.ts (shared by both layouts), one file per page; data.ts (types), source.ts (where pages get their data), sample.ts (made-up numbers), live.ts (demo mode), Guide.tsx (first visit)
       phone/     Phone.tsx (phone layout)
       map/       CampusMap.tsx (labels and buttons), scene.ts (Three.js), campus.ts (streets, places), plans.json (made by tools/plans.py)
     style/       the style sheet page
@@ -66,7 +66,7 @@ codes/experiment/logger/
 
 ## Demo dashboard
 
-- Every page reads one snapshot (units, alerts, days) from `source.ts` with `useData()`. `source.set()` replaces the snapshot and every page follows, so data can change every second (built 2026-12-25; replaces the planned `listUnits`, `getScores`, `getReadings`). Now it holds the sample; exported JSON or Supabase can fill it later without changing the pages.
+- Every page reads one snapshot (units, alerts, days) from `source.ts` with `useData()`. `source.set()` replaces the snapshot and every page follows, so data can change every second (built 2026-12-25; replaces the planned `listUnits`, `getScores`, `getReadings`). Now it holds the sample, or in demo mode (`?demo`) the messages of `codes/experiment/demo/demo_server.py` (`src/shared/demoFeed.ts`; its controls are `src/demo/`, page `/demo/`); exported JSON or Supabase can fill it later without changing the pages.
 - Scores and thresholds are computed in Python. The browser never runs a model.
 - Shows recorded trials, labelled as recorded. Synthetic data must be labelled as synthetic.
 - Shows a status and the sensor group furthest from normal, never a named fault.

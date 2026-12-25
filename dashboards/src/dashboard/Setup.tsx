@@ -5,6 +5,8 @@ import { SAYS } from './Alerts';
 import { StatusDot, vars } from './cards';
 import css from './pages.module.css';
 import { LIMIT, type Notice } from './data';
+import { chooseModel } from './live';
+import { useData } from './source';
 
 export type Notify = Record<Notice['status'], boolean>;
 const THEMES: Record<Choice, string> = { light: 'Light', dark: 'Dark', system: 'System' };
@@ -17,7 +19,7 @@ const SENSORS = [
 ];
 
 export function Setup({ notify, onNotify }: { notify: Notify; onNotify: (n: Notify) => void }) {
-  const theme = useThemeChoice();
+  const theme = useThemeChoice(), { live } = useData();
   return (
     <div className={css.setup}>
         <div>
@@ -29,13 +31,20 @@ export function Setup({ notify, onNotify }: { notify: Notify; onNotify: (n: Noti
               ))}
             </div>
           </section>
+          {live && <section className="card in" style={vars({ '--i': 2 })}>
+            <h2>Model</h2>
+            <div className={css.choices} role="radiogroup" aria-label="Model">
+              {live.models.map((name, i) => <label key={name}><input type="radio" name="model" checked={live.model === i} onChange={() => chooseModel(i)} />{name}</label>)}
+            </div>
+            <p className="small">All four score every unit. This chooses the one you see, with its own alerts.</p>
+          </section>}
           <section className="card soft in" style={vars({ '--i': 3 })}>
             <h2>Scores</h2>
             <dl className={css.pairs}>
               <div><dt>Alert</dt><dd>Above {LIMIT.toFixed(2)}</dd></div>
               <div><dt>Watch</dt><dd>Rule not decided yet</dd></div>
               <div><dt>One trial</dt><dd>60 seconds</dd></div>
-              <div><dt>Data</dt><dd>Sample, not measured</dd></div>
+              <div><dt>Data</dt><dd>{live ? 'Simulated' : 'Sample'}, not measured</dd></div>
             </dl>
           </section>
         </div>

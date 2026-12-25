@@ -7,10 +7,11 @@ import { StatusDot } from './cards';
 import { Chart, type Plot } from './Chart';
 import shell from './dashboard.module.css';
 import css from './pages.module.css';
-import { day, GROUPS, LIMIT, moment, type Notice, type Trial, type Unit } from './data';
+import { clock, day, GROUPS, LIMIT, moment, type Notice, type Trial, type Unit } from './data';
 
 export const SAYS = { alert: 'Above the limit', watch: 'Close to the limit', offline: 'No data' } as const;
-export const when = ({ start, end }: Notice) => {
+export const when = ({ start, end, trace }: Notice) => {
+  if (trace) return end ? `${clock(start)} to ${clock(end)}` : `Since ${clock(start)}`;
   if (!end) return `Since ${day(start)}`;
   return start.getMonth() === end.getMonth() ? `${start.getDate()} to ${day(end)}` : `${day(start)} to ${day(end)}`;
 };
@@ -25,12 +26,23 @@ export function timePlot(title: string, trials: Trial[]): Plot {
 }
 
 /** Up to 20 trials, with a few after the end so the return to normal shows. */
-export function plotOf({ unit, to }: Notice) {
+export function plotOf({ unit, to, trace }: Notice): Plot {
+  if (trace) {
+    const x = trace.map((_, i) => i), at = (i: number) => clock(trace[i].time);
+    return { title: `Score of ${unit.id}`, unit: '', digits: 2, x, tick: at, name: at, limit: LIMIT, ticks: x.filter(i => trace[i].time.getSeconds() % 30 === 0), lines: [{ label: 'Score', values: trace.map(t => t.score) }] };
+  }
   const stop = Math.min(unit.history.length, to + 5);
   return timePlot(`Score of ${unit.id}`, unit.history.slice(Math.max(0, stop - 20), stop));
 }
-export function factsOf({ unit, status, start, end, from, to, high, group }: Notice): [string, string][] {
+export function factsOf({ unit, status, start, end, from, to, high, group, trace }: Notice): [string, string][] {
   if (status === 'offline') return [['Last data', moment(start)]];
+  if (trace) {
+    const seconds = Math.round(((end ?? trace[trace.length - 1].time).getTime() - start.getTime()) / 1000);
+    return [
+      ['Started', clock(start)], ...(end ? [['Ended', clock(end)] as [string, string]] : []), ['Highest score', high.toFixed(2)],
+      ['Time above the limit', seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`], ['Furthest from normal', group ? GROUPS[group] : '–'],
+    ];
+  }
   const above = unit.history.slice(from, to + 1).filter(t => t.score > LIMIT).length;
   return [
     ['Started', moment(start)], ...(end ? [['Ended', moment(end)] as [string, string]] : []),

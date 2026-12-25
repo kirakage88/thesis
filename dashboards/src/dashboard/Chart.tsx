@@ -15,12 +15,13 @@ export interface Plot {
   /** Where the axis may have a label; some are left out when space is short. */
   ticks?: number[];
   name: (x: number) => string;
-  lines: { label: string; values: number[] }[];
+  /** `thin`: a helper line beside the main one. */
+  lines: { label: string; values: number[]; thin?: boolean }[];
   limit?: number;
 }
 
-/** One line uses the text colour; several use the checked chart colours, always in this order. */
-export const colorOf = (i: number, count: number) => (count === 1 ? '--ink' : `--line-${i + 1}`);
+/** One line uses the text colour, with a helper line in the deep colour; several use the checked chart colours, in this order. */
+const colorOf = (i: number, lines: Plot['lines']) => (lines[i].thin ? '--deep' : lines.length === 1 || lines.some(l => l.thin) ? '--ink' : `--line-${i + 1}`);
 const show = (v: number, { digits, unit }: Plot) => `${v.toFixed(digits)}${unit && ` ${unit}`}`;
 
 /** What the chart says, for people who cannot see it. */
@@ -56,7 +57,7 @@ export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
       const bottom = u.valToPos(0, 'y', true);
       ctx.save();
       lines.forEach(({ values }, s) => {
-        ctx.fillStyle = color(colorOf(s, lines.length));
+        ctx.fillStyle = color(colorOf(s, lines));
         values.forEach((v, i) => {
           const top = u.valToPos(v, 'y', true);
           ctx.beginPath();
@@ -96,12 +97,12 @@ export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
       cursor: { y: false, drag: { x: false, y: false }, points: { show: !bars } },
       scales: { x: { time: false, range: (_, min, max) => (bars ? [min - 0.5, max + 0.5] : dots ? [min - 0.4, max + 0.4] : [min, max]) }, y: { range } },
       axes: [
-        { ...axis, size: 28, gap: 6, grid: { show: false }, incrs: bars && x.length < 10 ? [1] : [1, 2, 5, 10, 20], ...(ticks && { splits: (u: uPlot) => thin(u, now.current.ticks!) }), values: (_, at) => at.map(v => (now.current.x.includes(v) ? now.current.tick(v) : '')) },
+        { ...axis, size: 28, gap: 6, grid: { show: false }, incrs: bars && x.length < 10 ? [1] : [1, 2, 5, 10, 20, 30, 60], ...(ticks && { splits: (u: uPlot) => thin(u, now.current.ticks!) }), values: (_, at) => at.map(v => (now.current.x.includes(v) ? now.current.tick(v) : '')) },
         { ...axis, size: 44, gap: 8, space: 34, grid: { stroke: color('--blank'), width: 1 } },
       ],
-      series: [{}, ...lines.map(({ label }, i): uPlot.Series => {
-        const stroke = color(colorOf(i, lines.length));
-        return { label, stroke, width: 2, paths: bars ? () => null : undefined, points: { show: dots, size: 9, fill: stroke, stroke: color('--frost'), width: 2 } };
+      series: [{}, ...lines.map(({ label, thin }, i): uPlot.Series => {
+        const stroke = color(colorOf(i, lines));
+        return { label, stroke, width: thin ? 1.25 : lines.some(l => l.thin) ? 3 : 2, paths: bars ? () => null : undefined, points: { show: dots, size: 9, fill: stroke, stroke: color('--frost'), width: 2 } };
       })],
       hooks: {
         drawAxes: bars ? [] : [drawLimit],
@@ -135,7 +136,7 @@ export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
       {tip && tip.i < plot.x.length && (
         <div className={css.tip} data-flip={tip.flip} style={{ left: tip.left }}>
           <p>{plot.name(plot.x[tip.i])}</p>
-          {plot.lines.map((l, i) => <p key={l.label}><Key i={i} count={plot.lines.length} />{l.label}<b>{show(l.values[tip.i], plot)}</b></p>)}
+          {plot.lines.map((l, i) => <p key={l.label}><Key i={i} lines={plot.lines} />{l.label}<b>{show(l.values[tip.i], plot)}</b></p>)}
           {plot.limit !== undefined && <p>Limit<b>{show(plot.limit, plot)}</b></p>}
         </div>
       )}
@@ -143,12 +144,12 @@ export function Chart({ plot, bars }: { plot: Plot; bars: boolean }) {
   );
 }
 
-function Key({ i, count }: { i: number; count: number }) {
-  return count > 1 ? <i className={css.key} style={{ background: `var(${colorOf(i, count)})` }} /> : null;
+function Key({ i, lines }: { i: number; lines: Plot['lines'] }) {
+  return lines.length > 1 ? <i className={css.key} data-thin={lines[i].thin} style={{ background: `var(${colorOf(i, lines)})` }} /> : null;
 }
 
 export function Legend({ lines }: Pick<Plot, 'lines'>) {
-  return <ul className={css.legend}>{lines.map((l, i) => <li key={l.label}><Key i={i} count={lines.length} />{l.label}</li>)}</ul>;
+  return <ul className={css.legend}>{lines.map((l, i) => <li key={l.label}><Key i={i} lines={lines} />{l.label}</li>)}</ul>;
 }
 
 const ROW = 34; // the height of a table row in chart.module.css

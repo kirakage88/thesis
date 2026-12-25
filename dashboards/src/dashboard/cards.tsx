@@ -2,10 +2,31 @@
 import type { CSSProperties } from 'react';
 import { STATUS, type Status, StatusBadge } from '../shared/status';
 import css from './cards.module.css';
+import { chooseModel } from './live';
+import { useData } from './source';
 import { FEATURES, type Figure, type Group, GROUPS, LIMIT, type Unit } from './data';
 
 const NONE = '–';
 export const vars = (v: Record<`--${string}`, string | number>) => v as CSSProperties;
+
+/** Says that the numbers are not real, on every page. */
+export function DataLabel({ className }: { className: string }) {
+  const { live } = useData();
+  return <p className={className} role="status">{!live ? 'Sample data' : live.connected ? 'Simulated data' : 'Reconnecting…'}</p>;
+}
+
+/** Demo mode: all four models score every unit; this only changes which one is shown. */
+export function ModelPicker() {
+  const { live } = useData();
+  if (!live) return null;
+  return (
+    <label className={css.model}>Model
+      <select value={live.model} onChange={e => chooseModel(Number(e.target.value))}>{live.models.map((name, i) => <option key={name} value={i}>{name}</option>)}</select>
+    </label>
+  );
+}
+/** What `unit.lastTrial` is the time of. */
+export const lastOf = (u: Unit) => (u.live ? 'Updated' : 'Last trial');
 
 export function StatusDot({ status }: { status: Status }) {
   const { label, Icon } = STATUS[status];
@@ -51,7 +72,7 @@ export function Unusual({ unit }: { unit: Unit }) {
   if (unit.status === 'offline') return <p className={css.note}>No data since {unit.lastTrial}</p>;
   const out = (Object.keys(GROUPS) as Group[]).flatMap(g => unit.figures[g].map((f, i) => ({ f, name: FEATURES[g][i], group: g })))
     .filter(({ f }) => f.value < f.usual[0] || f.value > f.usual[1]);
-  if (!out.length) return <p className={css.note}>Every reading of the latest trial is in its usual range.</p>;
+  if (!out.length) return <p className={css.note}>Every reading is in its usual range.</p>;
   return (
     <ul className={css.unusual} tabIndex={0}>
       {out.map(({ f, name, group }) => (

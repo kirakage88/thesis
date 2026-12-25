@@ -24,7 +24,7 @@
 .tabs { margin: -4px; }
 .panel { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
 .hero { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 6px; view-transition-name: hero; }
-.about { display: flex; flex-wrap: wrap; gap: 2px 24px; padding-right: 64px; font-size: var(--t-1); }
+.about { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 24px; padding-right: 64px; font-size: var(--t-1); }
 .plots { flex: 1; min-height: 0; display: flex; gap: 20px; margin-right: 52px; }
 .plots > * { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .plots h3 { font-size: var(--t0); }
@@ -90,3 +90,18 @@
 }
 @media (max-width: 350px) { .logo { display: none; } }
 @media (max-width: 400px) { .search { padding: 0 12px; gap: 6px; } .sample { padding: 0 10px; } }
+/* The names of the menu: beside every icon when it is opened, otherwise beside the one pointed at or focused. */
+.rail :global(.round.plain) { position: relative; }
+.rail :global(.round.plain) > span { position: absolute; z-index: 6; left: calc(100% + 8px); padding: 0 12px; height: 32px; line-height: 32px; border-radius: 99px; background: var(--button); color: var(--on-button); font-size: var(--t-1); white-space: nowrap; pointer-events: none; opacity: 0; }
+.rail :global(.round.plain):is(:hover, :focus-visible) > span { opacity: 1; }
+.rail { z-index: 6; }
+@media (min-width: 901px) {
+  .page[data-named=true] { grid-template-columns: 168px minmax(0, 1fr) clamp(236px, 21vw, 300px); }
+  .page[data-named=true] .rail { align-items: stretch; }
+  .page[data-named=true] .rail :global(.round.plain) { width: auto; border-radius: 99px; display: flex; align-items: center; gap: 12px; padding: 0 14px; text-decoration: none; }
+  .page[data-named=true] .rail :global(.round.plain) > span { position: static; padding: 0; background: none; color: inherit; font-size: var(--t0); opacity: 1; }
+}
+@media (max-width: 900px) {
+  .names { display: none !important; }
+  .rail :global(.round.plain) > span { left: 50%; bottom: calc(100% + 12px); translate: -50%; }
+}

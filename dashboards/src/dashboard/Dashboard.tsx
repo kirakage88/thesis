@@ -1,15 +1,16 @@
 // The frame around every page: menu, search, notifications, the status of the selected unit.
-import { AirVent, ArrowRight, Bell, ClipboardList, History as HistoryIcon, LayoutDashboard, Map as MapIcon, Search, Settings } from 'lucide-react';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { AirVent, ArrowRight, Bell, CircleQuestionMark, ClipboardList, History as HistoryIcon, LayoutDashboard, Map as MapIcon, PanelLeftClose, PanelLeftOpen, Search, Settings } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Logo } from '../shared/Logo';
 import { STATUS, type Status, StatusBadge } from '../shared/status';
 import { StatusCrystal } from '../shared/StatusCrystal';
 import { ThemeButton } from '../shared/ThemeButton';
-import { ONLINE } from '../shared/online';
 import { Alerts, SAYS, when } from './Alerts';
-import { SensorGroups, StatusDot, Unusual, vars } from './cards';
+import { DataLabel, SensorGroups, StatusDot, Unusual, vars } from './cards';
 import css from './dashboard.module.css';
+import { Guide } from './Guide';
 import { History } from './History';
+import { NO_LOGGER } from './live';
 import { Overview } from './Overview';
 import { CampusMap, matches } from './map/CampusMap';
 import { Phone } from './phone/Phone';
@@ -38,17 +39,19 @@ function Queue({ label, rows }: { label: string; rows: { key: string; status: St
 
 export function Dashboard() {
   const data = useData();
-  return data.units.length ? <Loaded data={data} /> : <main className={css.empty}><h1>Unit health</h1><p>No units yet.</p></main>;
+  return data.units.length ? <Loaded data={data} /> : <main className={css.empty}><h1>Unit health</h1><p>{data.live ? 'Waiting for the demo program.' : 'No units yet.'}</p></main>;
 }
 
 function Loaded({ data }: { data: Data }) {
   const state = useDashboard(data);
-  return usePhone() ? <Phone state={state} /> : <Wide state={state} />;
+  return <>{usePhone() ? <Phone state={state} /> : <Wide state={state} />}{state.guide && <Guide onClose={state.closeGuide} />}</>;
 }
 
 function Wide({ state }: { state: State }) {
   const { data: { ranked, notices }, page, part, sub, unit, notice, checked, query, setQuery, notify, news, isOpen, pickNotice, pickUnit, openUnit, openAlerts, check, saveNotify, choose, next } = state;
   const openMap = () => { if (page !== 'map') go('map'); }; // an open building stays open while searching
+  const [named, setNamed] = useState(() => { try { return localStorage.getItem('menu') === 'names'; } catch { return false; } });
+  const nameMenu = () => { setNamed(!named); try { localStorage.setItem('menu', named ? 'icons' : 'names'); } catch { /* the choice just isn't remembered */ } };
   const bell = useRef<HTMLDivElement>(null);
   useEffect(() => { bell.current?.hidePopover(); }, [page]);
   const openNotice = (n: Notice) => { state.openNotice(n); bell.current?.hidePopover(); };
@@ -62,7 +65,7 @@ function Wide({ state }: { state: State }) {
     units: () => <Units units={ranked} unit={unit} onPick={pickUnit} onOpen={openUnit} />,
     alerts: () => <Alerts notices={notices} notice={notice} checked={checked} isOpen={isOpen} onPick={pickNotice} onCheck={check} onOpen={openUnit} />,
     history: () => <History {...state} />,
-    setup: () => <><div className={css.head}><h1>Setup</h1></div><Setup notify={notify} onNotify={saveNotify} /></>,
+    setup: () => <><div className={css.head}><h1>Setup</h1><button className="button well" onClick={state.openGuide}><CircleQuestionMark size={20} />Show the guide</button></div><Setup notify={notify} onNotify={saveNotify} /></>,
   };
   // The second card of the right column goes with the page.
   const side: Record<Exclude<Page, 'setup' | 'map'>, () => ReactNode> = {
@@ -86,14 +89,15 @@ function Wide({ state }: { state: State }) {
   };
 
   return (
-    <div className={css.page} data-wide={wide}>
+    <div className={css.page} data-wide={wide} data-named={named}>
       <nav className={css.rail} aria-label="Main">
         <a className={css.logo} href="#overview" aria-label="Unit health"><Logo size="100%" /></a>
+        <button className={`round plain ${css.names}`} aria-expanded={named} aria-label={named ? 'Hide the names' : 'Show the names'} onClick={nameMenu}>{named ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}<span>{named ? 'Hide the names' : 'Show the names'}</span></button>
         {MENU.map(([id, Icon]) => (
-          <a key={id} href={`#${id}`} className="round plain" aria-current={page === id ? 'page' : undefined} aria-label={PAGES[id]} title={PAGES[id]} onClick={id === 'alerts' ? openAlerts : undefined}><Icon size={20} /></a>
+          <a key={id} href={`#${id}`} className="round plain" aria-current={page === id ? 'page' : undefined} data-guide={id} onClick={id === 'alerts' ? openAlerts : undefined}><Icon size={20} /><span>{PAGES[id]}</span></a>
         ))}
-        {!ONLINE && <a className={`round plain ${css.push}`} href="/logger/" aria-label="Trial logger" title="Trial logger"><ClipboardList size={20} /></a>}
-        <a className={`round plain ${ONLINE ? css.push : ''}`} href="#setup" aria-current={page === 'setup' ? 'page' : undefined} aria-label="Setup" title="Setup"><Settings size={20} /></a>
+        {!NO_LOGGER && <a className={`round plain ${css.push}`} href="/logger/" ><ClipboardList size={20} /><span>Trial logger</span></a>}
+        <a className={`round plain ${NO_LOGGER ? css.push : ''}`} href="#setup" aria-current={page === 'setup' ? 'page' : undefined} ><Settings size={20} /><span>Setup</span></a>
       </nav>
 
       <header className={css.bar}>
@@ -102,7 +106,7 @@ function Wide({ state }: { state: State }) {
           <input id="find" type="search" placeholder="Find a unit" aria-label="Find a unit" autoComplete="off" value={query}
             onClick={openMap} onChange={e => { setQuery(e.target.value); openMap(); }} onKeyDown={e => { if (e.key === 'Escape') setQuery(''); }} />
         </form>
-        <p className={css.sample}>Sample data</p>
+        <DataLabel className={css.sample} />
         <ThemeButton />
         <button className={`round ${css.bell}`} popoverTarget="news" aria-label={`Notifications, ${news.length} open`} title="Notifications"><Bell size={20} />{news.length > 0 && <span>{news.length}</span>}</button>
         <div ref={bell} id="news" popover="auto" className={`card panel ${css.news} ${css.queue}`}>
@@ -115,7 +119,7 @@ function Wide({ state }: { state: State }) {
       <main className={`${css.stage} in`}>{views[page]()}</main>
 
       <aside className={css.side}>
-        <section className={`card night in ${css.crystal}`} style={vars({ '--i': 4 })} aria-label="Status of the selected unit">
+        <section data-guide="unit" className={`card night in ${css.crystal}`} style={vars({ '--i': 4 })} aria-label="Status of the selected unit">
           <StatusCrystal status={unit.status} />
           <div className={css.now} aria-live="polite"><h2>{unit.id}</h2><StatusBadge status={unit.status} /></div>
           <div className={css.states} role="group" aria-label="Show a unit with this status">

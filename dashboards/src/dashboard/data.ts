@@ -27,12 +27,16 @@ export interface Unit {
   distance: Record<Group, number>;
   channels: Record<Group, Channel[]>;
   figures: Record<Group, Figure[]>;
+  /** Only while data arrives every second: the scores of the last 3 minutes. `raw` covers 10 s, `main` is the score. */
+  live?: { time: Date; main: number[]; raw: number[] };
 }
 
 export const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const day = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 export const moment = (d: Date) => `${day(d)}, ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+/** Time of day with seconds. */
+export const clock = (d: Date) => `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
 
 /** The sensor group furthest from normal. */
 export const furthest = (u: Unit) => (Object.keys(GROUPS) as Group[]).reduce((a, b) => (u.distance[b] > u.distance[a] ? b : a));
@@ -46,6 +50,8 @@ export interface Notice {
   /** First and last trial, as places in `unit.history`. */
   from: number; to: number;
   high: number; group: Group | null;
+  /** Live only: the score of every second around it, instead of trials. */
+  trace?: Trial[];
 }
 
 /** Everything on the pages at one moment. */
@@ -57,10 +63,13 @@ export interface Data {
   notices: Notice[];
   /** The days that History shows, oldest first. Keep the same array while the day is the same. */
   days: Date[];
+  /** Only in demo mode. */
+  live?: { connected: boolean; models: string[]; model: number };
 }
 const WORST: Status[] = ['alert', 'watch', 'offline', 'normal'];
-export function arrange(units: Unit[], notices: Notice[], days: Date[]): Data {
-  const ranked = [...units].sort((a, b) => WORST.indexOf(a.status) - WORST.indexOf(b.status) || (b.scores.at(-1) ?? 0) - (a.scores.at(-1) ?? 0));
+/** `steady` keeps units with the same status in their own order, so that lists do not jump every second. */
+export function arrange(units: Unit[], notices: Notice[], days: Date[], steady = false): Data {
+  const ranked = [...units].sort((a, b) => WORST.indexOf(a.status) - WORST.indexOf(b.status) || (steady ? 0 : (b.scores.at(-1) ?? 0) - (a.scores.at(-1) ?? 0)));
   const inOrder = [...notices].sort((a, b) => Number(!!a.end) - Number(!!b.end) || (a.end ? b.start.getTime() - a.start.getTime() : ranked.indexOf(a.unit) - ranked.indexOf(b.unit)));
   return { units, ranked, notices: inOrder, days };
 }

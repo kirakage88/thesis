@@ -1,0 +1,8 @@
+.guide { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); overflow: clip; }
+.guide::backdrop { background: none; }
+.light { position: absolute; border-radius: 30px; box-shadow: 0 0 0 200vmax rgb(20 24 31 / .62); transition: left .35s var(--ease), top .35s var(--ease), width .35s var(--ease), height .35s var(--ease); }
+.note { position: absolute; left: 0; top: 0; width: min(340px, calc(100vw - 24px)); display: grid; gap: 18px; box-shadow: 0 12px 40px rgb(30 35 44 / .28); transition: translate .35s var(--ease); }
+.note h2 { margin: 2px 0 8px; }
+.buttons { display: flex; justify-content: flex-end; gap: 6px; }
+.buttons button { padding: 0 18px; }
+.buttons button:first-child:not(:last-child) { margin-right: auto; }

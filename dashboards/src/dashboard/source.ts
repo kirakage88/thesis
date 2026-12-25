@@ -1,5 +1,5 @@
-// Where every page gets its data. Now it holds the sample; a live source calls `source.set` with new data,
-// about once a second, and every page follows.
+// Where every page gets its data. It starts with the sample; in demo mode live.ts calls `source.set`
+// with new data once a second, and every page follows.
 import { useSyncExternalStore } from 'react';
 import type { Data } from './data';
 import { sampleData } from './sample';

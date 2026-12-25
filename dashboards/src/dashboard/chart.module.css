@@ -10,6 +10,7 @@
 .tip b { margin-left: auto; padding-left: 12px; font-weight: 600; }
 
 .key { width: 14px; height: 4px; border-radius: 99px; flex: none; }
+.key[data-thin=true] { height: 2px; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: var(--t-1); }
 .legend li { display: flex; align-items: center; gap: 6px; }
 

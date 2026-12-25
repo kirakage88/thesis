@@ -42,22 +42,21 @@ function randomFrom(seed: number) {
 }
 const spread = (v: number[]) => { const m = mean(v); return Math.sqrt(mean(v.map(x => (x - m) ** 2))); };
 
-/** The days of the last 12 months up to today, oldest first. */
-const DAYS = Array.from({ length: 359 }, (_, i) => new Date(2026, 0, 1 + i));
+/** The days of the last 12 months up to `today`, oldest first. */
+const daysTo = (today: Date) => Array.from({ length: 359 }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - 358 + i));
 
 /** No trials on Sundays, at New Year and in Holy Week. */
 const closed = (d: Date) => d.getDay() === 0 || (d.getMonth() === 0 && d.getDate() < 5) || (d.getMonth() === 3 && d.getDate() >= 2 && d.getDate() <= 4);
 const covers = ({ from, to }: Rise, d: Date) => d >= new Date(2026, from[0] - 1, from[1]) && d < new Date(2026, to[0] - 1, to[1] + 1);
 /** Four trials a day, two hours apart, up to the last trial. */
-function trialTimes(last: Date) {
+function trialTimes(days: Date[], last: Date) {
   const first = last.getHours() % 2 ? 9 : 8;
-  return DAYS.filter(d => !closed(d))
+  return days.filter(d => !closed(d))
     .flatMap(d => [0, 2, 4, 6].map(h => new Date(d.getFullYear(), d.getMonth(), d.getDate(), first + h, last.getMinutes())))
     .filter(t => t <= last);
 }
 
-function build({ id, status, last, score, past, distance, change }: Recipe, seed: number): Unit {
-  const time = new Date(2026, 11, ...last);
+function build({ id, status, score, past, distance, change }: Recipe, seed: number, days: Date[], time: Date): Unit {
   const at = { ...NORMAL, ...change };
   const random = randomFrom(seed + 1);
   const noise = () => random() + random() + random() - 1.5;
@@ -81,7 +80,7 @@ function build({ id, status, last, score, past, distance, change }: Recipe, seed
   const [inlet, outlet, coil] = channels.thermal.map(c => mean(c.values));
   const current = channels.current[0].values, air = channels.airflow[0].values;
   const scores = trials(0.45, score, 0.12).map(v => (status === 'alert' ? v : Math.min(v, 0.97)));
-  const times = trialTimes(time);
+  const times = trialTimes(days, time);
   const older = randomFrom(seed + 101);
   const history = times.map((t, i) => {
     const recent = i - (times.length - 20), warm = (1 + Math.cos((t.getMonth() + t.getDate() / 31 - 3.8) / 6 * Math.PI)) / 2; // highest in late April
@@ -129,7 +128,10 @@ function noticesOf(unit: Unit, { past }: Recipe): Notice[] {
   return found;
 }
 
-export function sampleData(): Data {
-  const units = RECIPES.map(build);
-  return arrange(units, units.flatMap((u, i) => noticesOf(u, RECIPES[i])), DAYS);
+/** `calm`: no unit has anything going on now; only what is over stays. */
+export function sampleData(today = new Date(2026, 11, 25), calm = false): Data {
+  const days = daysTo(today);
+  const recipes = calm ? RECIPES.map((r): Recipe => ({ ...r, status: 'normal', score: 0.45, change: undefined })) : RECIPES;
+  const units = recipes.map((r, i) => build(r, i, days, calm ? today : new Date(2026, 11, ...r.last)));
+  return arrange(units, units.flatMap((u, i) => noticesOf(u, recipes[i])), days);
 }

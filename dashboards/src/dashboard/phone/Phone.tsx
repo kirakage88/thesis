@@ -1,16 +1,16 @@
 // The phone layout: one column, a menu that floats at the bottom, and details that open in place.
-import { AirVent, ArrowLeft, ArrowRight, Bell, Check, ChevronDown, ChevronRight, ClipboardList, History as HistoryIcon, House, Map as MapIcon, MapPin, Repeat2, Search, Settings, Table2, Undo2, ChartLine } from 'lucide-react';
+import { AirVent, ArrowLeft, ArrowRight, Bell, Check, ChevronDown, ChevronRight, CircleQuestionMark, ClipboardList, History as HistoryIcon, House, Map as MapIcon, MapPin, Repeat2, Search, Settings, Table2, Undo2, ChartLine } from 'lucide-react';
 import { type ReactNode, useMemo, useState } from 'react';
 import { StatusBadge } from '../../shared/status';
 import { StatusCrystal } from '../../shared/StatusCrystal';
-import { ONLINE } from '../../shared/online';
 import { Tabs } from '../../shared/Tabs';
 import { factsOf, plotOf, SAYS, timePlot, when } from '../Alerts';
-import { Reading, StatusDot, vars } from '../cards';
+import { DataLabel, lastOf, ModelPicker, Reading, StatusDot, vars } from '../cards';
 import { Chart, Legend, PlotTable } from '../Chart';
+import { NO_LOGGER } from '../live';
 import { spotOf } from '../map/campus';
 import { CampusMap, matches } from '../map/CampusMap';
-import { plotsOf, VIEWS } from '../Overview';
+import { coverOf, plotsOf, VIEWS } from '../Overview';
 import { FEATURES, furthest, type Group, GROUPS, latest, LIMIT, type Notice, type Unit } from '../data';
 import { Setup } from '../Setup';
 import { go, type Page, type State } from '../state';
@@ -26,7 +26,7 @@ function Head({ title, back, children }: { title: string; back?: () => void; chi
     <header className={css.head}>
       {back && <button className="round" aria-label="Back" onClick={back}><ArrowLeft size={20} /></button>}
       <h1>{title}</h1>
-      <p className={css.sample}>Sample data</p>
+      <DataLabel className={css.sample} />
       {children}
     </header>
   );
@@ -41,12 +41,12 @@ function mainReading(u: Unit, g: Group) {
 function Home({ data, unit, pickUnit }: State) {
   const attention = data.ranked.filter(u => u.status !== 'normal');
   const [table, setTable] = useState(false);
-  const plots = useMemo(() => plotsOf(unit, 'overview', false), [unit]);
+  const plots = useMemo(() => plotsOf(unit, 'overview', table), [unit, table]);
   const off = unit.status === 'offline', far = furthest(unit), at = spotOf(unit.id);
   return (
     <>
       <Head title="Unit health"><a className="round" href="#setup" aria-label="Setup"><Settings size={20} /></a></Head>
-      <section className={`card night in ${css.unit}`} aria-label="Selected unit">
+      <section data-guide="unit" className={`card night in ${css.unit}`} aria-label="Selected unit">
         <header aria-live="polite"><h2>{unit.id}</h2><StatusBadge status={unit.status} /></header>
         <div className={css.score}>
           <p><b>{latest(unit)}</b><span>{off ? 'No new score' : `Score, limit ${LIMIT.toFixed(2)}`}</span></p>
@@ -59,21 +59,22 @@ function Home({ data, unit, pickUnit }: State) {
         </nav>
         <dl>
           <div><dt>Furthest group</dt><dd>{off ? '–' : GROUPS[far]}</dd></div>
-          <div><dt>Last trial</dt><dd>{unit.lastTrial}</dd></div>
+          <div><dt>{lastOf(unit)}</dt><dd>{unit.lastTrial}</dd></div>
         </dl>
       </section>
 
-      <section className="card frost in" style={vars({ '--i': 1 })}>
+      <section data-guide="score" className="card frost in" style={vars({ '--i': 1 })}>
         <header className={css.row}>
-          <div><h2>Anomaly score</h2><p className={css.what}>Last {unit.scores.length} trials</p></div>
+          <div><h2>Anomaly score</h2><p className={css.what}>{coverOf(unit, 'overview', table)}</p></div>
           {!off && <button className="round" aria-pressed={table} aria-label="Show as a table" onClick={() => setTable(!table)}>{table ? <ChartLine size={20} /> : <Table2 size={20} />}</button>}
         </header>
+        <ModelPicker />
         {off ? <p>No data since {unit.lastTrial}</p> : (
           <div className={css.plot} data-table={table}>{table ? <PlotTable key={unit.id} plots={plots} head="Trial" newestFirst /> : <Chart plot={plots[0]} bars={false} />}</div>
         )}
       </section>
 
-      <section className="card panel in" style={vars({ '--i': 2 })}>
+      <section data-guide="groups" className="card panel in" style={vars({ '--i': 2 })}>
         <h2>Sensor groups</h2>
         <ul className={css.groups}>
           {(Object.keys(GROUPS) as Group[]).map(g => (
@@ -112,7 +113,7 @@ function GroupPage({ unit, group }: { unit: Unit; group: Group }) {
       <section className={`card frost in ${css.lines}`}>
         <h2>{VIEWS[group].main}</h2>
         {off ? <p>No data since {unit.lastTrial}</p> : <>
-          <p className={css.what}>Latest trial{plots.length === 1 && `, ${plots[0].unit}`}, every second</p>
+          <p className={css.what}>{coverOf(unit, group, false)}{plots.length === 1 && `, ${plots[0].unit}`}, every second</p>
           {plots[0].lines.length > 1 && <Legend lines={plots[0].lines} />}
           {plots.map(p => <div key={p.title}>{plots.length > 1 && <h3>{p.title}</h3>}<div className={css.plot}><Chart plot={p} bars={false} /></div></div>)}
         </>}
@@ -224,7 +225,7 @@ function HistoryPage({ data, unit, calendar, month, setMonth, chooseForHistory, 
 function MapPage({ data: { ranked }, part, sub, unit, query, setQuery, choose, next }: State) {
   return (
     <CampusMap units={ranked} place={part} floor={Number(sub) || 1} unit={unit} query={query} onOpen={choose} next={next} head={(back, _, title) => <>
-      <header className={css.head}>{back}<h1>{title}</h1><p className={css.sample}>Sample data</p></header>
+      <header className={css.head}>{back}<h1>{title}</h1><DataLabel className={css.sample} /></header>
       <form className={css.search} role="search" onSubmit={e => { e.preventDefault(); const [first] = matches(query, ranked); if (first) choose(first); }}>
         <Search size={20} /><input type="search" placeholder="Find a unit" aria-label="Find a unit" autoComplete="off" enterKeyHint="go" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setQuery(''); }} />
       </form>
@@ -243,7 +244,8 @@ export function Phone({ state }: { state: State }) {
     setup: () => <>
       <Head title="Setup" back={() => go('overview')} />
       <Setup notify={notify} onNotify={saveNotify} />
-      {!ONLINE && <a className={`button ${css.link}`} href="/logger/"><ClipboardList size={20} />Trial logger</a>}
+      <button className={`button ${css.link}`} onClick={state.openGuide}><CircleQuestionMark size={20} />Show the guide</button>
+      {!NO_LOGGER && <a className={`button ${css.link}`} href="/logger/"><ClipboardList size={20} />Trial logger</a>}
     </>,
   };
   return (
@@ -252,12 +254,12 @@ export function Phone({ state }: { state: State }) {
       <nav className={css.menu} aria-label="Main">
         <div>
           {MENU.map(([id, label, Icon]) => (
-            <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined} onClick={id === 'alerts' ? openAlerts : undefined}>
+            <a key={id} href={`#${id}`} data-guide={id} aria-current={page === id ? 'page' : undefined} onClick={id === 'alerts' ? openAlerts : undefined}>
               <span><Icon size={22} />{id === 'alerts' && news.length > 0 && <b aria-label={`${news.length} open`}>{news.length}</b>}</span>{label}
             </a>
           ))}
         </div>
-        <a href="#map" aria-label="Map" aria-current={page === 'map' ? 'page' : undefined}><MapIcon size={24} /></a>
+        <a href="#map" data-guide="map" aria-label="Map" aria-current={page === 'map' ? 'page' : undefined}><MapIcon size={24} /></a>
       </nav>
     </div>
   );

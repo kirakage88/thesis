@@ -24,3 +24,6 @@
 .unusual { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 8px; align-content: start; border-radius: 16px; }
 .unusual li { padding: 7px 14px; border-radius: 16px; background: var(--well); line-height: 1.25; font-variant-numeric: tabular-nums; }
 .unusual p { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.model { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-1); }
+.model select { height: 32px; padding: 0 10px; border: 0; border-radius: 99px; background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+@media (max-width: 700px) { .model select { height: 40px; font-size: 1rem; } } /* below 16 px, iPhones zoom in on a tap */
