@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard and Demo Guide</title>
+<!-- Source of "Dashboard and Demo Guide.pdf" (repo root). Rebuild with Chrome headless print-to-pdf. -->
+<style>
+  @page{size:A4;margin:16mm 16mm 18mm;
+    @bottom-left{content:"Dashboard and Demo Guide";font:8pt "Segoe UI",sans-serif;color:#667}
+    @bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt "Segoe UI",sans-serif;color:#667}}
+  body{font:10pt/1.45 "Segoe UI",Arial,sans-serif;color:#1c2430;margin:0}
+  h1{font-size:22pt;color:#14365e;margin:0 0 2px}
+  h2{font-size:13.5pt;color:#14365e;border-bottom:2px solid #14365e;margin:18px 0 8px;break-after:avoid}
+  h3{font-size:10.5pt;margin:12px 0 5px;break-after:avoid}
+  p{margin:5px 0 8px}
+  table{width:100%;border-collapse:collapse;font-size:8.8pt;margin:4px 0 10px}
+  th,td{border:1px solid #999;padding:3px 6px;text-align:left;vertical-align:top}
+  th{background:#e8eef5}
+  tr,figure,table{break-inside:avoid}
+  code{font-family:Consolas,monospace;font-size:9pt}
+  pre{background:#f3f4f6;padding:8px 10px;font:8.6pt/1.4 Consolas,monospace;white-space:pre-wrap;margin:5px 0 8px;break-inside:avoid}
+  ul,ol{margin:4px 0 8px;padding-left:20px}
+  li{margin:2px 0}
+  ul.check{list-style:"☐  "}
+  .note,.stop{padding:8px 12px;margin:8px 0;break-inside:avoid}
+  .note{background:#eef3f8;border-left:4px solid #14365e}
+  .stop{background:#fbeeee;border-left:4px solid #9b1c1c}
+  .open{background:#fdf0d5;color:#8a5200;font-weight:600;font-size:8pt;padding:0 4px;border-radius:2px}
+  .sub{color:#667;margin:0}
+  figure{margin:8px 0 10px}
+  figure img{display:block;width:100%;border:1px solid #ccd3dc;border-radius:6px}
+  figcaption{font-size:8.5pt;color:#556;margin-top:4px}
+  .side{break-inside:avoid;display:grid;grid-template-columns:1fr 38mm;gap:14px;align-items:start}
+</style>
+</head>
+<body>
+<h1>Dashboard and Demo Guide</h1>
+<p class="sub">Predictive maintenance of split-type AC evaporator coils: for the thesis group. Version of 25 December 2026.</p>
+<div class="note"><b>Read this first.</b> There are two dashboards that look the same. The <b>demo</b> runs on the laptop with made-up data. The <b>online dashboard</b> is for the real aircon. The online dashboard has <b>not yet been run with the real sensor nodes</b>. Do that before January 3. Items marked <span class="open">OPEN</span> are not decided or not done.</div>
+
+<h2>1. Which one do I use?</h2>
+<table>
+<tr><th style="width:22%">I want to</th><th>Use</th><th>Data</th><th>Internet</th><th>Who can see it</th><th>Section</th></tr>
+<tr><td>Show how the system reacts, at the defense</td><td><b>Demo</b></td><td>Made-up, all 16 units</td><td>Not needed</td><td>Only the laptop and its projector</td><td>4</td></tr>
+<tr><td>Show one real aircon</td><td><b>Online dashboard</b>, live program</td><td>Real, from our nodes</td><td>Needed</td><td>Anyone with the link</td><td>5</td></tr>
+<tr><td>Try the online dashboard without the nodes</td><td><b>Online dashboard</b>, simulated data</td><td>Made-up, one unit</td><td>Needed</td><td>Anyone with the link</td><td>6</td></tr>
+</table>
+<p>The label at the top of the page always tells you what you are looking at:</p>
+<table>
+<tr><th style="width:22%">Label</th><th>Meaning</th></tr>
+<tr><td>Live data</td><td>A real unit is being measured now</td></tr>
+<tr><td>Nothing is live now</td><td>Connected, but no unit is sending. Every unit is offline</td></tr>
+<tr><td>Simulated data</td><td>Made-up numbers, not measured</td></tr>
+<tr><td>Not connected</td><td>The page cannot reach the database. Check the internet</td></tr>
+</table>
+<div class="stop"><b>Simulated data never goes in the paper.</b> It is only for showing and testing. To record trials for the thesis, use the trial logger, not these programs. The live program does not save recordings.</div>
+
+<h2>2. Set up a laptop (once)</h2>
+<ol>
+<li>Get the newest <code>thesis</code> folder (see the scripts guide, section 2.1).</li>
+<li>Install <b>Python 3.13</b> and tick <b>Add python.exe to PATH</b>. For the demo, also install <b>Node.js</b> 24 from nodejs.org.</li>
+<li>Open the <code>thesis</code> folder in File Explorer, right-click an empty space and choose <b>Open in Terminal</b>. <b>Run every command in this guide from here.</b></li>
+<li>Install the Python libraries:
+<pre>python -m pip install numpy pandas pyserial scikit-learn==1.9.0 "torch==2.12.*"</pre></li>
+<li>For the demo, build the pages. Do this again whenever the dashboard changes:
+<pre>npm --prefix dashboards install
+npm --prefix dashboards run build</pre></li>
+<li>For the online dashboard, the laptop needs two key files. They are not in the repository. Copy them from John's laptop with a USB drive:
+<table><tr><th>File</th><th>For</th></tr>
+<tr><td><code>codes/experiment/live/supabase_secrets.json</code></td><td>Sending data to the dashboard</td></tr>
+<tr><td><code>codes/experiment/logger/supabase_secrets.json</code></td><td>Reading the current node</td></tr></table></li>
+</ol>
+<div class="stop"><b>Never send the key files in a chat, or commit them.</b> Anyone who has them can change or delete our data.</div>
+<h3>Set up the database (once, John)</h3>
+<ol>
+<li>Open the dashboard's project in Supabase, then <b>SQL Editor</b>. Paste all of <code>codes/experiment/live/supabase_setup.sql</code> and press <b>Run</b>. It is safe to run again and deletes nothing.</li>
+<li>Choose a reset code of 8 characters or more. In a new query, change the text between the quotes and run it:
+<pre>select set_reset_code('your own code');</pre></li>
+</ol>
+<p>Tell the code only to the group. Forgot it? Run the same line with a new code.</p>
+
+<h2>3. How to read the dashboard</h2>
+<figure style="width:80%"><img src="images/dashboard_overview.jpg" alt="Overview page with an alert on unit S104-1"><figcaption>The Overview page with simulated data. The thermal group of S104-1 was made unstable, so its score went above the limit.</figcaption></figure>
+<table>
+<tr><th style="width:22%">Part</th><th>What it shows</th></tr>
+<tr><td>Anomaly score</td><td>How unusual the unit is. <b>Thick line:</b> the score, from the last six 10-second windows. <b>Thin line:</b> the last 10 seconds, which reacts first. <b>Dashed line:</b> the limit, 1.00</td></tr>
+<tr><td>Model</td><td>Which of the four models you see: Autoencoder, Gaussian Mixture, One-Class SVM or Isolation Forest</td></tr>
+<tr><td>Latest readings</td><td>What the sensors measure now, updated every second</td></tr>
+<tr><td>Sensor groups</td><td>How far each group is from the healthy average. SD means standard deviations. The longest bar is the group to check first</td></tr>
+<tr><td>Crystal</td><td>The status of the selected unit at a glance</td></tr>
+</table>
+<table>
+<tr><th style="width:22%">Status</th><th>Meaning</th></tr>
+<tr><td>Normal</td><td>The score is at or below the limit</td></tr>
+<tr><td>Alert</td><td>The score is above the limit. It says the unit is <b>unusual</b>, not which fault it has</td></tr>
+<tr><td>Watch</td><td>Close to the limit. The rule is not decided, so live units do not show it yet <span class="open">OPEN</span></td></tr>
+<tr><td>No score</td><td>Readings arrive, but there is no score. A node is missing, or the models are not trained on our healthy data yet</td></tr>
+<tr><td>Offline</td><td>No new data from this unit</td></tr>
+</table>
+<div class="side"><div>
+<h3>The pages</h3>
+<table>
+<tr><th style="width:24%">Page</th><th>Use it to</th></tr>
+<tr><td>Overview</td><td>Follow one unit. The tabs show each sensor group in detail</td></tr>
+<tr><td>Map</td><td>Find a unit in SBM or Engineering. Click a building, a floor, then a unit</td></tr>
+<tr><td>Units</td><td>See all units in one list and filter them by status</td></tr>
+<tr><td>Alerts</td><td>See when a unit went above the limit, and which group was furthest from normal</td></tr>
+<tr><td>History</td><td>See one unit over a year</td></tr>
+<tr><td>Setup</td><td>Change the theme, model and notifications, open the first-visit guide again, or reset the online data</td></tr>
+</table>
+<p>On a phone, the same pages are at the bottom of the screen. <b>Change unit</b> picks another unit and the gear opens Setup.</p>
+</div>
+<figure><img src="images/dashboard_phone.jpg" alt="The dashboard on a phone"></figure></div>
+
+<h2>4. The demo (laptop only)</h2>
+<h3>Start it</h3>
+<pre>python codes/experiment/demo/demo_server.py</pre>
+<p>Wait for <code>Loading the four models...</code> to finish. The controls open in the browser. Keep the terminal window open. <b>Ctrl+C</b> stops the demo.</p>
+<table>
+<tr><th style="width:22%">Page</th><th>Address (only on this laptop)</th></tr>
+<tr><td>Controls, for the presenter</td><td><code>http://127.0.0.1:8766/demo/</code></td></tr>
+<tr><td>Dashboard, for the projector</td><td><code>http://127.0.0.1:8766/dashboard/?demo</code></td></tr>
+</table>
+<figure style="width:72%"><img src="images/demo_controls.jpg" alt="Demo controls page"><figcaption>The controls. S104-1 is selected and its thermal group is unstable.</figcaption></figure>
+<h3>Use it</h3>
+<ol>
+<li>Press <b>Open the dashboard</b> and move that window to the projector. Keep the controls on your own screen (Windows key + P, then <b>Extend</b>).</li>
+<li>On the controls, pick a unit. Pick the same unit on the dashboard.</li>
+<li>Press a sensor group, or its key: <b>1</b> ambient, <b>2</b> thermal, <b>3</b> current, <b>4</b> vibration, <b>5</b> airflow.</li>
+<li>Wait. The thin line rises within about 10 to 20 seconds. The alert comes after about <b>30 to 45 seconds</b>.</li>
+<li>Press the same group again to let the unit recover. <b>Reset all</b> starts the whole demo again.</li>
+</ol>
+<h3>Suggested script for the defense (about 3 minutes)</h3>
+<table>
+<tr><th style="width:6%"></th><th style="width:38%">Do</th><th>Say</th></tr>
+<tr><td>1</td><td>Show the Overview of a normal unit</td><td>"This is simulated data, made to show how the system behaves. The unit is normal because its score is below the limit."</td></tr>
+<tr><td>2</td><td>Press <b>2</b> (thermal) on the controls</td><td>"We now disturb the temperature readings, as if the airflow over the coil changed."</td></tr>
+<tr><td>3</td><td>Point at the thin line while it rises</td><td>"Every 10 seconds the model scores a new window. We use the median of six windows, so one odd reading does not cause an alarm."</td></tr>
+<tr><td>4</td><td>When the alert appears, point at Sensor groups</td><td>"The score is above the limit. Thermal is furthest from normal, so a technician would look there first. The system does not name the fault."</td></tr>
+<tr><td>5</td><td>Change the model, then open the Map</td><td>"The same data goes to all four models. The map shows where the unit is."</td></tr>
+<tr><td>6</td><td>Press <b>2</b> again</td><td>"When the readings return to normal, the alert ends by itself."</td></tr>
+</table>
+<div class="note"><b>Practice once on the real projector.</b> The demo also works without internet, so it is the backup if the online dashboard fails.</div>
+
+<h2>5. The online dashboard with a real unit</h2>
+<p>Link: <b>https://thesis-dashboard-eta.vercel.app</b></p>
+<h3>Before you start</h3>
+<ul class="check">
+<li>The nodes are mounted on the unit and switched on.</li>
+<li>The receiver is plugged into the laptop with a USB data cable.</li>
+<li>The trial logger and the Serial Monitor are closed. Only one program can use the receiver.</li>
+<li>The laptop has internet, is plugged in and will not sleep.</li>
+<li>The current node has Wi-Fi.</li>
+<li>Simulated data has been deleted (section 7).</li>
+<li>You know the unit ID, and it is on the Units page.</li>
+</ul>
+<h3>Start it</h3>
+<p>Change <code>S106-1</code> to the unit the nodes are on:</p>
+<pre>python codes/experiment/live/live_dashboard.py --unit S106-1</pre>
+<p>It says <code>S106-1 is live</code>. Open the link on a phone or laptop. The readings appear after a few seconds and are about 3 seconds behind. <b>Ctrl+C</b> stops it, and the unit turns offline after about 20 seconds.</p>
+<table>
+<tr><th style="width:26%">Add</th><th>When</th></tr>
+<tr><td><code>--port COM5</code></td><td>The receiver is not on COM11. Find the number in Device Manager, under Ports</td></tr>
+<tr><td><code>--nodes 1 2 4</code></td><td>A node is switched on but is <b>not</b> on this aircon. List the ones that are: 1 ambient, 2 current, 3 vibration, 4 airflow. A node that is off needs nothing: its readings show a dash</td></tr>
+</table>
+<div class="stop"><b>Type the right unit.</b> Everything is saved under the unit you type. A test on your desk would look like real data of that aircon.</div>
+<h3>What to check</h3>
+<ul class="check">
+<li>The label says <b>Live data</b> and the time under Updated keeps changing.</li>
+<li>Inlet − outlet is above 0 while the unit is cooling.</li>
+<li>No sensor group shows a dash, unless its node is missing on purpose.</li>
+</ul>
+<h3>When will it show a score?</h3>
+<p>Now it shows <b>No score</b>. That is correct: the models must first learn from our own healthy data, in January. After H2 has run on the real data, stop the live program and start it again. A score also needs <b>all four nodes</b>.</p>
+
+<h2>6. Simulated data on the online dashboard</h2>
+<p>This sends made-up data of one unit, to check the page, the phones and the internet without the nodes.</p>
+<pre>python codes/experiment/live/simulate_live.py</pre>
+<p>The unit is <code>S104-1</code> unless you add <code>--unit E103-1</code>. It first fills in 10 minutes of data so the charts are not empty, then sends every second. While it runs, type in the terminal and press <b>Enter</b>:</p>
+<table>
+<tr><th style="width:26%">Type</th><th>What happens</th></tr>
+<tr><td><code>1</code> to <code>5</code></td><td>Makes a group unstable: 1 ambient, 2 thermal, 3 current, 4 vibration, 5 airflow. The same number again lets it recover</td></tr>
+<tr><td><code>0</code></td><td>Everything returns to normal</td></tr>
+<tr><td><code>q</code></td><td>Stops</td></tr>
+</table>
+<p>The numbers of the groups are the same as in the demo. They are <b>not</b> the node numbers of <code>--nodes</code>.</p>
+<div class="note"><b>Real and simulated data cannot mix.</b> The page says "Simulated data" while any of it is in the database. The live program does not start until you delete it, and the simulation refuses a unit that has real data.</div>
+
+<h2>7. Delete the online data</h2>
+<figure style="width:62%"><img src="images/dashboard_reset.jpg" alt="The Reset data window"></figure>
+<ol>
+<li>Stop the program that is sending (<b>q</b> or <b>Ctrl+C</b>). Otherwise it sends new data right away.</li>
+<li>On the online dashboard, open <b>Setup</b> (the gear) and press <b>Reset data</b>.</li>
+<li>Choose what to delete, type the reset code and press <b>Delete</b>.</li>
+</ol>
+<table>
+<tr><th style="width:26%">Choice</th><th>Deletes</th></tr>
+<tr><td>Simulated data</td><td>Only made-up readings, scores and alerts. Real data stays</td></tr>
+<tr><td>Everything</td><td>The readings, scores and alerts of every unit, <b>also the real ones</b></td></tr>
+</table>
+<div class="stop"><b>This cannot be undone.</b> The list of units and the trial recordings on the laptop are never touched. After ten wrong codes, the reset is locked for 15 minutes.</div>
+<p>The demo has no such button. Its <b>Reset all</b> is on the controls page.</p>
+
+<h2>8. Defense day</h2>
+<h3>A day or two before</h3>
+<ul class="check">
+<li>Open the project in Supabase. A free project is paused after about a week without use. If it is paused, press the button to restore it and wait.</li>
+<li>Run the live program with the real nodes for 10 minutes.</li>
+<li>Run the demo on the laptop and projector you will use.</li>
+<li>Delete the simulated data, and check that the page says "Nothing is live now".</li>
+<li>The unit in the defense room is in the list of units. <span class="open">OPEN</span></li>
+</ul>
+<h3>On the day</h3>
+<table>
+<tr><th style="width:26%">When</th><th>Do</th></tr>
+<tr><td>30 minutes before</td><td>Switch on the nodes, start the live program, and check the page on a phone with mobile data</td></tr>
+<tr><td>Model deployment section</td><td>Show the <b>demo</b> on the projector (section 4). It can run at the same time as the live program, in a second terminal window</td></tr>
+<tr><td>After the demo</td><td>Show the <b>online dashboard</b> with the real unit and give the link to the panelists</td></tr>
+<tr><td>At the end</td><td><b>Ctrl+C</b> in both windows</td></tr>
+</table>
+<p><b>If the internet or a node fails:</b> say so, and continue with the demo.</p>
+
+<h2>9. If something goes wrong</h2>
+<table>
+<tr><th style="width:40%">Message or problem</th><th>What to do</th></tr>
+<tr><td><code>can't open file</code></td><td>You are not in the project folder (section 2, step 3)</td></tr>
+<tr><td><code>No module named ...</code></td><td>Install the Python libraries (section 2, step 4)</td></tr>
+<tr><td><code>The pages are not built yet</code></td><td>Build them (section 2, step 5)</td></tr>
+<tr><td><code>The demo is already running</code></td><td>Use the window that is open, or close it and start again</td></tr>
+<tr><td><code>supabase_secrets.json is missing</code></td><td>Copy the key files (section 2, step 6)</td></tr>
+<tr><td><code>The database is older than this program</code></td><td>Run <code>supabase_setup.sql</code> again (section 2)</td></tr>
+<tr><td><code>Unit ... is not in the database</code></td><td>Check the spelling. A new unit must be added to the database first</td></tr>
+<tr><td><code>The receiver on COM11 cannot be opened</code></td><td>Close the trial logger and the Serial Monitor, or add <code>--port</code></td></tr>
+<tr><td><code>The dashboard still holds simulated data</code></td><td>Delete it (section 7)</td></tr>
+<tr><td><code>... has real measurements</code></td><td>Choose another unit with <code>--unit</code></td></tr>
+<tr><td><code>Supabase cannot be reached</code></td><td>Check the internet, and whether the project is paused</td></tr>
+<tr><td><code>Internet: not sending</code></td><td>Leave it running. The data waits and is sent when the internet is back</td></tr>
+<tr><td><code>The receiver is gone</code></td><td>Plug it in again. The program continues by itself</td></tr>
+<tr><td>A sensor shows a dash</td><td>That node is off, out of range or has no battery. For current: check its Wi-Fi</td></tr>
+<tr><td>The page looks old</td><td>Refresh it with <b>Ctrl+F5</b></td></tr>
+</table>
+<p>Still stuck: copy the <b>whole</b> message from the terminal and send it to the group. Do not send the key files.</p>
+
+<h2>10. Quick command sheet</h2>
+<table>
+<tr><th style="width:26%">To</th><th>Type</th></tr>
+<tr><td>Go to the folder</td><td><code>cd "D:\School\00 Projects\thesis"</code></td></tr>
+<tr><td>Start the demo</td><td><code>python codes/experiment/demo/demo_server.py</code></td></tr>
+<tr><td>Send a real unit</td><td><code>python codes/experiment/live/live_dashboard.py --unit S106-1</code></td></tr>
+<tr><td>Send simulated data</td><td><code>python codes/experiment/live/simulate_live.py</code></td></tr>
+<tr><td>Delete online data</td><td>Dashboard, Setup, Reset data</td></tr>
+<tr><td>Stop any of them</td><td><b>Ctrl+C</b></td></tr>
+</table>
+</body>
+</html>

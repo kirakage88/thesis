@@ -12,6 +12,7 @@ import { spotOf } from '../map/campus';
 import { CampusMap, matches } from '../map/CampusMap';
 import { coverOf, noScore, plotsOf, VIEWS } from '../Overview';
 import { FEATURES, furthestName, type Group, GROUPS, latest, LIMIT, needsAttention, noData, type Notice, text, type Unit } from '../data';
+import { ResetData } from '../ResetData';
 import { Setup } from '../Setup';
 import { go, type Page, type State } from '../state';
 import { type Filter, filtersOf, Scores } from '../Units';
@@ -245,6 +246,7 @@ export function Phone({ state }: { state: State }) {
       <Head title="Setup" back={() => go('overview')} />
       <Setup notify={notify} onNotify={saveNotify} />
       <button className={`button ${css.link}`} onClick={state.openGuide}><CircleQuestionMark size={20} />Show the guide</button>
+      <ResetData className={`button ${css.link}`} />
       {!NO_LOGGER && <a className={`button ${css.link}`} href="/logger/"><ClipboardList size={20} />Trial logger</a>}
     </>,
   };

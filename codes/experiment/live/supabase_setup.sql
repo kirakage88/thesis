@@ -1,6 +1,7 @@
 -- The database of the real live dashboard. Plan: documents/plans/2026-12-25_real_live_dashboard.md
--- Run once in a NEW Supabase project (not the current node's): SQL Editor, paste everything, Run.
--- Real data only. Running it again changes nothing and deletes nothing.
+-- Run in the dashboard's Supabase project (not the current node's): SQL Editor, paste everything, Run.
+-- Running it again is safe: it adds what is new and deletes nothing.
+-- Rows with simulated = true come from simulate_live.py. They were not measured, and the page says so.
 
 create table if not exists buildings (
   id    smallint primary key,
@@ -100,9 +101,16 @@ create table if not exists alerts (
 );
 create index if not exists alerts_by_time on alerts (started_at);
 
--- When each unit last sent something.
+-- Marks what was not measured (added 2026-12-25).
+alter table readings add column if not exists simulated boolean not null default false;
+alter table windows  add column if not exists simulated boolean not null default false;
+alter table alerts   add column if not exists simulated boolean not null default false;
+alter table models   add column if not exists simulated boolean not null default false;  -- trained on synthetic data
+create index if not exists readings_simulated on readings (unit_id) where simulated;
+
+-- When each unit last sent something, and whether any of it is simulated.
 create or replace view last_seen with (security_invoker = true) as
-  select unit_id, max(measured_at) as measured_at from readings group by unit_id;
+  select unit_id, max(measured_at) as measured_at, bool_or(simulated) as simulated from readings group by unit_id;
 
 -- Scores with their unit and time, for the page.
 create or replace view window_scores with (security_invoker = true) as
@@ -129,6 +137,55 @@ begin
 end $$;
 revoke all on last_seen, window_scores, minute_scores from anon, authenticated;
 grant select on last_seen, window_scores, minute_scores to anon, service_role;
+
+-- The reset button in Setup. The page is public, so it needs a code that only the researchers know.
+-- Choose one yourself, in the SQL Editor (8 characters or more, not a password you use elsewhere):
+--   select set_reset_code('your own code');
+create table if not exists reset_code (
+  only_row    boolean primary key default true check (only_row),
+  salt        text not null,
+  hash        text not null,                               -- the code itself is not saved
+  wrong       smallint not null default 0,
+  last_wrong  timestamptz
+);
+alter table reset_code enable row level security;
+revoke all on reset_code from anon, authenticated, service_role;
+
+create or replace function set_reset_code(code text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare s text := pg_catalog.gen_random_uuid()::text;
+begin
+  if code is null or length(code) < 8 then raise exception 'Use at least 8 characters.'; end if;
+  insert into public.reset_code (salt, hash) values (s, encode(sha256(convert_to(s || code, 'UTF8')), 'hex'))
+  on conflict (only_row) do update set salt = excluded.salt, hash = excluded.hash, wrong = 0, last_wrong = null;
+  return 'saved';
+end $$;
+
+-- Answers ok, wrong, wait (ten wrong codes: 15 minutes) or not set. Units, features and real models always stay.
+create or replace function reset_data(code text, everything boolean default false) returns text
+language plpgsql security definer set search_path = '' as $$
+declare saved public.reset_code;
+begin
+  select * into saved from public.reset_code where only_row for update;
+  if not found then return 'not set'; end if;
+  if saved.wrong >= 10 and saved.last_wrong > now() - interval '15 minutes' then return 'wait'; end if;
+  if code is null or saved.hash <> encode(sha256(convert_to(saved.salt || code, 'UTF8')), 'hex') then
+    update public.reset_code set last_wrong = now(),
+      wrong = case when last_wrong > now() - interval '15 minutes' then wrong + 1 else 1 end where only_row;
+    return 'wrong';
+  end if;
+  update public.reset_code set wrong = 0, last_wrong = null where only_row;
+  delete from public.alerts   where everything or simulated;
+  delete from public.windows  where everything or simulated;  -- and their scores
+  delete from public.readings where everything or simulated;
+  if exists (select 1 from public.models where simulated) then
+    delete from public.models m where m.simulated and not exists (select 1 from public.scores s where s.model_id = m.id);
+    update public.features set healthy_mean = null, healthy_sd = null, usual_low = null, usual_high = null where id > 0;
+  end if;
+  return 'ok';
+end $$;
+revoke all on function set_reset_code(text), reset_data(text, boolean) from public, anon, authenticated, service_role;
+grant execute on function reset_data(text, boolean) to anon;
 
 insert into buildings (id, name) values (1, 'SBM'), (2, 'Engineering') on conflict do nothing;
 
@@ -174,3 +231,5 @@ insert into features (id, name, sensor_group, measured_in) values
   (19, 'airflow_mean', 'airflow', 'm/s'),
   (20, 'airflow_std', 'airflow', 'm/s')
 on conflict do nothing;
+
+notify pgrst, 'reload schema';

@@ -12,7 +12,7 @@ export const vars = (v: Record<`--${string}`, string | number>) => v as CSSPrope
 /** Says on every page whether the numbers are real. */
 export function DataLabel({ className }: { className: string }) {
   const { live, units } = useData();
-  const real = !live?.connected ? 'Not connected' : units.some(u => !u.idle) ? 'Live data' : 'Nothing is live now';
+  const real = live?.simulated ? 'Simulated data' : !live?.connected ? 'Not connected' : units.some(u => !u.idle) ? 'Live data' : 'Nothing is live now';
   return <p className={className} role="status">{!live ? 'Sample data' : live.real ? real : live.connected ? 'Simulated data' : 'Reconnecting…'}</p>;
 }
 

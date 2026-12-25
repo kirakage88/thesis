@@ -46,6 +46,7 @@
 .visit ol { margin-top: 14px; display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 8px; }
 .visit li { height: 56px; border-radius: 12px; background: var(--well); display: grid; place-items: center; transition: background-color .4s, transform .5s var(--ease); }
 .visit li[data-state=saved] { background: var(--frost); }
+.visit li[data-state=invalid] { background: #f4c93c; color: #1e232c; }
 .visit li[data-state=now] { background: var(--button); transform: translateY(-4px); }
 
 .modal { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 20px 24px 24px; border: 0; border-radius: 24px; background: var(--panel); color: var(--ink); overflow-y: auto; }

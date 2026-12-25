@@ -1,12 +1,12 @@
 // The online dashboard: rows from Supabase -> what the pages show.
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createCloud, type Rows } from '../src/dashboard/cloud';
 import { Dashboard } from '../src/dashboard/Dashboard';
 import { factsOf, when } from '../src/dashboard/Alerts';
 import { plotsOf } from '../src/dashboard/Overview';
 import { sampleData } from '../src/dashboard/sample';
 import { source } from '../src/dashboard/source';
-import { find, goTo, show } from './show';
+import { button, click, find, goTo, show, type } from './show';
 
 const NOW = new Date(2027, 0, 8, 14, 0, 0).getTime(), iso = (ago: number) => new Date(NOW - ago * 1000).toISOString();
 const seconds = (n: number, step = 1, from = 0) => Array.from({ length: n }, (_, i) => from + (n - 1 - i) * step);
@@ -25,7 +25,7 @@ const s106 = (d: ReturnType<typeof made>) => d.units.find(u => u.id === 'S106-1'
 
 let hide = async () => {};
 beforeEach(() => { localStorage.clear(); localStorage.setItem('guide', 'seen'); location.hash = ''; });
-afterEach(async () => { await hide(); hide = async () => {}; source.set(sampleData()); });
+afterEach(async () => { await hide(); hide = async () => {}; vi.unstubAllGlobals(); source.set(sampleData()); });
 const PAGES = ['overview', 'map', 'map/engg/2', 'units', 'alerts', 'history', 'setup'];
 async function everyPage() { for (const page of PAGES) { await goTo(page); expect(find('main h1')).toBeTruthy(); expect(document.body.textContent).not.toMatch(/NaN|undefined|Infinity/); } }
 
@@ -131,4 +131,44 @@ test('new rows join the old ones, and old rows go', () => {
   expect([values.length, values.at(-1), values[0]]).toEqual([60, 30, 24]);
   cloud.add({ readings: [reading(-1000)] }, NOW + 1_000_000);
   expect(cloud.rows().readings).toHaveLength(1);
+});
+
+const simulated: Partial<Rows> = { ...scored, seen: [{ unit_id: 'S106-1', measured_at: iso(0), simulated: true }] };
+
+test('simulated data is never called live data', async () => {
+  source.set(made(simulated));
+  hide = await show(<Dashboard />);
+  expect(document.body.textContent).toContain('Simulated data');
+  expect(document.body.textContent).not.toContain('Live data');
+  await goTo('setup');
+  expect(find('main').textContent).toContain('Simulated, not measured');
+});
+
+test('after a reset nothing of the unit is left', () => {
+  const cloud = createCloud();
+  cloud.add(simulated, NOW, true);
+  expect(cloud.outdated()).toBe(false);
+  cloud.add({ seen: [] }, NOW + 1000);
+  expect(cloud.outdated()).toBe(true);
+  cloud.add({ units, models: [], features, seen: [], readings: [], windows: [], scores: [], minutes: [], alerts: [] }, NOW + 2000, true);
+  const data = cloud.data(0, true, NOW + 2000);
+  expect([cloud.outdated(), data.live!.simulated, s106(data).status, s106(data).history.length]).toEqual([false, false, 'offline', 0]);
+});
+
+test('reset asks for the code and says what the database answered', async () => {
+  const sent: unknown[] = [], answers = ['wrong', 'ok'];
+  vi.stubGlobal('fetch', async (_: string, { body }: { body: string }) => { sent.push(JSON.parse(body)); return { ok: true, json: async () => answers.shift() }; });
+  source.set(made(simulated));
+  location.hash = 'setup';
+  hide = await show(<Dashboard />);
+  await click(button('Reset data'));
+  expect(button('Delete').disabled).toBe(true);
+  await type(find<HTMLInputElement>('dialog input[type=password]'), 'guess');
+  await click(button('Delete'));
+  expect(find('dialog [role=alert]').textContent).toBe('That is not the code.');
+  await click([...document.querySelectorAll<HTMLElement>('dialog label')].find(l => l.textContent === 'Everything')!);
+  await type(find<HTMLInputElement>('dialog input[type=password]'), 'right one');
+  await click(button('Delete'));
+  expect(find('dialog').textContent).toContain('The data is deleted');
+  expect(sent).toEqual([{ code: 'guess', everything: false }, { code: 'right one', everything: true }]);
 });

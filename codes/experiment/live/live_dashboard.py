@@ -48,6 +48,13 @@ def iso(ms):
     return datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat()
 
 
+def refused(e):
+    said = e.read().decode("utf-8", "replace")[:300]
+    if "simulated" in said:
+        return "The database is older than this program. Run supabase_setup.sql again in the SQL Editor."
+    return f"Supabase refused the connection: {e.code} {said}"
+
+
 def number(x):
     return None if x is None or not np.isfinite(x) else round(float(x), 5)
 
@@ -95,6 +102,15 @@ class Supabase:
     def save(self, table, rows):
         """Adds rows, or replaces the ones that are already there."""
         self.request("POST", f"{table}?on_conflict={self.KEYS.get(table, 'id')}", rows, "resolution=merge-duplicates,return=minimal")
+
+    def save_models(self, models, healthy):
+        self.save("models", models)
+        for f in healthy:
+            self.request("PATCH", f"features?name=eq.{f['name']}", {k: v for k, v in f.items() if k != "name"})
+
+    def check_unit(self, unit):
+        if not self.request("GET", f"units?select=id&id=eq.{urllib.request.quote(unit, safe='')}"):
+            raise SystemExit(f"Unit {unit} is not in the database. Add it to the units table first (see supabase_setup.sql).")
 
     def send_next(self):
         """Sends the oldest rows that go to the same table. Returns how many; they stay here when it fails."""
@@ -328,11 +344,11 @@ class Scores:
         return Scorer(source)
 
     @staticmethod
-    def tables(scorer, source=REAL):
+    def tables(scorer, source=REAL, simulated=False):
         """The rows of `models`, and the healthy values in `features`."""
         from demo_server import NAMES
         models = [{"id": i, "name": label, "lowest_healthy": low, "alert_limit": limit,
-                   "trained_at": iso((Path(source) / "H2" / f"C_{name}_model.joblib").stat().st_mtime * 1000)}
+                   "simulated": simulated, "trained_at": iso((Path(source) / "H2" / f"C_{name}_model.joblib").stat().st_mtime * 1000)}
                   for i, ((name, label), (_, _, _, low, limit)) in enumerate(zip(NAMES.items(), scorer.parts), 1)]
         trials = pd.read_csv(Path(source) / "healthy_windows.csv")[FEATURES].to_numpy(float).reshape(-1, 6, len(FEATURES)).mean(axis=1)
         usual = np.quantile(trials, [0.025, 0.975], axis=0)
@@ -451,19 +467,16 @@ def main():
 
     base = Supabase.from_file()
     try:
-        if not base.request("GET", f"units?select=id&id=eq.{urllib.request.quote(args.unit, safe='')}"):
-            raise SystemExit(f"Unit {args.unit} is not in the database. Add it to the units table first (see supabase_setup.sql).")
+        base.check_unit(args.unit)
+        if base.request("GET", "readings?select=unit_id&simulated=eq.true&limit=1"):
+            raise SystemExit("The dashboard still holds simulated data. Delete it first: dashboard, Setup, Reset data.")
         scorer = Scores.load()
         if scorer:
-            models, healthy = Scores.tables(scorer)
-            base.save("models", models)
-            for f in healthy:
-                name = f.pop("name")
-                base.request("PATCH", f"features?name=eq.{name}", f)
+            base.save_models(*Scores.tables(scorer))
         # alerts left open by a run that was cut off
         base.request("PATCH", f"alerts?unit_id=eq.{args.unit}&ended_at=is.null", {"ended_at": iso(time.time() * 1000)})
     except urllib.error.HTTPError as e:
-        raise SystemExit(f"Supabase refused the connection: {e.code} {e.read().decode('utf-8', 'replace')[:300]}")
+        raise SystemExit(refused(e))
     except OSError as e:
         raise SystemExit(f"Supabase cannot be reached: {e}")
 

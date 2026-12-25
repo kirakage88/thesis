@@ -24,6 +24,9 @@
   .note{background:#eef3f8;border-left:4px solid #14365e}
   .stop{background:#fbeeee;border-left:4px solid #9b1c1c}
   .open{background:#fdf0d5;color:#8a5200;font-weight:600;font-size:8pt;padding:0 4px;border-radius:2px}
+  .part{font-size:12pt;color:#14365e;margin-top:18px}
+  .whole{break-inside:avoid}
+  pre.long{font-size:7.8pt}
   .sub{color:#667;margin:0}
   .page{break-before:page}
   .tall td{height:22px}
@@ -32,8 +35,8 @@
 </head>
 <body>
 <h1>Experimental Procedure Guide</h1>
-<p class="sub">Predictive maintenance of split-type AC evaporator coils: field guide for the researchers. Version of 20 December 2026.</p>
-<div class="note"><b>Read this first.</b> This is a working guide, not the thesis text. It follows the latest project decisions, which in several places differ from the proposal draft (Section 14). Items marked <span class="open">OPEN</span> are not decided or not confirmed. The sensor nodes, trial logger (Section 10) and feature extraction script (Section 11) are written; the extraction script has <b>not yet been run on a real trial</b>.</div>
+<p class="sub">Predictive maintenance of split-type AC evaporator coils: field guide for the researchers. Version of 25 December 2026.</p>
+<div class="note"><b>Read this first.</b> This is a working guide, not the thesis text. It follows the latest project decisions, which in several places differ from the proposal draft (Section 14). Items marked <span class="open">OPEN</span> are not decided or not confirmed. The sensor nodes, trial logger (Section 10) and feature extraction script (Section 11) are written. The extraction script has run on real <code>INJ-1</code> trials (25 December); the logger page has not yet been checked on the real nodes.</div>
 
 <h2>1. Before any data collection</h2>
 <p>Do not collect counted data until every line is ticked.</p>
@@ -43,6 +46,7 @@
 <li>Residential units: owner's written consent (procedures, risks to unit and warranty, restoration, right to withdraw).</li>
 <li>All four nodes, the receiver and the logger record ten complete 60-s trials at field positions.</li>
 <li>Radio check passed at the real positions, including the current node's Wi-Fi at the electrical panel.</li>
+<li>To record with the logger page: its check on the real nodes says PASS (Section 10A). Otherwise use the terminal logger. <span class="open">OPEN</span></li>
 <li>Room air speed method chosen (one method for the whole study, Section 6). <span class="open">OPEN</span></li>
 <li>Pilot run passed (Section 8), and one pilot trial has gone through the extraction script.</li>
 <li>Protocol, firmware, mounting, calibration constants and warm-up time frozen (needed if pilot trials are to count as pre-injection trials).</li>
@@ -58,11 +62,11 @@
 
 <h2>2. Equipment</h2>
 <table><tr><th>Item</th><th>What it is</th><th>Check</th></tr>
-<tr><td>Ambient node</td><td>ESP32-C3 + BME280 (0x76) + three DS18B20 probes: <b>A inlet, B outlet, C coil</b></td><td>Never swap the probes</td></tr>
+<tr><td>Ambient node</td><td>ESP32-C3 + BME280 (0x76) + three DS18B20 probes: <b>A outlet, B coil, C inlet</b></td><td>Never swap the probes</td></tr>
 <tr><td>Current node</td><td>ESP32-C3 + SCT-013 (30 A / 1 V); sends over <b>Wi-Fi to Supabase</b></td><td>Wi-Fi and internet at the panel; core closes fully</td></tr>
 <tr><td>Vibration node</td><td>ESP32-C3 + MPU6500, ±4 g, about 41 Hz low-pass, 100 Hz</td><td>Same settings as the offset run</td></tr>
 <tr><td>Airflow node</td><td>ESP32-C3 + ZTS-3000-FSJT-V05 cup anemometer on its own 12 V DC supply; two 10 kΩ divider; common ground</td><td>12 V never reaches the ESP32</td></tr>
-<tr><td>Receiver + laptop</td><td>One ESP32-C3 receiver on USB; Python trial logger; internet on the laptop</td><td>COM port found</td></tr>
+<tr><td>Receiver + laptop</td><td>One ESP32-C3 receiver on USB; Python trial logger (page or terminal, Section 10); internet on the laptop</td><td>COM port found</td></tr>
 <tr><td>Room air speed instrument</td><td>Thermal anemometer, or lab vane, or none (constant)</td><td>Same one all study</td></tr>
 <tr><td>Power</td><td>Charged cells (4.10 V or more at rest), USB cables, extension cord for the 12 V supply</td><td>Cord routed safely</td></tr>
 <tr><td>Mounting and fault items</td><td>Thermal tape, double-sided tape, small foam pieces, ruler, thin sheet cut to size</td><td>Sheet size marked</td></tr>
@@ -85,21 +89,22 @@
 <tr><td>Where</td><td>SBM-AVR and College of Engineering Building</td><td>Residential</td></tr>
 <tr><td>Type</td><td>Split-type; inverter and non-inverter</td><td>Split-type; compressor type and capacity similar to the campus units</td></tr>
 <tr><td>Condition</td><td>Holds setpoint; no abnormal vibration or electrical behavior on technician inspection; no documented concern or open work order</td><td>Normal at the start; no known unresolved fault</td></tr>
-<tr><td>Visits</td><td>Rounds (one visit to each unit, random order): 2 guaranteed, 3 target, 1 emergency floor</td><td>All three faults, 20 trials per fault and phase</td></tr>
+<tr><td>Visits</td><td>Rounds (one visit to each unit, random order): 2 guaranteed, 3 target, 1 emergency floor</td><td>All three faults; for each, 20 pre, 20 post and 10 recovery trials (recovery count: adviser agreement pending <span class="open">OPEN</span>)</td></tr>
 <tr><td>Unit ID</td><td>For example <code>S107-1</code>. Fixed to the machine, not the room.</td><td><code>INJ-1</code>, <code>INJ-2</code>, <code>INJ-3</code></td></tr></table>
 <p>With two rounds, reverse the unit order on the second day so each unit is seen at a different time of day. Every unit ID must be unique.</p>
 
 <h2>5. Node placement</h2>
-<p>Use the same position and orientation on every unit and visit. Photograph each placement. 3D view: <code>experiment/sensor_placement_3d.html</code>.</p>
-<table><tr><th>Sensor</th><th>Where it goes</th></tr>
-<tr><td>BME280 (room air)</td><td>Exterior casing near the return air intake, away from cold supply air and heat sources.</td></tr>
-<tr><td>DS18B20 A, inlet</td><td>At the top intake grille or centred over the return air filter, measuring air: not touching filter or coil.</td></tr>
-<tr><td>DS18B20 B, outlet</td><td>Centre of the supply louver, hanging in the airflow, not touching the blades.</td></tr>
-<tr><td>DS18B20 C, coil</td><td>Midpoint of the coil U-bends, thermal tape, small foam cover. Power off before opening. Take the cable out where the panel still latches and the filter seats fully. <span class="open">OPEN</span> (non-invasive claim)</td></tr>
+<p>Use the same position and orientation on every unit and visit. Photograph each placement. Trials recorded with a different placement cannot be mixed with the rest and must be redone. The 3D view <code>experiment/sensor_placement_3d.html</code> still shows the <b>old</b> places of the BME280 and the airflow node; for those two follow this table.</p>
+<table class="whole"><tr><th>Sensor</th><th>Where it goes</th></tr>
+<tr><td>Ambient node with BME280 (room air)</td><td>On the <b>wall</b>, below the indoor unit and to its left, at <b>half the height of the room</b>, out of the direct airflow and away from heat sources.</td></tr>
+<tr><td>DS18B20 <b>A, outlet</b> (supply air)</td><td>Centre of the supply louver, hanging in the airflow, not touching the blades.</td></tr>
+<tr><td>DS18B20 <b>B, coil</b></td><td>Midpoint of the coil U-bends, thermal tape, small foam cover. Power off before opening. Take the cable out where the panel still latches and the filter seats fully. <span class="open">OPEN</span> (non-invasive claim)</td></tr>
+<tr><td>DS18B20 <b>C, inlet</b> (return air)</td><td>At the top intake grille or centred over the return air filter, measuring air: not touching filter or coil.</td></tr>
 <tr><td>SCT-013</td><td>At the <b>electrical panel</b>, around the live wire of the unit's supply only, core fully closed. Confirm the breaker feeds only this AC. Use the same wire every visit.</td></tr>
 <tr><td>Vibration node</td><td><b>Right side</b> of the indoor unit as seen facing it, flush and rigid. <b>+X up, +Z outward, +Y to the front.</b></td></tr>
-<tr><td>Airflow node</td><td><b>3 m</b> straight out from the louver (distance fixed "for now").</td></tr>
+<tr><td>Airflow node</td><td><b>Within 0.5 m</b> of the louver, directly in the outlet air. Clear of the louver blades and the outlet probe.</td></tr>
 <tr><td>Receiver</td><td>At the laptop, in the spot confirmed by the range check.</td></tr></table>
+<p><b>Quick probe check:</b> with the unit cooling, probe C (inlet) must read warmer than probe A (outlet). If not, two probes are swapped. See them on the <b>Live</b> tab or with <b>Check nodes</b>.</p>
 
 <h2>6. Operating condition and warm-up</h2>
 <table><tr><th>Setting</th><th>Value</th></tr>
@@ -120,14 +125,14 @@
 <ol>
 <li>Confirm the unit is normal (Section 4). Ask about recent cleaning or repairs and note them.</li>
 <li>With the unit off at the breaker, mount the four nodes (Section 5).</li>
-<li>Restore power. Start the logger (Section 10), enter the unit details, and type <code>c</code>: all four nodes must be OK.</li>
+<li>Restore power. Start the logger (Section 10) and enter the unit details. Then click <b>Check nodes</b> on the page, or type <code>c</code> in the terminal: all four nodes must be OK.</li>
 <li>Set the operating condition and run at least 5 minutes.</li>
 <li>Measure the room air speed.</li>
 <li>Record <b>20 complete trials of 60 s</b>. Do not touch nodes, doors or settings during a trial.</li>
 <li>Check the data (Section 12) before leaving.</li>
 <li>Switch off at the breaker, remove the nodes, restore the unit, complete the log sheet and copy the data to a second location.</li>
 </ol>
-<div class="note"><b>Repeat a trial</b> if data are missing, a sensor reports an error, the compressor stops, a door or window is opened, or a node is moved. The logger moves incomplete trials to <code>INVALID</code> itself; for the other cases type <code>u</code>.</div>
+<div class="note"><b>Repeat a trial</b> if data are missing, a sensor reports an error, the compressor stops, a door or window is opened, or a node is moved. The logger moves incomplete trials to <code>INVALID</code> itself; for the other cases click <b>Undo last</b> on the page, or type <code>u</code> in the terminal.</div>
 
 <h2>8. Fault injection</h2>
 <h3>The three faults</h3>
@@ -146,18 +151,18 @@
 <tr><td>F3: panel</td><td>Cannot fall; raw vibration differs from normal (if not, agree a replacement first)</td><td></td></tr>
 <tr><td>Stabilization</td><td>Current and coil temperature level off within 5 minutes</td><td></td></tr>
 <tr><td>Recovery</td><td>Readings return near the pre-fault level</td><td></td></tr>
-<tr><td>Session length</td><td>One full fault cycle timed (not yet measured with 20 trials per phase)</td><td></td></tr></table>
+<tr><td>Session length</td><td>One full fault cycle timed (not yet measured with 20 pre, 20 post and 10 recovery trials)</td><td></td></tr></table>
 <h3>Session steps (one injection unit, technician present)</h3>
 <ol>
 <li>Confirm consent and that the unit is normal. Mount and check the nodes as in a healthy visit.</li>
 <li>Set the operating condition and run 5 minutes.</li>
-<li><b>Pre:</b> measure room air speed, then record 20 trials (<code>phase</code> = pre, <code>fault_type</code> = the fault you are about to apply).</li>
+<li><b>Pre:</b> measure room air speed, enter it in the logger with the phase and fault, then record 20 trials (<code>phase</code> = pre, <code>fault_type</code> = the fault you are about to apply).</li>
 <li>Apply the fault (F1 and F3: breaker off first). Restore power.</li>
-<li>Run 5 minutes, then record one check trial. It is not analyzed: <b>type <code>u</code> right after it</b> so it goes to <code>INVALID</code>.</li>
-<li><b>Post:</b> measure room air speed, then record 20 trials (<code>phase</code> = post).</li>
+<li>Run 5 minutes, then record one check trial. It is not analyzed: <b>undo it right after</b> (<b>Undo last</b> on the page, <code>u</code> in the terminal) so it goes to <code>INVALID</code>.</li>
+<li><b>Post:</b> measure room air speed, change the phase in the logger (Section 10), then record 20 trials (<code>phase</code> = post).</li>
 <li>Remove the fault (F1 and F3: breaker off first). Restore power.</li>
-<li>Run 5 minutes, record one check trial (then <code>u</code>), and confirm the fault is gone with no abnormal noise, leakage or ice.</li>
-<li><b>Recovery:</b> measure room air speed, then record 20 trials (<code>phase</code> = recovery, same <code>fault_type</code>).</li>
+<li>Run 5 minutes, record one check trial (then undo it), and confirm the fault is gone with no abnormal noise, leakage or ice.</li>
+<li><b>Recovery:</b> measure room air speed, change the phase in the logger, then record <b>10 trials</b> (<code>phase</code> = recovery, same <code>fault_type</code>). They only show that readings return to normal; no hypothesis test uses them.</li>
 <li>Repeat steps 3–9 for the next fault, in the order F1, F2, F3. Never apply two faults at once.</li>
 <li>Switch off, remove the nodes, restore the unit, and have the technician confirm its condition.</li>
 </ol>
@@ -174,26 +179,91 @@
 <p>Ambient, current and airflow are 10 Hz (600 samples per trial), vibration 100 Hz (6,000), probes about 1 Hz (about 60).</p>
 
 <h2>10. Using the trial logger</h2>
-<p>Script: <code>codes/experiment/logger/trial_logger.py</code>. Run the commands from the repository folder.</p>
+<p>There are two ways to run the same logger. Both record the same way and save the same files in the same folders, so you can switch between them.</p>
+<table><tr><th></th><th>Page (10A)</th><th>Terminal (10B)</th></tr>
+<tr><td>Script</td><td><code>logger_server.py</code></td><td><code>trial_logger.py</code></td></tr>
+<tr><td>You use it in</td><td>The browser, with buttons and forms</td><td>The terminal, with keys</td></tr>
+<tr><td>Use it for</td><td>Normal recording and editing, once it has passed its check</td><td>Fallback, or whenever the page gives trouble</td></tr></table>
+<p>Both scripts are in <code>codes/experiment/logger/</code>. Run the commands from the repository folder.</p>
+<div class="stop"><b>Run only one at a time.</b> Both need the receiver's COM port. Quit one before starting the other, and close the Arduino Serial Monitor.</div>
+<div class="note"><b>Before counted trials with the page</b> it must pass a check on the real nodes. <span class="open">OPEN: not done yet</span> Until then use the terminal logger. The steps are at the end of 10A.</div>
 <h3>One-time setup</h3>
 <pre>pip install pyserial numpy pandas</pre>
 <p>Copy <code>supabase_secrets.example.json</code> to <code>supabase_secrets.json</code> in the logger folder and fill in the project URL and key. Do not share that file.</p>
+
+<h3 class="part">10A. The page (logger_server.py)</h3>
 <h3>Start</h3>
-<p>Plug in the receiver, close the Arduino Serial Monitor, find the COM port in Device Manager, then:</p>
+<ol>
+<li>Plug in the receiver, turn on the four nodes and find the receiver's COM port in Device Manager.</li>
+<li>Run this with that port. The page opens in the browser at <code>http://127.0.0.1:8765</code>.
+<pre>python codes/experiment/logger/logger_server.py --port COM11</pre></li>
+<li>Keep the terminal window open: it does the recording. Closing or reloading the browser does not stop a trial. When finished, press Ctrl+C in that window.</li>
+</ol>
+<p>If the page files are missing, the program says so. Build them once with <code>npm install</code> and <code>npm run build</code> in the <code>dashboards</code> folder. This is not needed for daily use.</p>
+<h3>Record a visit (Record tab)</h3>
+<ol>
+<li>Click <b>Choose unit</b>. Type the <b>Unit ID</b>, or pick one that already has trials. Check the spelling: a different ID makes a new folder.</li>
+<li>Click <b>New visit</b>, or click a saved visit to continue it.</li>
+<li>Fill in the rest with the values in the unit details table below and click <b>Use these</b>. The page refuses a phase or fault that does not fit the unit.</li>
+<li>Click <b>Check nodes</b>. All four nodes must show a check mark.</li>
+<li>Click <b>Start trial</b>. It records for 60 s, then waits for the current node's data and saves.</li>
+<li>Read the result, then start the next trial. The count goes up to 20 (10 for recovery) and then the page says <b>Visit complete</b>.</li>
+</ol>
+<div class="note"><b>Changing phase or fault:</b> click the Unit, Visit, Phase or Fault box on the Record tab. Change the <b>Phase</b> (and <b>Fault</b>), enter the new <b>Room air speed</b>, leave the visit number as it is, and click <b>Use these</b>.</div>
+<h3>What the page tells you</h3>
+<table><tr><th style="width:30%">You see</th><th>Meaning and what to do</th></tr>
+<tr><td><b>Trial saved</b>, a new check mark</td><td>Complete and counted. Go on.</td></tr>
+<tr><td><b>Trial not complete</b>, yellow box</td><td>Data were missing or a sensor failed. The reason is written there and the trial is already in <code>INVALID</code>. Fix the cause and click <b>Start trial</b> to repeat it.</td></tr>
+<tr><td><b>Get current data again</b></td><td>The current node's data came late. Click it first: the trial may become complete, so it need not be repeated.</td></tr>
+<tr><td><b>Trial stopped</b> or <b>Last trial undone</b>, yellow box</td><td>You stopped or undid it. It is in <code>INVALID</code>. Repeat it.</td></tr>
+<tr><td><b>Receiver disconnected</b></td><td>Plug the receiver back in; the page finds it by itself. If a trial was running it was cut short: click <b>Continue</b> and repeat it.</td></tr>
+<tr><td><b>Receiver port in use</b></td><td>Close the terminal logger or the Serial Monitor.</td></tr>
+<tr><td><b>Logger program stopped</b></td><td>Run the start command again. The page connects by itself.</td></tr></table>
+<h3>Buttons and tabs</h3>
+<table class="whole"><tr><th style="width:30%">Button or tab</th><th>Does</th></tr>
+<tr><td><b>Stop</b></td><td>Ends the running trial. It goes to <code>INVALID</code>.</td></tr>
+<tr><td><b>Undo last</b></td><td>Moves the last trial to <code>INVALID</code>. Use it for a check trial, a moved node, an opened door or a compressor stop.</td></tr>
+<tr><td><b>Check nodes</b></td><td>Tests every node and shows its latest reading. After a failed trial it also says why it failed.</td></tr>
+<tr><td><b>Live</b> tab</td><td>Latest raw reading of each node. Nothing is saved. It pauses during a trial.</td></tr>
+<tr><td><b>Edit trials</b> tab</td><td>Corrects wrong details of saved trials, or marks trials invalid with a reason. Choose the unit, visit and session, and compare <b>Now</b> with <b>After saving</b> before clicking <b>Save changes</b>. There is no button to bring an invalid trial back.</td></tr></table>
+<p>The page cannot know that a probe is in the wrong place or a fault was not applied properly: such a trial still says <b>Trial saved</b>. Undo it yourself.</p>
+<h3>Practice without hardware</h3>
+<p>Uses made-up readings, runs 10 times faster and keeps nothing:</p>
+<pre>python codes/experiment/logger/logger_server.py --simulate</pre>
+<h3>Check on the real nodes (once, before counted trials)</h3>
+<p>The nodes may be on a desk. <code>--out</code> keeps these test trials away from the real data.</p>
+<ol>
+<li>Start the page with a test folder and use a test unit such as <code>TEST-1</code>:
+<pre class="long">python codes/experiment/logger/logger_server.py --port COM11 --out calibration/espnow/logger_check/page</pre></li>
+<li>Record 10 complete trials and reload the browser during one. Also stop one trial, undo one, and pull the receiver's cable once while idle and once during a trial.</li>
+<li>Quit it, then record 3 complete trials with the terminal logger:
+<pre class="long">python codes/experiment/logger/trial_logger.py --port COM11 --out calibration/espnow/logger_check/terminal</pre></li>
+<li>Compare them. The result must be <b>PASS</b>:
+<pre>python codes/experiment/logger/compare_trials.py</pre></li>
+</ol>
+
+<div class="whole">
+<h3>Unit details (page and terminal)</h3>
+<p>Entered once, then used for every trial until you change them.</p>
+<table class="whole"><tr><th>Terminal name</th><th>On the page</th><th>Healthy unit</th><th>Injection unit</th></tr>
+<tr><td><code>unit_id</code></td><td>Unit ID</td><td><code>S107-1</code></td><td><code>INJ-1</code></td></tr>
+<tr><td><code>visit_id</code></td><td>Visit</td><td>keep the suggested number</td><td>keep the suggested number</td></tr>
+<tr><td><code>phase</code></td><td>Phase</td><td>normal</td><td>pre, post or recovery</td></tr>
+<tr><td><code>fault_type</code></td><td>Fault</td><td>none</td><td>one of the three labels in Section 8</td></tr>
+<tr><td><code>unit_type</code></td><td>Unit type</td><td>healthy</td><td>injected</td></tr>
+<tr><td><code>location</code></td><td>Location</td><td>SBM-AVR or College of Engineering</td><td>residential site code</td></tr>
+<tr><td><code>setpoint_meta</code></td><td>Set point (°C)</td><td>20</td><td>20</td></tr>
+<tr><td><code>room_air_speed</code></td><td>Room air speed (m/s)</td><td>average in m/s</td><td>average in m/s</td></tr>
+<tr><td><code>room_air_speed_method</code></td><td>Air speed method</td><td>thermal, vane or constant</td><td>thermal, vane or constant</td></tr>
+</table>
+<p><code>pair_id</code> is never asked: it is blank for healthy units and automatic for pre and post trials.</p>
+</div>
+
+<h3 class="part">10B. The terminal logger (trial_logger.py)</h3>
+<h3>Start</h3>
+<p>Plug in the receiver, find its COM port in Device Manager, then:</p>
 <pre>python codes/experiment/logger/trial_logger.py --port COM11</pre>
-<h3>Unit details</h3>
-<p>The logger asks these once, then uses them for every trial until you type <code>n</code>.</p>
-<table><tr><th>Question</th><th>Healthy unit</th><th>Injection unit</th></tr>
-<tr><td><code>unit_id</code></td><td><code>S107-1</code></td><td><code>INJ-1</code></td></tr>
-<tr><td><code>unit_type</code></td><td>healthy</td><td>injected</td></tr>
-<tr><td><code>visit_id</code></td><td>Enter keeps the suggested number</td><td>Enter keeps the suggested number</td></tr>
-<tr><td><code>phase</code></td><td>normal</td><td>pre, post or recovery</td></tr>
-<tr><td><code>fault_type</code></td><td>none</td><td>one of the three labels in Section 8</td></tr>
-<tr><td><code>pair_id</code></td><td>not asked (blank)</td><td>not asked (automatic)</td></tr>
-<tr><td><code>location</code></td><td>SBM-AVR or College of Engineering</td><td>residential site code</td></tr>
-<tr><td><code>setpoint_meta</code></td><td>20</td><td>20</td></tr>
-<tr><td><code>room_air_speed</code></td><td>average in m/s</td><td>average in m/s</td></tr>
-<tr><td><code>room_air_speed_method</code></td><td>thermal, vane or constant</td><td>thermal, vane or constant</td></tr></table>
+<p>It asks for the unit details above one by one. Enter keeps the value shown in brackets.</p>
 <div class="note"><b>Changing phase or fault:</b> type <code>n</code>, enter the same <code>unit_id</code>, answer <code>c</code> (continue the visit), then type the new <code>phase</code> (and <code>fault_type</code>). Pressing Enter keeps the old value shown in brackets, so read each one. Enter the new room air speed too.</div>
 <h3>Menu</h3>
 <table><tr><th>Key</th><th>Does</th></tr>
@@ -213,6 +283,11 @@
 <pre>python codes/experiment/logger/trial_logger.py --port COM11 --sensor espnow</pre>
 <p>Fetch current data again for a saved trial:</p>
 <pre>python codes/experiment/logger/trial_logger.py --refetch experiment/data/S107-1/trial_20270104_091500</pre>
+
+<p>Edit details of saved trials without the page (shows the change and asks before saving):</p>
+<pre>python codes/experiment/logger/trial_editor.py</pre>
+<p>Watch the vibration signal live, for example to see whether a loose panel shows up before recording F3. Not a trial; close the logger first:</p>
+<pre>python codes/experiment/logger/vibration_live.py --port COM11</pre>
 
 <h2>11. Feature extraction</h2>
 <p>Script: <code>codes/experiment/features/extract_features.py</code>. It only reads the raw files, applies the constants in <code>calibration.json</code> (same folder), cuts each trial into six 10-s windows and writes 20 features per window.</p>
@@ -244,8 +319,8 @@
 
 <h2>12. Data checks (before leaving the site)</h2>
 <ul class="check">
-<li>The logger reports the required number of valid trials: 20 per healthy visit; 20 pre, 20 post and 20 recovery per fault.</li>
-<li>Temperatures and humidity plausible; inlet, outlet and coil probes not swapped.</li>
+<li>The logger reports the required number of valid trials: 20 per healthy visit; 20 pre, 20 post and 10 recovery per fault.</li>
+<li>Temperatures and humidity plausible; inlet (C) warmer than outlet (A) while cooling, so the probes are not swapped.</li>
 <li>Current above zero while the compressor runs; airflow above zero with the fan on.</li>
 <li>Vibration not flat or stuck.</li>
 <li>Extraction script run, with no unexpected line in <code>skipped.csv</code>.</li>
@@ -262,6 +337,7 @@
 <tr><td>Placement and fault photos taken</td><td></td></tr><tr><td>Problems, repeats, last cleaning or repair</td><td></td></tr></table>
 
 <h3 class="page">Trial sheet</h3>
+<p>One sheet per healthy visit, or per phase of a fault. Recovery uses rows 1 to 10.</p>
 <p>Phase: __________ &nbsp; Fault: __________ &nbsp; Unit: __________ &nbsp; Date: __________</p>
 <table class="trial"><tr><th style="width:8%">Trial</th><th style="width:16%">Start time</th><th style="width:13%">Complete?</th><th style="width:13%">Repeated?</th><th>Notes</th></tr>
 <tr><td>1</td><td></td><td></td><td></td><td></td></tr><tr><td>2</td><td></td><td></td><td></td><td></td></tr><tr><td>3</td><td></td><td></td><td></td><td></td></tr><tr><td>4</td><td></td><td></td><td></td><td></td></tr><tr><td>5</td><td></td><td></td><td></td><td></td></tr>
@@ -278,18 +354,22 @@
 <li>Whether 5 minutes of warm-up is enough (pilot, inverter and non-inverter).</li>
 <li>Room air speed method; PMV constants (adviser).</li>
 <li>Airflow validation failed: what the study does with the airflow features and H3.</li>
-<li>DS18B20 probe rate (1 Hz is a proposal to confirm).</li>
+<li>10 recovery trials instead of 20: adviser agreement.</li>
+<li>Check of the logger page on the real nodes (Section 10A).</li>
 <li>How the three vibration axes are combined into the vibration features (the script's rule is a proposal).</li>
 <li>Time alignment and clock drift between nodes were not measured.</li>
 <li>Power supply for the ambient and current nodes in the field.</li>
 <li>Kit consistency-check limits.</li>
-<li>Time per injection unit with 20 trials per phase.</li>
+<li>Time per injection unit with 20 pre, 20 post and 10 recovery trials per fault.</li>
 </ol>
 <h3>Where the proposal draft differs (follow this guide until the draft is updated)</h3>
 <table><tr><th>Topic</th><th>Draft says</th><th>This guide uses</th></tr>
 <tr><td>Vibration sensor</td><td>MPU6050, inside the chassis by the blower</td><td>MPU6500, right side of the unit</td></tr>
 <tr><td>Nodes (3.1.4)</td><td>Current and vibration on one node; several receivers</td><td>Four separate nodes, one receiver; current over Wi-Fi</td></tr>
 <tr><td>3.1.4 / 3.1.7</td><td>BME280 pressure listed; ESP32-CAM frost node</td><td>Neither used</td></tr>
+<tr><td>Ambient node (3.1)</td><td>BME280 on the casing near the return air intake</td><td>On the wall below and left of the unit, half room height</td></tr>
+<tr><td>DS18B20 rate (3.1.4)</td><td>10 Hz</td><td>1 Hz (12-bit reading takes up to 0.75 s)</td></tr>
+<tr><td>Recovery trials (3.1.5)</td><td>20 per fault</td><td>10 per fault</td></tr>
 <tr><td>Non-invasive scope (Chapter 1)</td><td>Non-invasive external sensors only</td><td>Coil probe sits on the U-bends: <b>needs a decision</b></td></tr></table>
 </body>
 </html>

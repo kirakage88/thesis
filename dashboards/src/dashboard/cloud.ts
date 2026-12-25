@@ -1,4 +1,5 @@
-// The online dashboard: real data from Supabase, written by codes/experiment/live/live_dashboard.py.
+// The online dashboard: real data from Supabase, written by codes/experiment/live/live_dashboard.py
+// (or simulated data by simulate_live.py; then the page says so).
 // The page only reads, with the public key. Every unit is listed; one without new readings is offline.
 import { arrange, clock, type Data, daysTo, type Figure, type Group, LIMIT, mean, moment, type Notice, type Trial, type Unit } from './data';
 import { FIGURES, KEYS, READINGS, share } from './kinds';
@@ -16,7 +17,7 @@ export interface Model { id: number; name: string; lowest_healthy: number; alert
 export interface Feature { name: string; sensor_group: Group; healthy_mean: Value; healthy_sd: Value; usual_low: Value; usual_high: Value }
 export interface Alert { id: string; unit_id: string; model_id: number; sensor_group: Group; started_at: string; ended_at: string | null; highest_score: number }
 export interface Rows {
-  units: { id: string }[]; models: Model[]; features: Feature[]; seen: { unit_id: string; measured_at: string }[];
+  units: { id: string }[]; models: Model[]; features: Feature[]; seen: { unit_id: string; measured_at: string; simulated?: boolean }[];
   readings: Reading[]; windows: Window[]; scores: Score[]; minutes: Minute[]; alerts: Alert[];
 }
 
@@ -47,7 +48,11 @@ export function createCloud() {
   return {
     rows: () => rows,
     /** `now` is this device's clock. It only decides at the first load; after that, new readings arriving is what counts. */
-    add(more: Partial<Rows>, now = Date.now()) {
+    add(more: Partial<Rows>, now = Date.now(), whole = false) {
+      if (whole) { // instead of the old rows, because some may have been deleted
+        rows = EMPTY;
+        for (const id of [...newest.keys()]) if (!more.seen?.some(s => s.unit_id === id)) { newest.delete(id); arrived.delete(id); }
+      }
       rows = {
         units: more.units ?? rows.units, models: more.models ?? rows.models, features: more.features ?? rows.features, seen: more.seen ?? rows.seen,
         readings: merge(rows.readings, more.readings ?? [], r => r.unit_id + ms(r.measured_at), r => ms(r.measured_at), 3 * MINUTE),
@@ -56,7 +61,7 @@ export function createCloud() {
         minutes: merge(rows.minutes, more.minutes ?? [], r => `${r.unit_id}${ms(r.minute)}/${r.model_id}`, r => ms(r.minute)),
         alerts: merge(rows.alerts, more.alerts ?? [], r => r.id, r => ms(r.started_at)),
       };
-      for (const { unit_id: id, measured_at } of [...more.seen ?? [], ...more.readings ?? []]) {
+      for (const { unit_id: id, measured_at } of [...(newest.size ? [] : more.seen ?? []), ...(whole ? more.seen ?? [] : []), ...more.readings ?? []]) {
         const time = ms(measured_at), before = newest.get(id);
         if (before !== undefined && time <= before) continue;
         newest.set(id, time);
@@ -64,6 +69,8 @@ export function createCloud() {
       }
       if (days[days.length - 1].toDateString() !== new Date(now).toDateString()) days = daysTo(new Date(now));
     },
+    /** A unit has no data any more: someone reset it. */
+    outdated: () => [...newest.keys()].some(id => !rows.seen.some(s => s.unit_id === id)),
     data(place: number, connected: boolean, now = Date.now()): Data {
       const { models } = rows, model = models[place], healthy = new Map(rows.features.map(f => [f.name, f]));
       /** The model's own scores on one scale: 0 is the lowest healthy trial, 1 is the limit. */
@@ -126,7 +133,7 @@ export function createCloud() {
         return { id: a.id, unit, status: 'alert', start, end, from: final, to: final, high, group: a.sensor_group, trace: trace.length ? trace : [{ time: start, score: high }] };
       });
       const first = [...newest].sort((a, b) => b[1] - a[1])[0]?.[0]; // the unit that was measured last
-      return { ...arrange(units, notices, days, true), first, live: { connected, models: models.map(m => m.name), model: place, real: true } };
+      return { ...arrange(units, notices, days, true), first, live: { connected, models: models.map(m => m.name), model: place, real: true, simulated: rows.seen.some(s => s.simulated) } };
     },
   };
 }
@@ -134,9 +141,9 @@ export function createCloud() {
 const meanOfAll = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN);
 
 // ---- fetching
-const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined, KEY = import.meta.env.VITE_SUPABASE_KEY as string | undefined;
+const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, ''), KEY = import.meta.env.VITE_SUPABASE_KEY as string | undefined;
 async function get<T>(query: string): Promise<T[]> {
-  const answer = await fetch(`${URL!.replace(/\/$/, '')}/rest/v1/${query}`, { headers: { apikey: KEY! }, signal: AbortSignal.timeout(10_000) });
+  const answer = await fetch(`${URL}/rest/v1/${query}`, { headers: { apikey: KEY! }, signal: AbortSignal.timeout(10_000) });
   if (!answer.ok) throw new Error(`Supabase: ${answer.status}`);
   return answer.json() as Promise<T[]>;
 }
@@ -172,13 +179,29 @@ export async function loadNew(have: Rows, whole: boolean): Promise<Partial<Rows>
   const readings = get<Reading>(`readings?select=*&measured_at=gt.${last([...have.seen, ...have.readings].map(r => r.measured_at), 5000)}&order=measured_at.desc`);
   if (!whole) return { readings: await readings };
   const windowsFrom = last(have.windows.length ? have.windows.map(w => w.started_at) : have.seen.map(s => s.measured_at), 30_000);
-  const [windows, scores, minutes, alerts] = await Promise.all([
+  const [seen, windows, scores, minutes, alerts] = await Promise.all([
+    get<Rows['seen'][0]>('last_seen?select=*'),
     get<Window>(`windows?select=*&started_at=gt.${windowsFrom}&order=started_at.desc`),
     get<Score>(`window_scores?select=*&started_at=gt.${windowsFrom}&order=started_at.desc`),
     get<Minute>(`minute_scores?select=*&minute=gte.${last(have.minutes.length ? have.minutes.map(m => m.minute) : have.seen.map(s => s.measured_at), 2 * MINUTE)}&order=minute.desc`),
     get<Alert>('alerts?select=*&order=started_at.desc&limit=20'),
   ]);
-  return { readings: await readings, windows, scores, minutes, alerts };
+  return { readings: await readings, seen, windows, scores, minutes, alerts };
+}
+
+let again = false; // everything has to be loaded again
+export type Answer = 'ok' | 'wrong' | 'wait' | 'not set' | 'failed';
+/** Deletes what is in the database, when the code is right. The database checks the code (reset_data in supabase_setup.sql). */
+export async function resetData(code: string, everything: boolean): Promise<Answer> {
+  try {
+    const answer = await fetch(`${URL}/rest/v1/rpc/reset_data`, {
+      method: 'POST', headers: { apikey: KEY!, 'Content-Type': 'application/json' }, body: JSON.stringify({ code, everything }), signal: AbortSignal.timeout(20_000),
+    });
+    if (!answer.ok) return 'failed';
+    const said = await answer.json() as Answer;
+    if (said === 'ok') again = true;
+    return said;
+  } catch { return 'failed'; }
 }
 
 const wait = (time: number) => new Promise(done => setTimeout(done, time));
@@ -195,10 +218,12 @@ export async function startCloud() {
   for (let turn = 0, whole = true; ; turn++) {
     if (document.hidden) { await seen(); whole = true; } // it may have slept for hours
     const began = Date.now();
+    if (again) { again = false; whole = true; }
     try {
-      cloud.add(whole ? await loadAll() : await loadNew(cloud.rows(), turn % 5 === 0));
+      if (whole) cloud.add(await loadAll(), Date.now(), true);
+      else cloud.add(await loadNew(cloud.rows(), turn % 5 === 0));
       connected = true;
-      whole = turn % 300 === 299; // units and models may have changed
+      whole = turn % 300 === 299 || cloud.outdated(); // units and models may have changed
     } catch {
       connected = false;
       whole = true;

@@ -42,6 +42,7 @@ export function Record({ api }: { api: LoggerApi }) {
   const began = useRef(0);
   const recording = stage === 'recording';
   const busy = recording || checking || stage === 'starting' || stage === 'finishing' || stage === 'refetching';
+  const failed = (!busy || checking) && (stage === 'incomplete' || stage === 'stopped' || stage === 'undone'); // the last trial is in INVALID
   const connected = link === 'ok';
   const full = Boolean(setup) && saved >= planned;
   // Without a unit, or with a full visit, the main button opens the unit form instead.
@@ -110,9 +111,11 @@ export function Record({ api }: { api: LoggerApi }) {
 
       <section className={`card panel in ${css.visit}`} style={delay(4)}>
         <header><h2>Trials this visit</h2>{setup && <p className="small">{saved} of {planned}{invalid > 0 && `, ${invalid} invalid`}</p>}</header>
-        <ol aria-label={`${saved} of ${planned} trials saved`}>
+        <ol aria-label={`${saved} of ${planned} trials saved${failed ? ', the last one is invalid' : ''}`}>
           {Array.from({ length: planned }, (_, i) => (
-            <li key={i} data-state={i < saved ? 'saved' : busy && !checking && i === saved ? 'now' : undefined}>{i < saved && <Check size={20} />}</li>
+            <li key={i} data-state={i < saved ? 'saved' : i > saved ? undefined : failed ? 'invalid' : busy && !checking ? 'now' : undefined}>
+              {i < saved ? <Check size={20} /> : failed && i === saved && <TriangleAlert size={20} />}
+            </li>
           ))}
         </ol>
       </section>

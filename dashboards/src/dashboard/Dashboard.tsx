@@ -12,6 +12,8 @@ import { Guide } from './Guide';
 import { History } from './History';
 import { NO_LOGGER } from './live';
 import { Overview } from './Overview';
+import pages from './pages.module.css';
+import { ResetData } from './ResetData';
 import { CampusMap, matches } from './map/CampusMap';
 import { Phone } from './phone/Phone';
 import { furthestName, latest, needsAttention, type Data, type Notice } from './data';
@@ -63,7 +65,7 @@ function Wide({ state }: { state: State }) {
     units: () => <Units units={ranked} unit={unit} onPick={pickUnit} onOpen={openUnit} />,
     alerts: () => <Alerts notices={notices} notice={notice} checked={checked} isOpen={isOpen} onPick={pickNotice} onCheck={check} onOpen={openUnit} />,
     history: () => <History {...state} />,
-    setup: () => <><div className={css.head}><h1>Setup</h1><button className="button well" onClick={state.openGuide}><CircleQuestionMark size={20} />Show the guide</button></div><Setup notify={notify} onNotify={saveNotify} /></>,
+    setup: () => <><div className={css.head}><h1>Setup</h1><div className={pages.tools}><ResetData /><button className="button well" onClick={state.openGuide}><CircleQuestionMark size={20} />Show the guide</button></div></div><Setup notify={notify} onNotify={saveNotify} /></>,
   };
   // The second card of the right column goes with the page.
   const side: Record<Exclude<Page, 'setup' | 'map'>, () => ReactNode> = {

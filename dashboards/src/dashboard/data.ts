@@ -78,7 +78,7 @@ export interface Data {
   /** The unit to show until one is picked; otherwise the first of `units`. */
   first?: string;
   /** Only in demo mode, and with real live data (`real`). */
-  live?: { connected: boolean; models: string[]; model: number; real?: true };
+  live?: { connected: boolean; models: string[]; model: number; real?: true; /** Some of the online data was made up by simulate_live.py. */ simulated?: boolean };
 }
 /** The days of the last 12 months up to `today`, oldest first. */
 export const daysTo = (today: Date) => Array.from({ length: 359 }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - 358 + i));
