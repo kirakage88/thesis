@@ -1,0 +1,42 @@
+{
+  "unit_id": "INJ-1",
+  "session_id": "20261221_204628",
+  "unit_type": "injected",
+  "visit_id": "3",
+  "phase": "pre",
+  "fault_type": "reduced_fan_speed",
+  "location": "residential",
+  "setpoint_meta": "20",
+  "room_air_speed": "",
+  "room_air_speed_method": "",
+  "packets_received": {
+    "1": 60,
+    "3": 240,
+    "4": 60
+  },
+  "missing_nodes": [],
+  "sensor_problems": [],
+  "trial_id": 17805,
+  "start_utc_ms": 1797857804335,
+  "aborted": false,
+  "receiver_lost": null,
+  "invalid": true,
+  "start_utc": "2026-12-21T12:56:44.335000+00:00",
+  "start_spread_ms": 7.548,
+  "clock_offset_ms": -412,
+  "nodes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "duplicates_removed": 0,
+  "current_boots": 1,
+  "probe_readings": 60,
+  "fake_data": false,
+  "complete": true,
+  "pair_id": "",
+  "invalid_reason": "Possible Wrong Placement of Airflow Sensor",
+  "invalid_by": "editor",
+  "invalid_at": "2026-12-24T11:45:32"
+}

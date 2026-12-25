@@ -1,0 +1,42 @@
+{
+  "unit_id": "INJ-1",
+  "session_id": "20261222_195340",
+  "unit_type": "injected",
+  "visit_id": "2",
+  "phase": "post",
+  "fault_type": "blocked_return_air",
+  "location": "residential",
+  "setpoint_meta": "20",
+  "room_air_speed": "",
+  "room_air_speed_method": "",
+  "packets_received": {
+    "1": 60,
+    "3": 240,
+    "4": 60
+  },
+  "missing_nodes": [],
+  "sensor_problems": [],
+  "trial_id": 42262,
+  "start_utc_ms": 1797942261046,
+  "aborted": false,
+  "receiver_lost": null,
+  "invalid": true,
+  "start_utc": "2026-12-22T12:24:21.046000+00:00",
+  "start_spread_ms": 7.876,
+  "clock_offset_ms": -122,
+  "nodes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "duplicates_removed": 3,
+  "current_boots": 1,
+  "probe_readings": 60,
+  "fake_data": false,
+  "complete": true,
+  "pair_id": "",
+  "invalid_reason": "airflow sensor placement finalized 2026-12-22, differs from the earlier trials; redo the whole fault",
+  "invalid_by": "researcher request",
+  "invalid_at": "2026-12-25T01:26:38"
+}

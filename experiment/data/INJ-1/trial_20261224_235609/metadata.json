@@ -1,0 +1,39 @@
+{
+  "unit_id": "INJ-1",
+  "session_id": "20261224_233708",
+  "unit_type": "injected",
+  "visit_id": "3",
+  "phase": "post",
+  "fault_type": "reduced_fan_speed",
+  "location": "residential",
+  "setpoint_meta": "20",
+  "room_air_speed": "",
+  "room_air_speed_method": "",
+  "packets_received": {
+    "1": 60,
+    "3": 240,
+    "4": 60
+  },
+  "missing_nodes": [],
+  "sensor_problems": [],
+  "trial_id": 47770,
+  "start_utc_ms": 1798127770337,
+  "aborted": false,
+  "receiver_lost": null,
+  "invalid": false,
+  "start_utc": "2026-12-24T15:56:10.337000+00:00",
+  "start_spread_ms": 7.549,
+  "clock_offset_ms": 735,
+  "nodes": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "duplicates_removed": 1,
+  "current_boots": 1,
+  "probe_readings": 60,
+  "fake_data": false,
+  "complete": true,
+  "pair_id": "14"
+}
