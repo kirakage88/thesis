@@ -1,0 +1,86 @@
+// One unit: its score, and the latest trial of each sensor group.
+import { ChartColumn, ChartLine, Table2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Tabs } from '../shared/Tabs';
+import { LatestReadings, Reading, SensorGroups, UnitStatus, vars } from './cards';
+import { Chart, Legend, type Plot, PlotTable } from './Chart';
+import css from './dashboard.module.css';
+import { FEATURES, furthest, type Group, GROUPS, LIMIT, mean, moment, type Unit } from './sample';
+
+const CHARTS = [['Line', ChartLine], ['Bars', ChartColumn], ['Table', Table2]] as const;
+
+// What each tab shows: main card, widths of the lower cards, their titles.
+export const VIEWS = {
+  overview: { tab: 'Overview', main: 'Anomaly score', cols: '1.25fr 1fr 1fr', cards: ['Latest readings', 'Unit status', 'Sensor groups'] },
+  ambient: { tab: GROUPS.ambient, main: 'Room conditions', cols: '1fr 1fr', cards: FEATURES.ambient },
+  thermal: { tab: GROUPS.thermal, main: 'Coil and air temperatures', cols: 'repeat(4, 1fr)', cards: FEATURES.thermal },
+  current: { tab: GROUPS.current, main: 'Current draw', cols: '1.4fr 1fr 1fr', cards: FEATURES.current },
+  vibration: { tab: GROUPS.vibration, main: 'Vibration', cols: '1fr 1fr 1.4fr', cards: FEATURES.vibration },
+  airflow: { tab: GROUPS.airflow, main: 'Air speed at the louver', cols: '1.6fr 1fr', cards: FEATURES.airflow },
+};
+type View = 'overview' | Group;
+const TABS = (Object.keys(VIEWS) as View[]).map(id => ({ id, label: VIEWS[id].tab }));
+
+/** The main card: scores per trial, or the latest trial per second (line) and per 10-s window (bars and table). */
+export function plotsOf(unit: Unit, view: View, windows: boolean): Plot[] {
+  if (view === 'overview') {
+    const x = unit.scores.map((_, i) => i + 1), times = unit.history.slice(-20);
+    return [{ title: 'Anomaly score', unit: '', digits: 2, x, tick: String, name: t => `Trial ${t}, ${moment(times[t - 1].time)}`, lines: [{ label: 'Score', values: unit.scores }], limit: LIMIT }];
+  }
+  const channels = unit.channels[view].map(c => windows ? { ...c, values: [0, 1, 2, 3, 4, 5].map(w => mean(c.values.slice(w * 10, w * 10 + 10))) } : c);
+  const x = channels[0].values.map((_, i) => i);
+  const time = windows ? (w: number) => `${w * 10} to ${w * 10 + 10} s` : (t: number) => `${t} s`;
+  const plot = (title: string, lines: typeof channels): Plot => ({ title, unit: lines[0].unit, digits: lines[0].digits, x, tick: time, name: time, lines });
+  // Temperature and humidity have different units, so each gets its own chart.
+  return view === 'ambient' ? channels.map(c => plot(`${c.label}, ${c.unit}`, [c])) : [plot(VIEWS[view].main, channels)];
+}
+
+export function Overview({ unit }: { unit: Unit }) {
+  const [view, setView] = useState<View>('overview');
+  const [chart, setChart] = useState<string>('Line');
+  const { main, cols, cards } = VIEWS[view];
+  const offline = unit.status === 'offline';
+  const plots = useMemo(() => plotsOf(unit, view, chart !== 'Line'), [unit, view, chart]);
+  const what = view === 'overview' ? 'Last 20 trials'
+    : `Latest trial${plots.length > 1 ? '' : `, ${plots[0].unit}`}, ${chart === 'Line' ? 'every second' : 'average of each 10 seconds'}`;
+  const card = (i: number) => {
+    if (view !== 'overview') return <Reading figure={unit.figures[view][i]} offline={offline} />;
+    return [<LatestReadings unit={unit} />, <UnitStatus unit={unit} furthest={GROUPS[furthest(unit)]} />, <SensorGroups unit={unit} />][i];
+  };
+
+  return (
+    <>
+      <div className={css.head}>
+        <h1>Unit health</h1>
+        <dl className={css.figures}>
+          <div><dt>Unit</dt><dd>{unit.id}</dd></div>
+          <div><dt>Last trial</dt><dd>{unit.lastTrial}</dd></div>
+        </dl>
+      </div>
+      <Tabs label="Sensor groups" tabs={TABS} current={view} onChange={setView} className={css.tabs} />
+      <div className={css.panel} role="tabpanel" id="tabpanel" aria-labelledby={`tab-${view}`}>
+        <section className={`card frost in ${css.hero}`} style={vars({ '--i': 2 })}>
+          <h2>{main}</h2>
+          <div className={css.charts} role="group" aria-label="Chart view">
+            {CHARTS.map(([name, Icon]) => (
+              <button key={name} className="round plain" aria-pressed={chart === name} aria-label={name} title={name} onClick={() => setChart(name)}><Icon size={20} /></button>
+            ))}
+          </div>
+          {offline ? <p className={css.none}>No data from {unit.id} since {unit.lastTrial}</p> : <>
+            <div className={css.about}><p>{what}</p>{plots[0].lines.length > 1 && <Legend lines={plots[0].lines} />}</div>
+            <div className={css.plots}>
+              {chart === 'Table' ? <PlotTable key={view + unit.id} plots={plots} head={view === 'overview' ? 'Trial' : 'Time'} newestFirst={view === 'overview'} /> : plots.map(p => (
+                <div key={p.title}>{plots.length > 1 && <h3>{p.title}</h3>}<Chart plot={p} bars={chart === 'Bars'} /></div>
+              ))}
+            </div>
+          </>}
+        </section>
+        <div className={css.lower} style={vars({ '--cols': cols })}>
+          {cards.map((title, i) => (
+            <article key={i} className={`card in ${i === 1 ? 'soft' : ''}`} style={{ ...vars({ '--i': i + 3 }), viewTransitionName: `card-${i}` }}><h3>{title}</h3>{card(i)}</article>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}

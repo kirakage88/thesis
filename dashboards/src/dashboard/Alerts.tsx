@@ -1,0 +1,98 @@
+// What needed attention and when. A status and a sensor group, never a named fault.
+import { ArrowRight, Check, Undo2 } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { StatusBadge } from '../shared/status';
+import { Tabs } from '../shared/Tabs';
+import { StatusDot } from './cards';
+import { Chart, type Plot } from './Chart';
+import shell from './dashboard.module.css';
+import css from './pages.module.css';
+import { day, GROUPS, LIMIT, moment, type Notice, NOTICES, type Trial, type Unit } from './sample';
+
+export const SAYS = { alert: 'Above the limit', watch: 'Close to the limit', offline: 'No data' } as const;
+export const when = ({ start, end }: Notice) => {
+  if (!end) return `Since ${day(start)}`;
+  return start.getMonth() === end.getMonth() ? `${start.getDate()} to ${day(end)}` : `${day(start)} to ${day(end)}`;
+};
+
+/** Scores over time, with one label per day under the first trial of that day. */
+export function timePlot(title: string, trials: Trial[]): Plot {
+  const x = trials.map((_, i) => i), date = (i: number) => day(trials[i].time);
+  return {
+    title, unit: '', digits: 2, x, tick: date, name: i => moment(trials[i].time), limit: LIMIT,
+    ticks: x.filter(i => i > 0 && date(i) !== date(i - 1)), lines: [{ label: 'Score', values: trials.map(t => t.score) }],
+  };
+}
+
+/** Up to 20 trials, with a few after the end so the return to normal shows. */
+export function plotOf({ unit, to }: Notice) {
+  const stop = Math.min(unit.history.length, to + 5);
+  return timePlot(`Score of ${unit.id}`, unit.history.slice(Math.max(0, stop - 20), stop));
+}
+export function factsOf({ unit, status, start, end, from, to, high, group }: Notice): [string, string][] {
+  if (status === 'offline') return [['Last data', moment(start)]];
+  const above = unit.history.slice(from, to + 1).filter(t => t.score > LIMIT).length;
+  return [
+    ['Started', moment(start)], ...(end ? [['Ended', moment(end)] as [string, string]] : []),
+    ['Highest score', high.toFixed(2)], ['Trials above the limit', String(above)], ['Furthest from normal', group ? GROUPS[group] : '–'],
+  ];
+}
+
+function Detail({ notice, checked, onCheck, onOpen }: { notice: Notice; checked: boolean; onCheck: () => void; onOpen: (u: Unit) => void }) {
+  const { unit, status, end } = notice;
+  const plot = useMemo(() => plotOf(notice), [notice]);
+  return (
+    <div className={css.detail}>
+      <section className={`card frost in ${shell.hero}`} aria-live="polite">
+        <header>
+          <div><h2>{unit.id}</h2><p>{SAYS[status]}</p></div>
+          <StatusBadge status={status} />
+        </header>
+        <div className={`${shell.plots} ${css.full}`}><div><Chart plot={plot} bars={false} /></div></div>
+      </section>
+      <section className="card in">
+        <dl className={css.facts}>{factsOf(notice).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+        <div className={css.actions}>
+          {end ? <p>Back below the limit</p> : (
+            <button className={`button ${checked ? '' : 'main'}`} onClick={onCheck}>{checked ? <><Undo2 size={20} />Open again</> : <><Check size={20} />Mark as checked</>}</button>
+          )}
+          <button className="button" onClick={() => onOpen(unit)}>Open unit<ArrowRight size={20} /></button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+interface Props { notice: Notice; checked: ReadonlySet<string>; onPick: (n: Notice) => void; onCheck: (n: Notice) => void; onOpen: (u: Unit) => void }
+
+export function Alerts({ notice, checked, onPick, onCheck, onOpen }: Props) {
+  const isOpen = (n: Notice) => !n.end && !checked.has(n.id);
+  const groups = { open: NOTICES.filter(isOpen), closed: NOTICES.filter(n => !isOpen(n)) };
+  const [tab, setTab] = useState<keyof typeof groups>(isOpen(notice) ? 'open' : 'closed');
+  const rows = groups[tab];
+  const detail = useRef<HTMLDivElement>(null);
+  // On a tablet the details are below the list.
+  const pick = (n: Notice) => { onPick(n); if (matchMedia('(max-width: 900px)').matches) detail.current?.scrollIntoView({ block: 'start' }); };
+  const tabs = [{ id: 'open', label: `Open ${groups.open.length}` }, { id: 'closed', label: `Closed ${groups.closed.length}` }] as const;
+  return (
+    <>
+      <div className={shell.head}><h1>Alerts</h1></div>
+      <Tabs label="Alerts" tabs={tabs} current={tab} onChange={id => { setTab(id); if (groups[id][0]) onPick(groups[id][0]); }} className={shell.tabs} />
+      <div className={css.alerts} role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`}>
+        {rows.length === 0 ? <p className={css.empty}>{tab === 'open' ? 'No open alerts.' : 'No closed alerts.'}</p> : (
+          <ol className={css.notices}>
+            {rows.map(n => (
+              <li key={n.id}>
+                <button aria-pressed={n === notice} onClick={() => pick(n)}>
+                  <StatusDot status={n.status} />
+                  <span><b>{n.unit.id}</b><span>{SAYS[n.status]}</span><span className="small">{when(n)}{checked.has(n.id) && ', checked'}</span></span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        <div ref={detail} className={css.holder}><Detail key={notice.id} notice={notice} checked={checked.has(notice.id)} onCheck={() => onCheck(notice)} onOpen={onOpen} /></div>
+      </div>
+    </>
+  );
+}

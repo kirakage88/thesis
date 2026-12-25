@@ -5,6 +5,7 @@
 
 Pick a unit, a visit and a session, then answer each field. Enter keeps the current value, '-' clears it.
 'a' instead of a session edits the whole visit, except phase and fault type.
+'i 2' makes every trial of session 2 invalid (moved to INVALID with your reason; nothing is deleted).
 Nothing is written until you confirm. The chosen trials in INVALID get the same values.
 Afterwards pair_id is renumbered for the unit (the logger's own rule)."""
 
@@ -13,7 +14,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from trial_logger import INVALID, renumber_pairs, scan_unit
+from trial_logger import INVALID, move_invalid, renumber_pairs, scan_unit
 
 DATA = Path(__file__).resolve().parents[3] / "experiment" / "data"
 
@@ -145,6 +146,22 @@ def preview_pairs(unit_dir, trials, changes):
         return renumber_pairs(copy)
 
 
+def pair_changes(unit_dir, trials, changes):
+    """(number of trials whose pair_id would change, [(visit, session_id, span now, span after)])."""
+    pairs = preview_pairs(unit_dir, trials, changes)
+    everyone = scan_unit(unit_dir)
+    moved = [t for t in everyone if str(t.get("pair_id") or "") != pairs[t["name"]]]
+
+    def where(t):
+        return str(t.get("visit_id") or "?"), str(t.get("session_id") or "")
+
+    groups = []
+    for v, session in sorted({where(t) for t in moved}):
+        group = [t for t in everyone if where(t) == (v, session)]
+        groups.append((v, session, span(t.get("pair_id") for t in group), span(pairs[t["name"]] for t in group)))
+    return len(moved), groups
+
+
 def sessions_of(trials):
     """[(session_id, trials)], oldest first; '' collects the trials saved without one."""
     groups = {}
@@ -160,6 +177,7 @@ def show_sessions(unit_dir, visit, sessions):
         print(f"  {n:>3}. {name} | phase: {current(trials, 'phase')} | "
               f"fault: {current(trials, 'fault_type')} | {count(trials)}")
     print("    a. all sessions (not phase or fault type)")
+    print("    i <number>. make that whole session invalid")
 
 
 def show_preview(unit_dir, title, trials, changes):
@@ -169,20 +187,14 @@ def show_preview(unit_dir, title, trials, changes):
         now = current(trials, key)
         after = (changes[key] or "blank") if key in changes else now
         print(f"  {'*' if key in changes else ' '} {label:<24} {now:<22} {after}")
-    pairs = preview_pairs(unit_dir, trials, changes)
-    everyone = scan_unit(unit_dir)
-    moved = [t for t in everyone if str(t.get("pair_id") or "") != pairs[t["name"]]]
+    moved, groups = pair_changes(unit_dir, trials, changes)
     if not moved:
         print("    pair_id: no change")
         return
-    print(f"  * pair_id changes in {len(moved)} trials of this unit:")
-    def where(t):
-        return str(t.get("visit_id") or "?"), str(t.get("session_id") or "")
-
-    for v, session in sorted({where(t) for t in moved}):
-        group = [t for t in everyone if where(t) == (v, session)]
+    print(f"  * pair_id changes in {moved} trials of this unit:")
+    for v, session, before, after in groups:
         name = f"session {session}" if session else "no session ID"
-        print(f"      visit {v}, {name}: {span(t.get('pair_id') for t in group)} -> {span(pairs[t['name']] for t in group)}")
+        print(f"      visit {v}, {name}: {before} -> {after}")
 
 
 def edit(unit_dir, title, trials, skip=()):
@@ -226,6 +238,21 @@ def main():
             print(f"Type 1 to {len(units)}, or q.")
 
 
+def invalidate(unit_dir, title, trials):
+    valid = [t for t in trials if not t["invalid"]]
+    if not valid:
+        print("\nThat session has no valid trials.")
+        return
+    reason = input(f"\n{title}: why are these trials invalid? (Enter = cancel): ").strip()
+    if not reason or input(f"Move {len(valid)} trial(s) to {INVALID}? [y/N]: ").strip().lower() != "y":
+        print("Nothing changed.")
+        return
+    for t in valid:
+        move_invalid(t["folder"], reason, "editor")
+    renumber_pairs(unit_dir)
+    print(f"Moved {len(valid)} trial(s) to {INVALID}, and pair_id renumbered.")
+
+
 def choose_visit(base, unit_dir):
     while True:
         groups = dict(list_units(base))[unit_dir]  # read again after each edit
@@ -246,17 +273,24 @@ def choose_session(base, unit_dir, visit):
             return
         sessions = sessions_of(trials)
         show_sessions(unit_dir, visit, sessions)
-        ans = input("\nSession number, a = all (b = back to visits): ").strip().lower()
+        ans = input("\nSession number, a = all, i <number> = invalidate (b = back to visits): ").strip().lower()
         if ans in ("b", ""):
             return
         title = f"{unit_dir.name} visit {visit}"
-        if ans == "a":
+        if ans.startswith("i"):
+            number = ans[1:].strip()
+            if number.isdigit() and 1 <= int(number) <= len(sessions):
+                session, chosen = sessions[int(number) - 1]
+                invalidate(unit_dir, f"{title}, session {session or '(no ID)'}", chosen)
+            else:
+                print(f"Type i and a session number, 1 to {len(sessions)}.")
+        elif ans == "a":
             edit(unit_dir, f"{title}, all sessions", trials, skip=PER_SESSION)
         elif ans.isdigit() and 1 <= int(ans) <= len(sessions):
             session, chosen = sessions[int(ans) - 1]
             edit(unit_dir, f"{title}, session {session or '(no ID)'}", chosen)
         else:
-            print(f"Type 1 to {len(sessions)}, a, or b.")
+            print(f"Type 1 to {len(sessions)}, a, i <number>, or b.")
 
 
 if __name__ == "__main__":

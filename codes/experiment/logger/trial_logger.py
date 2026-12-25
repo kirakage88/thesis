@@ -108,16 +108,22 @@ def abort_key_pressed():
     return pressed
 
 
-def collect(port, trial_id, seconds, clock=time.monotonic, fake=False, state=None, abort=None):
+def collect(port, trial_id, seconds, clock=time.monotonic, fake=False, state=None, abort=None, on_progress=None):
     """Read the receiver for `seconds`. Returns ({(node, seq): packet}, {node: START reply arrival_us}, duplicates).
     `state` (a dict) gets "aborted" (the user pressed a or Ctrl+C) or "lost" (the receiver's USB connection failed);
-    reading stops at once and what was collected so far is returned."""
+    reading stops at once and what was collected so far is returned.
+    `on_progress` (optional) is told ("recording", elapsed=s, packets={node: n}) about 4 times a second, "aborted" and "lost"."""
     packets, acks, dups = {}, {}, 0
     state = state if state is not None else {}
     end = clock() + seconds
     last_print = clock()
+    last_told = None
     try:
         while clock() < end:
+            if on_progress and (last_told is None or clock() - last_told >= 0.25):
+                last_told = clock()
+                on_progress("recording", elapsed=last_told - (end - seconds),
+                            packets={n: sum(1 for k in packets if k[0] == n) for n in NODES})
             if abort and abort():
                 state["aborted"] = True
                 break
@@ -145,6 +151,8 @@ def collect(port, trial_id, seconds, clock=time.monotonic, fake=False, state=Non
                 print(f"  {end - clock():3.0f} s left, packets: " + ", ".join(f"node{n}={c}" for n, c in got.items() if c))
     except KeyboardInterrupt:
         state["aborted"] = True
+    if on_progress and state:
+        on_progress("lost" if state.get("lost") else "aborted")
     return packets, acks, dups
 
 
@@ -256,8 +264,8 @@ def samples_from_rows(rows, start_ms):
     return out, len(boots)
 
 
-def wait_for_current(start_ms, wait_s, fetch=fetch_rows, sleep=time.sleep, clock=time.monotonic):
-    """Fetch until all 600 samples are there or `wait_s` has passed."""
+def wait_for_current(start_ms, wait_s, fetch=fetch_rows, sleep=time.sleep, clock=time.monotonic, on_progress=None):
+    """Fetch until all 600 samples are there or `wait_s` has passed. `on_progress` (optional) is told ("current", samples=n)."""
     end = clock() + wait_s
     samples, boots = {}, 0
     while True:
@@ -265,6 +273,8 @@ def wait_for_current(start_ms, wait_s, fetch=fetch_rows, sleep=time.sleep, clock
             samples, boots = samples_from_rows(fetch(start_ms, start_ms + TRIAL_S * 1000), start_ms)
         except (OSError, ValueError, KeyError) as e:
             print("  Supabase fetch failed:", e)
+        if on_progress:
+            on_progress("current", samples=len(samples))
         if len(samples) >= STEPS or clock() >= end:
             return samples, boots
         print(f"  current: {len(samples)}/{STEPS} samples, waiting...")
@@ -526,7 +536,8 @@ def restore_valid(folder):
 
 # ---------------------------------------------------------------- unit folders
 TRIALS_PER_VISIT = 20  # healthy visit
-TRIALS_PER_PHASE = 20  # injection phase (pre, post, recovery)
+TRIALS_PER_PHASE = 20  # injection phase: pre and post
+TRIALS_PER_RECOVERY = 10  # injection phase: recovery (descriptive only, no hypothesis test)
 STATIC_FIELDS = ("unit_type", "location")  # properties of the unit: the earlier answers are offered again
 
 
@@ -570,7 +581,10 @@ def group_key(meta):
 
 
 def expected_trials(phase):
-    return TRIALS_PER_VISIT if str(phase or "").strip().lower() in ("", "-", "normal", "healthy") else TRIALS_PER_PHASE
+    phase = str(phase or "").strip().lower()
+    if phase in ("", "-", "normal", "healthy"):
+        return TRIALS_PER_VISIT
+    return TRIALS_PER_RECOVERY if phase == "recovery" else TRIALS_PER_PHASE
 
 
 def renumber_pairs(unit_dir):
@@ -720,9 +734,14 @@ def reopen(port, wait_s=60):
     return False
 
 
-def check_connections(port, nodes, fetch=fetch_latest, n=10, last=None, fetch_window=fetch_rows):
+def check_connections(port, nodes, fetch=fetch_latest, n=10, last=None, fetch_window=fetch_rows, on_result=None):
     """Print one line per node. Returns True if every node is OK.
-    `last` = the previous trial (dict) when it was incomplete: each node then also says why it failed."""
+    `last` = the previous trial (dict) when it was incomplete: each node then also says why it failed.
+    `on_result` (optional) gets one dict per node as soon as it is known."""
+    def tell(node, verdict, rssi=None, live=None, reason=None):
+        if on_result:
+            on_result({"node": node, "verdict": verdict, "rssi": rssi, "live": live, "reason": reason})
+
     all_ok = True
     reasons = []
     age_s = (time.time() * 1000 - last["start_utc_ms"]) / 1000 if last else 0
@@ -735,10 +754,12 @@ def check_connections(port, nodes, fetch=fetch_latest, n=10, last=None, fetch_wi
             except (OSError, ValueError, KeyError) as e:
                 print(f"  {name:9s} Supabase not reachable: {e}")
                 all_ok = False
+                tell(node, "UNREACHABLE")
                 continue
             if not rows:
                 print(f"  {name:9s} NO DATA: the table has no rows")
                 all_ok = False
+                tell(node, "NO DATA")
                 continue
             age = (time.time() * 1000 + offset - rows[0]["t_first_utc_ms"]) / 1000
             ok = age < 10
@@ -751,6 +772,8 @@ def check_connections(port, nodes, fetch=fetch_latest, n=10, last=None, fetch_wi
                     reasons.append("current: the receiver connection was lost during the trial, so the logger stopped early. Not a Wi-Fi fault.")
                 else:
                     reasons.append(diagnose_current(last, fetch_window))
+            tell(node, "OK" if ok else "NO RECENT ROWS", rows[0]["rssi"], (rows[0].get("samples") or [])[-1:],
+                 reasons[-1] if last and 2 in last.get("missing_nodes", []) else None)
         else:
             echoes = check_node_link(port, node, n)
             got = len(echoes)
@@ -765,6 +788,9 @@ def check_connections(port, nodes, fetch=fetch_latest, n=10, last=None, fetch_wi
                 else:
                     reasons.append(diagnose_node(node, last["trial_id"], report, last["packets_received"].get(str(node), 0), age_s,
                                                  answered=got > 0, aborted=bool(last.get("aborted"))))
+            tell(node, verdict, round(sum(e[1] for e in echoes) / got) if got else None,
+                 next((e[3] for e in reversed(echoes) if e[3]), None),
+                 reasons[-1] if last and node in last.get("missing_nodes", []) else None)
     if reasons:
         print(f"\n  Why the last trial (id {last['trial_id']}) was incomplete:")
         for r in reasons:
@@ -861,7 +887,8 @@ class NoPort:
 
 
 # ---------------------------------------------------------------- one trial
-def run_trial(port, args, meta, fetch=fetch_rows):
+def run_trial(port, args, meta, fetch=fetch_rows, abort=abort_key_pressed, on_progress=None):
+    """Record one trial. `abort` says when to stop; `on_progress` (optional) is passed to collect and wait_for_current."""
     trial_id = int(time.time()) % 60000 + 1
     offset = ntp_offset_ms() if 2 in args.nodes else None
     if 2 in args.nodes and offset is None:
@@ -876,7 +903,7 @@ def run_trial(port, args, meta, fetch=fetch_rows):
     print(f"  START sent (id {trial_id}). Press a (or Ctrl+C) to abort this trial.")
 
     state = {}
-    packets, acks, dups = collect(port, trial_id, TRIAL_S + args.tail, fake=args.t4a, state=state, abort=abort_key_pressed)
+    packets, acks, dups = collect(port, trial_id, TRIAL_S + args.tail, fake=args.t4a, state=state, abort=abort, on_progress=on_progress)
     if state.get("aborted"):
         print("  ABORTED by the researcher. Sending ABORT to the nodes.")
         try:
@@ -888,7 +915,7 @@ def run_trial(port, args, meta, fetch=fetch_rows):
     data = {n: samples_from_packets(packets, n) for n in args.nodes if n != 2}
     boots = 0
     if 2 in args.nodes:
-        data[2], boots = wait_for_current(start_ms, 0 if state else args.current_wait, fetch)
+        data[2], boots = wait_for_current(start_ms, 0 if state else args.current_wait, fetch, on_progress=on_progress)
     folder.mkdir(parents=True, exist_ok=False)
     for n in args.nodes:
         write_raw(folder, n, data[n])
@@ -950,7 +977,7 @@ def run_trial(port, args, meta, fetch=fetch_rows):
     return folder, ok, meta
 
 
-def refetch(folder, args, fetch=fetch_rows):
+def refetch(folder, args, fetch=fetch_rows, on_progress=None):
     """Fetch the current rows again for a saved trial (the node may have uploaded them late)."""
     folder = Path(folder)
     meta = json.loads((folder / "metadata.json").read_text())
@@ -958,7 +985,7 @@ def refetch(folder, args, fetch=fetch_rows):
         print("  This trial has no current node, so there is nothing to fetch.")
         return folder
     data = {n: read_raw(folder, n) for n in meta["nodes"]}
-    new, boots = wait_for_current(meta["start_utc_ms"], args.current_wait, fetch)
+    new, boots = wait_for_current(meta["start_utc_ms"], args.current_wait, fetch, on_progress=on_progress)
     if len(new) <= len(data.get(2, {})):
         print("  Nothing new; files unchanged.")
         return folder
@@ -967,10 +994,17 @@ def refetch(folder, args, fetch=fetch_rows):
         old.replace(folder / f"current_before_refetch_{datetime.now():%H%M%S}.csv")
     data[2] = new
     write_raw(folder, 2, new)
-    write_line_file(folder, data, read_probes(folder))
+    probe_rows = read_probes(folder)
+    write_line_file(folder, data, probe_rows)
     meta["current_boots"] = boots
     meta["missing_nodes"] = [n for n in meta["nodes"] if len(data.get(n, {})) < TRIAL_S * NODES[n][1]]
-    meta["complete"] = bool(check(data, meta["nodes"], meta.get("fake_data", False)) and boots <= 1)
+    cut_short = bool(meta.get("aborted") or meta.get("receiver_lost"))
+    failed = False
+    if not meta.get("fake_data") and not cut_short:  # late current rows do not repair a sensor that failed
+        meta["sensor_problems"], failed = sensor_problems(data, probe_rows, meta["nodes"])
+        for pr in meta["sensor_problems"]:
+            print("  PROBLEM:", pr)
+    meta["complete"] = bool(check(data, meta["nodes"], meta.get("fake_data", False)) and boots <= 1 and not failed and not cut_short)
     (folder / "metadata.json").write_text(json.dumps(meta, indent=2))
     print("  Updated:", "COMPLETE" if meta["complete"] else "still INCOMPLETE")
     if meta["complete"] and folder.parent.name == INVALID and meta.get("invalid_by") == "auto":

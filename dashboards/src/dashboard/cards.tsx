@@ -1,0 +1,82 @@
+// What goes inside the lower cards.
+import type { CSSProperties } from 'react';
+import { STATUS, type Status, StatusBadge } from '../shared/status';
+import css from './cards.module.css';
+import { FEATURES, type Figure, type Group, GROUPS, LIMIT, type Unit } from './sample';
+
+const NONE = '–';
+export const vars = (v: Record<`--${string}`, string | number>) => v as CSSProperties;
+
+export function StatusDot({ status }: { status: Status }) {
+  const { label, Icon } = STATUS[status];
+  return <span className={css.dot} data-status={status}><Icon size={16} strokeWidth={2.4} aria-label={label} /></span>;
+}
+
+export function LatestReadings({ unit }: { unit: Unit }) {
+  const { ambient, thermal, current, vibration, airflow } = unit.figures;
+  const rows: [string, Figure][] = [['Room', ambient[0]], ['Inlet − outlet', thermal[3]], ['Current', current[0]], ['Vibration', vibration[0]], ['Air speed', airflow[0]]];
+  return (
+    <dl className={css.rows}>
+      {rows.map(([name, f]) => <div key={name}><dt>{name}</dt><dd>{unit.status === 'offline' ? NONE : `${f.value.toFixed(f.digits)} ${f.unit}`}</dd></div>)}
+    </dl>
+  );
+}
+
+export function UnitStatus({ unit, furthest }: { unit: Unit; furthest: string }) {
+  if (unit.status === 'offline') return <><StatusBadge status="offline" /><p className={css.note}>Last trial {unit.lastTrial}</p></>;
+  const score = unit.scores[unit.scores.length - 1];
+  return (
+    <>
+      <StatusBadge status={unit.status} />
+      <p>Score {score.toFixed(2)}, {score > LIMIT ? 'above' : 'below'} the limit of {LIMIT.toFixed(2)}</p>
+      <p className={css.note}>Furthest from normal: {furthest}</p>
+    </>
+  );
+}
+
+/** How far each sensor group is from its healthy average, in standard deviations. */
+export function SensorGroups({ unit }: { unit: Unit }) {
+  return (
+    <ul className={css.rows} aria-label="Distance from normal, in standard deviations">
+      {(Object.keys(GROUPS) as Group[]).map(g => {
+        const d = unit.distance[g], off = unit.status === 'offline';
+        return <li key={g} title={off ? undefined : `${d.toFixed(1)} SD from normal`}><span>{GROUPS[g]}</span><i className={css.bar} style={vars({ '--w': `${(d / 4) * 100}%` })} /><span>{off ? NONE : `${d.toFixed(1)} SD`}</span></li>;
+      })}
+    </ul>
+  );
+}
+
+/** The features of the latest trial that left their usual range. */
+export function Unusual({ unit }: { unit: Unit }) {
+  if (unit.status === 'offline') return <p className={css.note}>No data since {unit.lastTrial}</p>;
+  const out = (Object.keys(GROUPS) as Group[]).flatMap(g => unit.figures[g].map((f, i) => ({ f, name: FEATURES[g][i], group: g })))
+    .filter(({ f }) => f.value < f.usual[0] || f.value > f.usual[1]);
+  if (!out.length) return <p className={css.note}>Every reading of the latest trial is in its usual range.</p>;
+  return (
+    <ul className={css.unusual} tabIndex={0}>
+      {out.map(({ f, name, group }) => (
+        <li key={group + name}>
+          <p><span>{name}</span><span>{f.value.toFixed(f.digits)} {f.unit}</span></p>
+          <p className="small"><span>{GROUPS[group]}</span><span>Usual {f.usual[0]} to {f.usual[1]}</span></p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One feature: the latest value, its usual range, and the last 20 trials. */
+export function Reading({ figure: { value, unit, digits, usual: [low, high], trials }, offline }: { figure: Figure; offline: boolean }) {
+  if (offline) return <p className={css.value}>{NONE}</p>;
+  const min = Math.min(low, ...trials), max = Math.max(high, ...trials);
+  const y = (v: number) => 2 + 36 * (max - v) / (max - min);
+  return (
+    <>
+      <p className={css.value}>{value.toFixed(digits)}{unit && <span> {unit}</span>}</p>
+      <p className={css.note}>{value > high ? 'High, usual ' : value < low ? 'Low, usual ' : 'Usual '}{low} to {high}</p>
+      <svg className={css.spark} viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Last 20 trials">
+        <title>Last 20 trials</title>
+        <polyline points={trials.map((v, i) => `${(i / (trials.length - 1)) * 100},${y(v)}`).join(' ')} />
+      </svg>
+    </>
+  );
+}

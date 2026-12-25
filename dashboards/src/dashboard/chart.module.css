@@ -1,0 +1,27 @@
+.chart { position: relative; flex: 1; min-height: 0; }
+.canvas { position: absolute; inset: 0; }
+.canvas :global(.uplot) { position: absolute; inset: 0; }
+.canvas :global(.u-cursor-x) { border-right: 1px solid var(--ink); opacity: .5; }
+
+.tip { position: absolute; top: 6px; z-index: 2; margin-left: 12px; padding: 8px 12px; border-radius: 12px; background: var(--panel); color: var(--ink); font-size: var(--t-1); white-space: nowrap; pointer-events: none; }
+.tip[data-flip=true] { transform: translateX(calc(-100% - 24px)); }
+.tip p { display: flex; align-items: center; gap: 6px; }
+.tip p:first-child { color: var(--muted); }
+.tip b { margin-left: auto; padding-left: 12px; font-weight: 600; }
+
+.key { width: 14px; height: 4px; border-radius: 99px; flex: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: var(--t-1); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+
+.table { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+.table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table tr { height: 34px; }
+.table :is(th, td) { padding: 0 12px 0 0; text-align: right; font-weight: var(--regular); white-space: nowrap; }
+.table th:first-child { text-align: left; }
+.table thead th { font-weight: 600; }
+.table tbody tr { box-shadow: inset 0 1px var(--blank); }
+.table td[data-above=true] { font-weight: 700; }
+.table nav { flex: none; height: 40px; display: flex; align-items: center; gap: 6px; font-size: var(--t-1); }
+.table nav p { margin-right: auto; }
+.table nav button { width: 40px; height: 40px; }
+.table nav button:disabled { opacity: .45; pointer-events: none; }

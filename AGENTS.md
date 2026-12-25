@@ -168,6 +168,7 @@ pip install -r ../requirements.txt
 ## Layout
 
 - `codes/calibration/` & `codes/experiment/` — new generation calibration and experiment firmware (active development).
+- `dashboards/` — the final web apps, demo dashboard and trial logger page (React + Vite + TypeScript, decided 2026-12-25; the dashboard shows made-up sample data from `src/dashboard/sample.ts`, labelled on the page; no real data yet; its 3D map of SBM and Engineering, floors 1 and 2, is made from the floor plan DWGs by `tools/plans.py`; run `npm run dev` or `npm run build` in that folder; plan `documents/plans/2026-12-25_dashboards_architecture.md`). Style mockups: `experiment/dashboard_mockups/`.
 - `experiment/` — new node schematics (`vibration_node_schematic.*`, `airflow_node_schematic.*`) and fault injection diagrams (`fault_injection_3d.html`, `fault_injection_diagram.svg`).
 - `calibration/` — raw sensor captures and analysis outputs, one folder per sensor: `airflow/checks/` (`airflow_raw_*.csv`), `airflow/calibration_20261211/` (the calibration run: raw CSV, analysis-ready .xlsx, R results and plot), `ds18b20/calibration_20261214/` (level CSVs, analysis-ready .xlsx, R results and plot), `mpu6050/` (`mpu6050_raw_*.csv`, `mpu6050_offset_*.csv`).
 - `codes/prototyping/` — older 3-board prototype firmware + `tft_complete/` (read-only reference).

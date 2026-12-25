@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("mock-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch{document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="style.css">
+<title>Style sheet (mockup)</title>
+</head>
+<body>
+<main class="sheet">
+  <header class="top"><span class="mark"></span><h1>Style sheet</h1>
+    <a class="btn main" href="dashboard.html"><span data-ico="layout-dashboard"></span>Dashboard</a><a class="btn" style="background:var(--panel)" href="logger.html"><span data-ico="clipboard-list"></span>Logger</a>
+    <button class="round" id="theme" aria-label="Dark theme" title="Dark theme" data-ico="sun-moon"></button></header>
+
+  <section class="card panel in"><h2>Graphite</h2><ul class="swatches" id="graphite"></ul></section>
+  <section class="card panel in" style="--i:1"><h2>Frost</h2><ul class="swatches" id="frost"></ul></section>
+  <section class="card panel in" style="--i:2"><h2>Status</h2><div class="stat" id="stat"></div></section>
+  <section class="card panel in" style="--i:3"><h2>Type scale, Minor Third (× 1.2)</h2><ul class="scale" id="scale"></ul></section>
+  <div class="two">
+    <section class="card soft in" style="--i:4"><h2>Headings</h2><p class="face h">Familjen Grotesk</p><p class="glyphs" style="font-family:var(--head)">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</p></section>
+    <section class="card soft in" style="--i:5"><h2>Text and readings</h2><p class="face">Atkinson Hyperlegible Next</p><p class="glyphs">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 °C % m/s² Hz</p></section>
+  </div>
+</main>
+<script src="icons.js"></script>
+<script src="ui.js"></script>
+<script>
+{
+  const sw = (id, rows) => document.getElementById(id).innerHTML = rows.map(([n, b, f]) => `<li style="--b:${b};--f:${f}"><b>${n}</b>${b}</li>`).join('');
+  sw('graphite', [['Deep', '#1E232C', '#ECEFF4'], ['Graphite', '#2A303C', '#ECEFF4'], ['Slate', '#535E70', '#F7F9FC'], ['Mist', '#DCE4EC', '#2A303C'], ['Ghost white', '#F7F9FC', '#2A303C']]);
+  sw('frost', [['Deep water', '#2C687D', '#F7F9FC'], ['Night frost', '#3E6A7A', '#ECEFF4'], ['Ice', '#93C7D6', '#2A303C'], ['Frost', '#A9CFDB', '#2A303C'], ['Soft frost', '#D3E5EB', '#2A303C']]);
+  const STAT = [['normal', 'Normal', 'check', 'Teal', '#10A08F', '#2DB3A2'], ['watch', 'Watch', 'triangle-alert', 'Iris', '#7A74DE', '#8580E6'], ['alert', 'Alert', 'octagon-alert', 'Berry', '#A81C55', '#D4457C'], ['offline', 'Offline', 'wifi-off', 'Slate', '#758195', '#8A95A8']];
+  document.getElementById('stat').innerHTML = STAT.map(([s, n, i, c, l, d]) => `<div><p class="status" data-s="${s}"><span class="ico"><svg viewBox="0 0 24 24">${ICONS[i]}</svg></span>${n}</p><p class="small">${c}<br>${l} light<br>${d} dark</p></div>`).join('');
+  document.getElementById('scale').innerHTML = [[7, 'Display', 57.33], [6, 'Page title', 47.78], [5, 'Large reading', 39.81], [4, 'Reading', 33.18], [3, 'Logger title', 27.65], [2, 'Card title', 23.04], [1, 'Small card title', 19.2], [0, 'Body text and buttons', 16], [-1, 'Notes and units', 13.33]]
+    .map(([k, n, px]) => `<li><span class="w ${k < 1 ? 't' : ''}" style="font-size:var(--t${k})">${n}</span><span class="small">${px} px</span></li>`).join('');
+}
+</script>
+</body>
+</html>

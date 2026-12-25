@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("mock-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch{document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="style.css">
+<title>Trial logger (mockup)</title>
+</head>
+<body>
+<div class="log">
+  <header class="top">
+    <a class="mark" href="index.html" aria-label="Style sheet"></a>
+    <h1>Trial logger</h1>
+    <div class="pills" role="tablist" aria-label="Logger">
+      <button class="pill" role="tab" id="t-record" aria-controls="record" aria-selected="true" data-tab="record"><span data-ico="play"></span>Record</button>
+      <button class="pill" role="tab" id="t-edit" aria-controls="edit" aria-selected="false" tabindex="-1" data-tab="edit"><span data-ico="pencil-line"></span>Edit trials</button>
+    </div>
+    <button class="round" id="theme" aria-label="Dark theme" title="Dark theme" data-ico="sun-moon"></button>
+    <a class="round" href="dashboard.html" aria-label="Dashboard" title="Dashboard" data-ico="layout-dashboard"></a>
+  </header>
+
+  <main id="record" role="tabpanel" aria-labelledby="t-record" style="display:grid;gap:18px">
+    <div class="fields in" style="--i:1">
+      <div class="field"><span>Unit</span><span class="box"><i class="blank"></i></span></div>
+      <div class="field"><span>Visit</span><span class="box"><i class="blank" style="--w:24%"></i></span></div>
+      <div class="field"><span>Phase</span><span class="box"><i class="blank" style="--w:46%"></i></span></div>
+      <div class="field"><span>Fault</span><span class="box"><i class="blank" style="--w:62%"></i></span></div>
+    </div>
+    <div class="record">
+      <section class="card frost timer in" style="--i:2">
+        <div class="do">
+          <h2 id="say" aria-live="polite">Ready to record</h2>
+          <button class="btn main" id="go"><span data-ico="play"></span><span>Start trial</span></button>
+          <div class="row"><button class="btn" id="undo"><span data-ico="undo-2"></span>Undo last</button><button class="btn" id="check"><span data-ico="radio-tower"></span>Check nodes</button></div>
+        </div>
+        <div class="ring" id="ring"><svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="140"/><circle class="go" cx="150" cy="150" r="140" pathLength="1"/></svg><div class="mark"></div></div>
+      </section>
+      <section class="card panel nodes in" style="--i:3"><h2>Nodes</h2>
+        <ul>
+          <li>Ambient<i class="blank"></i></li><li>Current<i class="blank"></i></li><li>Vibration<i class="blank"></i></li><li>Airflow<i class="blank"></i></li>
+        </ul>
+      </section>
+    </div>
+    <section class="card panel in" style="--i:4"><h2>Trials this visit</h2><ol class="slots" id="slots"></ol></section>
+  </main>
+
+  <main id="edit" role="tabpanel" aria-labelledby="t-edit" class="edit" hidden>
+    <div class="pick">
+      <section class="card panel"><h2>Unit</h2><ul data-rows="58,44,50"></ul></section>
+      <section class="card panel"><h2>Visit</h2><ul data-rows="36,42"></ul></section>
+      <section class="card panel"><h2>Session</h2><ul data-rows="48,40"></ul></section>
+    </div>
+    <section class="card panel form">
+      <h2>Trial details</h2>
+      <div class="fields">
+        <div class="field"><span>Phase</span><span class="box"><i class="blank" style="--w:40%"></i></span></div>
+        <div class="field"><span>Fault</span><span class="box"><i class="blank" style="--w:55%"></i></span></div>
+        <div class="field"><span>Location</span><span class="box"><i class="blank" style="--w:62%"></i></span></div>
+        <div class="field"><span>Set point</span><span class="box"><i class="blank" style="--w:22%"></i></span></div>
+        <div class="field"><span>Room air speed</span><span class="box"><i class="blank" style="--w:26%"></i></span></div>
+        <div class="field"><span>Air speed method</span><span class="box"><i class="blank" style="--w:48%"></i></span></div>
+      </div>
+      <div class="compare"><div class="card"><h3>Now</h3></div><span data-ico="arrow-right"></span><div class="card soft"><h3>After saving</h3></div></div>
+      <div class="row"><button class="btn main"><span data-ico="check"></span>Save changes</button><button class="btn">Mark as invalid</button></div>
+    </section>
+  </main>
+</div>
+<script src="icons.js"></script>
+<script src="ui.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  tabs(document.querySelector('[role=tablist]'), t => { $('record').hidden = t !== 'record'; $('record').style.display = t === 'record' ? 'grid' : ''; $('edit').hidden = t !== 'edit'; });
+
+  for (const ul of document.querySelectorAll('[data-rows]')) {
+    ul.innerHTML = ul.dataset.rows.split(',').map((w, i) => `<li><button aria-pressed="${!i}" aria-label="Row ${i + 1}"><i class="blank" style="--w:${w}%"></i></button></li>`).join('');
+    const all = ul.querySelectorAll('button');
+    all.forEach(b => b.onclick = () => all.forEach(x => x.setAttribute('aria-pressed', x === b)));
+  }
+
+  // One visit is 20 trials. Start plays a 5-second preview of a 60-second trial.
+  $('slots').innerHTML = Array.from({ length: 20 }, () => `<li class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.check}</svg></li>`).join('');
+  const slots = [...$('slots').children], ring = $('ring'), go = $('go');
+  let done = 0, t0 = 0, raf = 0;
+  const label = (text, icon) => { go.lastElementChild.textContent = text; go.firstElementChild.firstElementChild.innerHTML = ICONS[icon]; };
+  const draw = () => { slots.forEach((s, i) => { s.classList.toggle('done', i < done); s.classList.toggle('now', !!raf && i === done); }); $('undo').disabled = !done || !!raf; go.disabled = done === 20; };
+  const stop = text => { cancelAnimationFrame(raf); raf = 0; ring.style.setProperty('--p', 0); ring.style.setProperty('--on', 0); $('say').textContent = text; label('Start trial', 'play'); draw(); };
+  const tick = t => {
+    t0 ||= t;
+    const p = Math.min((t - t0) / 5000, 1);
+    ring.style.setProperty('--p', p);
+    if (p < 1) { raf = requestAnimationFrame(tick); return; }
+    done++; stop(done === 20 ? 'Visit complete' : 'Trial saved');
+  };
+  go.onclick = () => {
+    if (raf) return stop('Trial stopped');
+    t0 = 0; raf = requestAnimationFrame(tick); ring.style.setProperty('--on', 1);
+    $('say').textContent = 'Recording'; label('Stop', 'square'); draw();
+  };
+  $('undo').onclick = () => { done--; $('say').textContent = 'Last trial undone'; draw(); };
+  draw();
+}
+</script>
+</body>
+</html>

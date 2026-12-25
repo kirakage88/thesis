@@ -1,0 +1,37 @@
+.map {
+  --map-ground: #dbe3ea; --map-road: #aebbc9; --map-lane: #c8d2dd; --map-field: #b5d6c8; --map-line: #e6f2ec; --map-block: #eef2f6;
+  --map-body: #7fb3c4; --map-slab: #f7f9fc; --map-floor: #f7f9fc; --map-wall: #7f95a8; --map-glass: #a9cfdb; --map-stair: #2c687d; --map-name: #535e70;
+  flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 24px; background: var(--map-ground); isolation: isolate;
+}
+:global([data-theme=dark]) .map {
+  --map-ground: #242a34; --map-road: #485363; --map-lane: #353e4b; --map-field: #35564f; --map-line: #5d8076; --map-block: #3d4757;
+  --map-body: #5f97aa; --map-slab: #c5d9e2; --map-floor: #3a4452; --map-wall: #7b8ea3; --map-glass: #5f97aa; --map-stair: #a9cfdb; --map-name: #dbe2ec;
+}
+.back { background: var(--well); }
+
+.pin { position: absolute; left: 0; top: 0; min-height: 44px; padding: 6px 16px 6px 8px; border-radius: 99px; background: var(--panel); display: flex; align-items: center; gap: 8px; text-align: left; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 12px rgb(30 35 44 / .2); opacity: 0; visibility: hidden; transition: opacity .2s, background-color .2s; }
+.pin[data-on=true] { opacity: 1; visibility: visible; }
+.pin > span > span { display: block; }
+.pin:is(:hover, [data-over=true]) { background: var(--button); color: var(--on-button); z-index: 2; }
+.pin:is(:hover, [data-over=true]) :global(.small) { color: inherit; }
+.pin[data-now=true] { outline: 3px solid var(--deep); }
+.pin[data-dim=true] { opacity: .35; }
+/* Unit names off: a name shows only while its unit is pointed at, focused or searched for. */
+.map[data-names=false]:not([data-flat=true]) .pin:not([data-in=campus]) { pointer-events: none; }
+.map[data-names=false]:not([data-flat=true]) .pin:not([data-in=campus], [data-show=true]) { opacity: 0; }
+.map[data-flat=true] { display: grid; place-content: center; gap: 10px; }
+.map[data-flat=true] .pin { position: static; opacity: 1; visibility: visible; }
+
+.note { position: absolute; left: 50%; top: 16px; translate: -50%; padding: 10px 18px; border-radius: 99px; background: var(--panel); white-space: nowrap; z-index: 3; }
+.tools { position: absolute; right: 14px; top: 14px; z-index: 3; display: grid; gap: 8px; }
+.under { flex: none; height: 44px; display: flex; align-items: center; justify-content: center; gap: 16px; }
+.under p { min-width: 8em; text-align: center; font-variant-numeric: tabular-nums; }
+.under :global(.round) { background: var(--well); }
+.under button:disabled { opacity: .45; pointer-events: none; }
+/* On a tablet the page scrolls, so the map needs a height of its own. */
+/* Less room for the labels: smaller, with the touch area kept. */
+@media (max-width: 900px) {
+  .pin:not([data-in=campus]) { min-height: 32px; padding: 3px 11px 3px 3px; gap: 6px; font-size: var(--t-1); }
+  .pin:not([data-in=campus])::before { content: ""; position: absolute; inset: -5px 0; }
+}
+@media (min-width: 701px) and (max-width: 900px) { .map { flex: none; height: min(66dvh, 720px); } }

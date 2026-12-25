@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "dashboards", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "dashboards", "run", "dev"], "port": 5173, "url": "http://127.0.0.1:5173" },
+    { "name": "logger-simulation", "runtimeExecutable": "python", "runtimeArgs": ["-u", "codes/experiment/logger/logger_server.py", "--simulate", "--no-browser"], "port": 8765, "url": "http://127.0.0.1:8765" }
+  ]
+}
