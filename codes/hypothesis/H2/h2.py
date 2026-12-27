@@ -4,13 +4,15 @@
     python h2.py --set synthetic             (or --set real)
     python h2.py --set synthetic --from C    start again at a step
     python h2.py --set synthetic --model iforest    step C for one model only
-    python h2.py --set synthetic --from E1   H2b (PCA), after A1 to D4
+    python h2.py --set synthetic --from E1   H2b (PCA), after F1
     python h2.py --set synthetic --yes       no questions
+    python h2.py --set synthetic --from F1   fixed and tuned together, after h2.py and H2-short.py
 
 A1 check, A2 scale, B1 model check,
 C  per model: line (C1), false positive rate (C2), final model and scores (C3), true positive rate (C4),
 D1 summary, D2 Wilcoxon (R), D3 AUC (R), D4 verdict (R),
-E1 PCA, E2 scoring with PCA, E3 non-inferiority (R).
+E1 PCA, E2 scoring with PCA, E3 non-inferiority (R),
+F1 the eight candidates (fixed and tuned): summary, Wilcoxon, AUC and verdict in combined/.
 """
 import argparse
 import hashlib
@@ -292,21 +294,22 @@ def need_scores(run, prefix, name, k=None):
         raise SystemExit(f"STOP: {name} has no up-to-date scores. Run {step} first.")
 
 
-def step_d1(run):
+def step_d1(run, candidates=None):
+    """candidates: (label, run that holds the scores, model); by default this run's four models."""
     d = run.data
     injected, insample = d.trials_injected.copy(), d.trials_healthy.copy()
     summary, per_unit = [], []
-    for name in MODELS:
-        need_scores(run, "C", name)
-        scores = pd.read_csv(run.work / f"C_{name}_injected_scores.csv")
-        injected[f"score_{name}"] = scores.set_index("trial_id").score.reindex(injected.trial_id).to_numpy()
-        inside = pd.read_csv(run.work / f"C_{name}_insample.csv")
-        insample[f"score_{name}"] = inside.set_index("trial_id").score.reindex(insample.trial_id).to_numpy()
-        rates = pd.read_csv(run.work / f"C_{name}_rates.csv").iloc[0]
-        summary.append(rates.to_dict())
+    for label, source, name in candidates or [(n, run, n) for n in MODELS]:
+        need_scores(source, "C", name)
+        scores = pd.read_csv(source.work / f"C_{name}_injected_scores.csv")
+        injected[f"score_{label}"] = scores.set_index("trial_id").score.reindex(injected.trial_id).to_numpy()
+        inside = pd.read_csv(source.work / f"C_{name}_insample.csv")
+        insample[f"score_{label}"] = inside.set_index("trial_id").score.reindex(insample.trial_id).to_numpy()
+        rates = pd.read_csv(source.work / f"C_{name}_rates.csv").iloc[0]
+        summary.append({**rates.to_dict(), "model": label})
         for unit, t in scores.groupby("unit_id"):
             post, pre = t[t.phase == "post"].score, t[t.phase == "pre"].score
-            per_unit.append({"model": name, "unit_id": unit, "tpr95": (post > rates.tau95).mean(),
+            per_unit.append({"model": label, "unit_id": unit, "tpr95": (post > rates.tau95).mean(),
                              "pre_share95": (pre > rates.tau95).mean(),
                              "tpr_not_from_fault_alone": bool((pre > rates.tau95).mean() > 0.15)})
     injected.to_csv(run.work / "C_injected_scores.csv", index=False)
@@ -394,39 +397,90 @@ def step_e1(run):
     saved(run.work / "E1_pca_summary.csv", "share and retained variance of each feature")
 
 
+def fixed_and_tuned(run):
+    """The two runs behind the eight candidates, after checking that both are complete and up to date."""
+    from tuning import ShortRun  # here because tuning.py imports this file
+
+    tuned = ShortRun(run.source, run.results.parent / ShortRun.variant, rerun=run.rerun, which=run.which)
+    tuned._data = run.data
+    for source in (run, tuned):
+        missing = [n for n in MODELS if not is_done(source, "C", n, None)]
+        if missing:
+            raise SystemExit(f"STOP: no up-to-date scores from {source.script} for {missing}. "
+                             f"Run {source.script} first.")
+    return {"fixed": run, "tuned": tuned}
+
+
+def combined_run(run):
+    """Where the comparison of all eight candidates and its H2b are written."""
+    both = Run(run.source, run.results.parent / "combined", which=run.which)
+    both.work = both.shared / "combined"
+    both.work.mkdir(exist_ok=True)
+    both._data = run.data
+    return both
+
+
 def winner(run):
-    path = run.results / "h2a_auc.csv"
-    if not path.exists():
-        raise SystemExit("STOP: h2a_auc.csv is missing. Run steps A1 to D4 first.")
+    """The highest-AUC candidate as (label, model, run that holds it).
+
+    h2.py chooses among all eight candidates (step F1). H2-short.py and H2-long.py on their own choose
+    among their four models.
+    """
+    eight = run.variant == "original"
+    sources = fixed_and_tuned(run) if eight else {}
+    path = (combined_run(run) if eight else run).results / "h2a_auc.csv"
+    newest = max((s.work / f"C_{n}_done.json" for s in sources.values() for n in MODELS),
+                 key=lambda p: p.stat().st_mtime, default=None)
+    if not path.exists() or (newest and path.stat().st_mtime < newest.stat().st_mtime):
+        first = "--from F1" if eight else "steps A1 to D4"
+        raise SystemExit(f"STOP: h2a_auc.csv is missing or older than the scores. Run {first} first.")
     auc = pd.read_csv(path)
     pooled = auc[auc.unit_id == "pooled"]
-    return pooled.loc[pooled.auc.idxmax(), "model"]
+    label = pooled.loc[pooled.auc.idxmax(), "model"]
+    if not eight:
+        return label, label, run
+    name, kind = label.rsplit("_", 1)
+    return label, name, sources[kind]
 
 
 def step_e2(run):
-    for name in MODELS:
-        need_scores(run, "C", name)
-    name, k = winner(run), pca_size(run.data)[0]
-    print(f"  model with the highest AUC: {name}; {k} components")
-    if not run.rerun and is_done(run, "E2", name, k):
+    label, name, source = winner(run)
+    k = pca_size(run.data)[0]
+    print(f"  highest AUC: {label}; {k} components")
+    if not source.rerun and is_done(source, "E2", name, k):
         print("  already done for this data and these settings (use --rerun to repeat)")
     else:
-        score_model(run, name, prefix="E2", k=k)
+        score_model(source, name, prefix="E2", k=k)  # a tuned winner keeps its own settings
 
 
 def step_e3(run):
-    name, k = winner(run), pca_size(run.data)[0]
-    need_scores(run, "C", name)
-    need_scores(run, "E2", name, k)
-    (run.work / "E2_winner.txt").write_text(f"{name}\n{k}\n")
-    r_step(run, "h2b")
+    label, name, source = winner(run)
+    k = pca_size(run.data)[0]
+    need_scores(source, "C", name)
+    need_scores(source, "E2", name, k)
+    out = combined_run(run) if run.variant == "original" else run
+    (out.work / "E2_winner.txt").write_text(f"{label}\n{k}\n{name}\n{source.work}\n", encoding="utf-8")
+    r_step(out, "h2b")
+
+
+def step_f1(run):
+    """One comparison of eight candidates: the four models with fixed and with tuned settings."""
+    if run.variant != "original":
+        raise SystemExit("STOP: step F1 belongs to h2.py, after h2.py and H2-short.py have both run.")
+    sources = fixed_and_tuned(run)
+    both = combined_run(run)
+    step_d1(both, [(f"{n}_{kind}", source, n) for n in MODELS
+                   for kind, source in sources.items()])  # fixed first: it wins a tie
+    for step in ("wilcoxon", "auc", "verdict"):
+        r_step(both, step)
 
 
 STEPS = {"A1": ("check the data", step_a1), "A2": ("scale", step_a2), "B1": ("model check", step_b1),
          "C": ("line, FPR, final model and TPR, per model", step_c), "D1": ("summary", step_d1),
          "D2": ("Wilcoxon (R)", r_after_scores("wilcoxon")), "D3": ("AUC (R)", r_after_scores("auc")),
          "D4": ("verdict (R)", r_after_scores("verdict")), "E1": ("PCA", step_e1),
-         "E2": ("scoring with PCA", step_e2), "E3": ("non-inferiority (R)", step_e3)}
+         "E2": ("scoring with PCA", step_e2), "E3": ("non-inferiority (R)", step_e3),
+         "F1": ("fixed and tuned together, eight candidates (R)", step_f1)}
 
 
 def main(argv=None, run_class=Run):
@@ -455,7 +509,7 @@ def main(argv=None, run_class=Run):
         start = "C"
     order = list(STEPS)
     end = order.index("E3") if start.startswith("E") else order.index("D4")
-    todo = order[order.index(start):end + 1]
+    todo = ["F1"] if start == "F1" else order[order.index(start):end + 1]
     if args.model:
         todo = ["C"]
     for i, key in enumerate(todo):

@@ -1,0 +1,34 @@
+H4a results, SYNTHETIC data, 2026-12-28 01:08 
+MADE-UP DATA: shows only that the scripts run. Not for the paper.
+model: gmm_fixed
+threshold (tau95): 25.7299
+
+False positive rate, unseen units (out) against the final model's own units (in)
+90% bootstrap over units, B = 2000 
+ units trials fpr_out fpr_in delta_fpr lower90 upper90      verdict
+    20    800  0.0325      0    0.0325    0.01    0.06 INCONCLUSIVE
+
+Flagged trials per unit
+ unit_id trials flagged_out flagged_in
+ SYN-H01     40           0          0
+ SYN-H02     40           4          0
+ SYN-H03     40           0          0
+ SYN-H04     40           0          0
+ SYN-H05     40           0          0
+ SYN-H06     40           0          0
+ SYN-H07     40           4          0
+ SYN-H08     40           0          0
+ SYN-H09     40           2          0
+ SYN-H10     40           0          0
+ SYN-H11     40          10          0
+ SYN-H12     40           0          0
+ SYN-H13     40           0          0
+ SYN-H14     40           6          0
+ SYN-H15     40           0          0
+ SYN-H16     40           0          0
+ SYN-H17     40           0          0
+ SYN-H18     40           0          0
+ SYN-H19     40           0          0
+ SYN-H20     40           0          0
+
+H4a (gap of at most 5 percentage points): INCONCLUSIVE 

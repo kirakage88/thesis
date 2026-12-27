@@ -1,0 +1,28 @@
+H3 results, SYNTHETIC data, 2026-12-28 00:55 
+MADE-UP DATA: shows only that the scripts run. Not for the paper.
+model: gmm_fixed
+air speed: constant 0.1 m/s
+PMV: ISO 7730, pythermalcomfort 4.9.1; 1.1 met, 0.7 clo, radiant = air temperature, work 0
+
+AUC, pre against post; 95% paired bootstrap of the difference, B = 2000 
+ pairs auc_raw auc_pmv delta_auc lower95 upper95                      verdict
+   180   0.676   0.589    -0.087   -0.11 -0.0641 NOT SUPPORTED (PMV is worse)
+
+TPR and FPR (descriptive)
+ version tpr95  fpr95 tpr85 fpr85 pre_share95
+     raw 0.306 0.0325 0.467 0.110      0.0222
+     pmv 0.350 0.0538 0.550 0.118      0.2220
+
+PMV values
+     data windows pmv_min pmv_median pmv_max speed_min speed_max share_outside_limits
+  healthy    4800  0.0159      0.708    1.33       0.1       0.1                    0
+ injected    3240  0.7280      1.040    1.36       0.1       0.1                    0
+
+Room air speed used: see h3_air_speed.csv ( 67 rows )
+
+Sensitivity (descriptive)
+ version air_speed clo mean_pmv_change largest_pmv_change auc_version delta_auc change_from_main
+   clo05  constant 0.5          -0.286             -0.402       0.646   -0.0296           0.0573
+   clo10  constant 1.0           0.309              0.435       0.605   -0.0706           0.0164
+
+H3: NOT SUPPORTED (PMV is worse) 

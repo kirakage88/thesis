@@ -1,0 +1,4 @@
+gmm_fixed
+16
+gmm
+D:\School\00 Projects\thesis\experiment\features\synthetic\H2\original

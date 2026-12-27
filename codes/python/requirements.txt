@@ -4,3 +4,4 @@ pandas==3.0.3
 pyserial>=3.5
 scikit_learn==1.9.0
 torch==2.12
+pythermalcomfort==4.9.1

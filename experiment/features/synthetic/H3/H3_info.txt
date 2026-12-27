@@ -1,0 +1,3 @@
+model: gmm_fixed
+air speed: constant 0.1 m/s
+PMV: ISO 7730, pythermalcomfort 4.9.1; 1.1 met, 0.7 clo, radiant = air temperature, work 0

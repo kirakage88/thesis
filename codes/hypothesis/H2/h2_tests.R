@@ -11,7 +11,6 @@ tables <- args[3]
 results <- args[4]
 
 B <- 2000
-models <- c("iforest", "ocsvm", "gmm", "autoencoder")
 
 read <- function(folder, name) {
   path <- file.path(folder, name)
@@ -21,9 +20,11 @@ read <- function(folder, name) {
 
 show <- function(x) print(as.data.frame(x |> mutate(across(where(is.double), \(v) signif(v, 3)))), row.names = FALSE)
 
-# one row per injected trial and model
+# one row per injected trial and model; the score_ columns name the models (4, or 8 in combined/)
 long_scores <- function() {
-  read(tables, "C_injected_scores.csv") |>
+  wide <- read(tables, "C_injected_scores.csv")
+  models <- str_remove(str_subset(names(wide), "^score_"), "^score_")
+  wide |>
     pivot_longer(starts_with("score_"), names_to = "model", values_to = "score", names_prefix = "score_") |>
     mutate(model = factor(model, levels = models))
 }
@@ -44,7 +45,7 @@ pairs_of <- function(x) {
     filter(!is.na(pre), !is.na(post))
 }
 
-# ---- D2: paired one-sided Wilcoxon, units pooled, Holm over 12 ---------------
+# ---- D2: paired one-sided Wilcoxon, units pooled, Holm over models x 3 faults ---
 signed_rank <- function(d) {
   rough <- any(d == 0) || anyDuplicated(abs(d)) > 0
   p <- if (all(d == 0)) 1 else
@@ -61,6 +62,7 @@ rank_biserial <- function(d) {
 
 if (step == "wilcoxon") {
   pairs <- pairs_of(long_scores()) |> mutate(d = post - pre)
+  tests <- 3 * nlevels(pairs$model)
   by_unit <- pairs |>
     group_by(model, fault_type, unit_id) |>
     summarise(median_d = median(d), .groups = "drop") |>
@@ -69,16 +71,17 @@ if (step == "wilcoxon") {
     group_by(model, fault_type) |>
     summarise(n = n(), median_pre = median(pre), median_post = median(post), median_d = median(d),
               effect_size = rank_biserial(d), signed_rank(d), .groups = "drop") |>
-    mutate(p_holm = p.adjust(p, "holm", n = 12)) |>
+    mutate(p_holm = p.adjust(p, "holm", n = tests)) |>
     left_join(by_unit, by = c("model", "fault_type"))
   write_csv(w, file.path(results, "h2a_wilcoxon.csv"))
-  cat("\nWilcoxon, post - pre, units pooled (Holm over 12)\n")
+  cat("\nWilcoxon, post - pre, units pooled (Holm over", tests, ")\n")
   show(w)
 }
 
 # ---- D3: AUC, 95% bootstrap over units ---------------------------------------
 if (step == "auc") {
   x <- long_scores() |> filter(phase %in% c("pre", "post"))
+  models <- levels(x$model)
   units <- sort(unique(x$unit_id))
   by_model <- split(x, x$model)
   blocks <- lapply(by_model, \(m) split(m, m$unit_id))
@@ -162,9 +165,11 @@ if (step == "verdict") {
 # ---- E3: H2b, PCA against all features ---------------------------------------
 if (step == "h2b") {
   info <- readLines(file.path(tables, "E2_winner.txt"))
-  name <- info[1]
-  full <- long_scores() |> filter(model == name) |> pairs_of()
-  pca <- read(tables, paste0("E2_", name, "_injected_scores.csv")) |> mutate(model = "pca") |> pairs_of()
+  label <- info[1]  # the winner as it is named in the scores, for example gmm_tuned
+  name <- info[3]   # its model
+  folder <- info[4] # where its rates and PCA scores are
+  full <- long_scores() |> filter(model == label) |> pairs_of()
+  pca <- read(folder, paste0("E2_", name, "_injected_scores.csv")) |> mutate(model = "pca") |> pairs_of()
   both <- inner_join(full, pca, by = c("unit_id", "fault_type", "pair_id"), suffix = c("_full", "_pca"))
 
   auc_pairs <- function(rows, version) {
@@ -185,10 +190,10 @@ if (step == "h2b") {
   upper <- unname(quantile(delta, 0.95))
   verdict <- if (lower > -0.03) "SUPPORTED" else if (upper < -0.03) "NOT SUPPORTED" else "INCONCLUSIVE"
 
-  rates <- bind_rows(read(tables, paste0("C_", name, "_rates.csv")) |> mutate(version = "full"),
-                     read(tables, paste0("E2_", name, "_rates.csv")) |> mutate(version = "pca")) |>
+  rates <- bind_rows(read(folder, paste0("C_", name, "_rates.csv")) |> mutate(version = "full"),
+                     read(folder, paste0("E2_", name, "_rates.csv")) |> mutate(version = "pca")) |>
     select(version, tpr95, fpr95, tpr85, fpr85)
-  out <- tibble(model = name, components = as.integer(info[2]), pairs = nrow(both), auc_full = auc_full,
+  out <- tibble(model = label, components = as.integer(info[2]), pairs = nrow(both), auc_full = auc_full,
                 auc_pca = auc_pca, delta_auc = auc_pca - auc_full, lower90 = lower, upper90 = upper,
                 verdict = verdict)
   write_csv(out, file.path(results, "h2b_results.csv"))

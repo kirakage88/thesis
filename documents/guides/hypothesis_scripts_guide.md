@@ -1,15 +1,15 @@
 # How to run the hypothesis scripts (H1 to H4)
 
-For the thesis group. Written 2026-12-23.
+For the thesis group. Written 2026-12-23. Updated 2026-12-28.
 
 | Hypothesis | Script | State |
 |---|---|---|
 | H1a, H1b | `codes/hypothesis/H1/h1.py` | Ready. Run on synthetic data |
-| H2a, H2b | `codes/hypothesis/H2/h2.py` | Built and passes its tests on small made-up data. **A full-size run has not been completed yet** |
-| H3 | none | Not built yet |
-| H4a, H4b | none | Not built yet |
+| H2a, H2b | `codes/hypothesis/H2/h2.py` | Ready. Run on full-size synthetic data (20 healthy and 3 injected units) |
+| H3 | `codes/hypothesis/H3/h3.py` | Ready. Run on full-size synthetic data |
+| H4a, H4b | `codes/hypothesis/H4/h4.py` | Ready. Run on full-size synthetic data |
 
-**Do one full synthetic run of H1 and H2 on your own laptop before January.** Real data days are not the time to find a missing program.
+**Do one full synthetic run of H1 to H4 on your own laptop before January.** Real data days are not the time to find a missing program.
 
 ## 1. Words used in this guide
 
@@ -38,7 +38,7 @@ Copy the whole `thesis` folder from John, or clone the repository if you have ac
 Open a terminal (section 3) and run:
 
 ```powershell
-python -m pip install numpy pandas pyserial scikit-learn==1.9.0 "torch==2.12.*"
+python -m pip install numpy pandas pyserial scikit-learn==1.9.0 "torch==2.12.*" pythermalcomfort==4.9.1
 ```
 
 Then install the R library:
@@ -56,7 +56,7 @@ python --version
 ```
 
 ```powershell
-python -c "import numpy, pandas, sklearn, torch; print('Python libraries OK')"
+python -c "import numpy, pandas, sklearn, torch, pythermalcomfort; print('Python libraries OK')"
 ```
 
 ```powershell
@@ -99,8 +99,8 @@ thesis
 │   └── hypothesis
 │       ├── H1          h1.py, h1_tests.R
 │       ├── H2          h2.py, h2_tests.R, models
-│       ├── H3          empty for now
-│       └── H4          empty for now
+│       ├── H3          h3.py, pmv.py, h3_tests.R
+│       └── H4          h4.py, h4_tests.R
 ├── experiment
 │   ├── data            raw recordings, one folder per unit (never edit by hand)
 │   └── features        feature files (real)
@@ -201,7 +201,7 @@ The four models are `iforest`, `ocsvm`, `gmm` and `autoencoder`.
 
 ### 7.2 Step C is the long one
 
-It trains each model many times (211 times per model with 20 healthy units). The time is not measured yet. Keep the laptop plugged in and stop it from sleeping.
+It trains each model many times (211 times per model with 20 healthy units). On John's laptop, the recorded step C times on synthetic data add up to about 19 minutes for h2.py and 47 minutes for H2-short.py, most of it the autoencoder. Keep the laptop plugged in and stop it from sleeping.
 
 ![Each turn leaves one unit out](images/leave_one_out.png)
 
@@ -229,60 +229,107 @@ Models that already finished are skipped. A model that was interrupted starts ov
 
 ### 7.3 H2b (PCA)
 
-Only after H2a has finished all steps:
-
-```powershell
-python codes/hypothesis/H2/h2.py --set synthetic --from E1
-```
-
-| Step | What happens | Main file |
-|---|---|---|
-| E1 | Finds the number of PCA components | `E1_pca.csv`, `E1_pca_loadings.csv`, `E1_pca_features.csv`, `E1_pca_summary.csv` (per feature) |
-| E2 | Repeats step C with PCA, for the highest-AUC model only | `E2_<model>_*` |
-| E3 | Compares PCA with all 20 features | `h2b_results.txt` |
+H2b uses the best of the eight candidates (fixed and tuned), so it comes last. Do the steps in 7.5.
 
 ### 7.4 Reading the H2 results
 
 Files starting with `h2` are in `results/H2/original/` or `results/synthetic/H2/original/` (`H2-short.py` and `H2-long.py` use `short/` and `long/`; see the H2 README). The `C` and `E` files are in the same folder names under `experiment/features/H2/` or `experiment/features/synthetic/H2/`.
 
-- **H2a is supported** if at least one model has TPR of 80% or more, FPR of 15% or less, and adjusted p below 0.05 for at least one fault.
-- **Best model** is the one with the highest AUC. If it says "tied", do not call it the single best.
+- **H2a is supported** if at least one candidate has TPR of 80% or more, FPR of 15% or less, and adjusted p below 0.05 for at least one fault.
+- **Best candidate** is the one with the highest AUC. If it says "tied", do not call it the single best.
 - **H2b** says `SUPPORTED`, `NOT SUPPORTED` or `INCONCLUSIVE`. The limit is a drop in AUC of 0.03.
 
-### 7.5 H2 with tuning (H2-short): without and with PCA
+### 7.5 The eight candidates and H2b: the order to run
 
-H2-short.py runs the same steps as h2.py, but first tries 57 settings combinations on the healthy units and keeps the best one for each model. Run the two commands in this order. Use --set real for real data.
+Each model is run with fixed settings (`h2.py`) and with tuned settings (`H2-short.py`), which gives eight candidates. Run the four commands in this order. Use --set real for real data.
 
-Without PCA (H2a, all 20 features, four models):
+1. Fixed settings, all 20 features:
+
+```powershell
+python codes/hypothesis/H2/h2.py --set synthetic
+```
+
+2. Tuned settings. It tries 57 settings combinations on the healthy units and keeps one per model:
 
 ```powershell
 python codes/hypothesis/H2/H2-short.py --set synthetic
 ```
 
-With PCA (H2b), only after the first command has finished all steps:
+3. All eight together (H2a result), with Holm over 24:
 
 ```powershell
-python codes/hypothesis/H2/H2-short.py --set synthetic --from E1
+python codes/hypothesis/H2/h2.py --set synthetic --from F1
 ```
 
-- PCA is applied to the highest-AUC model only, using the settings already chosen for it. It is not tuned again.
-- Without PCA, read h2a_results.txt and h2a_summary.csv (TPR and FPR). With PCA, read h2b_results.txt, which shows both versions side by side.
-- These h2 files are in results/synthetic/H2/short/ (real: results/H2/short/). The chosen settings are in tuning_chosen_<model>.csv in the same folder.
-- Limitation to state if you report H2-short: it tunes on all healthy units, including the one later judged as unseen, so its FPR may look better than it should.
+4. PCA on the highest-AUC candidate of the eight (H2b):
+
+```powershell
+python codes/hypothesis/H2/h2.py --set synthetic --from E1
+```
+
+- Read `h2a_results.txt` and `h2b_results.txt` in `results/synthetic/H2/combined/` (real: `results/H2/combined/`). These are the results for the paper.
+- The files in `original/` and `short/` are each run on its own.
+- A tuned winner keeps its chosen settings for PCA. It is not tuned again. The settings are in `tuning_chosen_<model>.csv` in `short/`.
+- If step 1 or 2 is run again, run step 3 again before step 4.
+- Limitations to state: the best of eight is chosen on the fault trials, so its AUC may be optimistic; tuned settings are chosen on all healthy units, so a tuned FPR may look better than it should.
 
 ## 8. H3 and H4
 
-Not built yet. The folders `codes/hypothesis/H3` and `H4` only hold a placeholder. This guide will be updated when they are ready.
+### 8.1 Run H3
 
-| Hypothesis | Question |
+H3 asks whether one comfort value (PMV) in place of the four ambient readings detects faults better. It uses the best of the eight candidates, so do steps 1 to 3 of section 7.5 first (step 4 is not needed).
+
+```powershell
+python codes/hypothesis/H3/h3.py --set synthetic --air-speed constant
+```
+
+Use `--set real` for real data. You must also say which room air speed to use. **One method is used for the whole study**, chosen before data collection.
+
+| Option | Meaning |
 |---|---|
-| H3 | Does replacing the ambient readings with one comfort index (PMV) help? |
-| H4a | Do healthy units the model has not seen raise more false alarms? |
-| H4b | Do healthy scores change with temperature, humidity, time of day or site? |
+| `--air-speed column` | The measured `room_air_speed` of every trial. Stops if one is blank |
+| `--air-speed constant` | 0.1 m/s for every trial. Use this with synthetic data, which has no air speed |
+
+| Step | What happens | Main file |
+|---|---|---|
+| 1 | One PMV value per window | `H3_pmv_windows.csv` |
+| 2 | The winning model with 17 features instead of 20. The long step | `H3_<model>_*` |
+| 3 | Checks with other clothing values (and 0.1 m/s if speed was measured) | `H3_sensitivity_*` |
+| 4 | AUC difference and verdict (R) | `h3_results.txt` |
+
+On John's laptop, a synthetic run took about 2 minutes with GMM as the winner. It takes longer if the autoencoder wins. If it was stopped, run the same command again; a finished model is not repeated.
+
+### 8.2 Reading the H3 results
+
+Open `h3_results.txt` in `results/H3/` (real) or `results/synthetic/H3/`.
+
+- **H3 is supported** only if the whole 95% interval of the AUC difference (PMV minus raw) is above 0.
+- Otherwise it says `NOT SUPPORTED (PMV is worse)` or `NOT SUPPORTED (no clear difference)`.
+- TPR, FPR and the sensitivity table are for reporting only. They do not change the verdict.
+- Also look at `pre_share95`: the share of trials before the fault that are already above the line.
+
+### 8.3 Run H4
+
+H4a asks whether healthy units the model has not seen raise more false alarms. H4b describes whether healthy scores change with temperature, humidity, time of day or site. Do steps 1 to 3 of section 7.5 first.
+
+```powershell
+python codes/hypothesis/H4/h4.py --set synthetic
+```
+
+Use `--set real` for real data. Nothing is trained, so it takes seconds.
+
+### 8.4 Reading the H4 results
+
+Open `h4a_results.txt` and `h4b_results.txt` in `results/H4/` (real) or `results/synthetic/H4/`.
+
+- **H4a is supported** if the upper end of the 90% interval of the gap (unseen minus seen) is 5 points or less. It is `NOT SUPPORTED` if the lower end is above 5 points, otherwise `INCONCLUSIVE`.
+- **H4b has no pass or fail.** Report the numbers with their intervals.
+- `not possible with these visits` means there are too few repeated visits for that comparison.
+- The `location` of every unit must be one of exactly two names, typed the same way.
 
 ## 9. Rules for the real run
 
-1. **Do not change model settings** (top of each file in `codes/hypothesis/H2/models`) after seeing results from the fault units. For H2-short this includes the grid in codes/hypothesis/H2/tuning.py.
+1. **Do not change model settings** (top of each file in `codes/hypothesis/H2/models`, and the PMV values in `codes/hypothesis/H3/pmv.py`) after seeing results from the fault units. For H2-short this includes the grid in codes/hypothesis/H2/tuning.py.
 2. **Do not edit CSV files by hand** to change a result. Fix labels with the trial editor and extract again.
 3. **Close Excel** before running. An open CSV cannot be saved over.
 4. Keep real and synthetic apart. Check the top of each result file: it says `REAL` or `SYNTHETIC`.
@@ -305,7 +352,13 @@ A message that starts with `STOP:` is the script telling you what is wrong.
 | `units in both files` | A unit is labelled both healthy and injected. Fix with the trial editor |
 | `two trials share unit, fault, phase and pair_id` | Fix the labels with the trial editor, then extract again |
 | `has no up-to-date scores` | The data or settings changed. Run step C again (`--from C`) |
-| `h2a_auc.csv is missing` | Finish H2a (A1 to D4) before H2b |
+| `h2a_auc.csv is missing or older than the scores` | Run `h2.py --set ... --from F1` before H2b |
+| `no up-to-date scores from H2-short.py` (or `h2.py`) | Run that script first, then F1 |
+| `room_air_speed is blank or not above 0` | Fill in the room air speed with the trial editor and extract again, or use `--air-speed constant` for the whole study |
+| `two measuring methods` or `marked 'constant'` | Trials used different air speed methods. Fix the labels, or use `--air-speed constant` |
+| `saved tuning choice is out of date` | Run `H2-short.py` again, then F1 |
+| `there must be exactly two sites` | Type `location` the same way for every unit (trial editor), then extract again |
+| `blank or changing location` | Fill in or fix the location with the trial editor, then extract again |
 | `Permission denied` | Close the file in Excel |
 
 Still stuck: copy the **whole** message from the terminal and send it to the group.
@@ -329,15 +382,25 @@ python codes/hypothesis/H2/h2.py --set real
 ```
 
 ```powershell
-python codes/hypothesis/H2/h2.py --set real --from E1
-```
-
-```powershell
 python codes/hypothesis/H2/H2-short.py --set real
 ```
 
 ```powershell
-python codes/hypothesis/H2/H2-short.py --set real --from E1
+python codes/hypothesis/H2/h2.py --set real --from F1
+```
+
+```powershell
+python codes/hypothesis/H2/h2.py --set real --from E1
+```
+
+Use `constant` instead of `column` if room air speed was not measured.
+
+```powershell
+python codes/hypothesis/H3/h3.py --set real --air-speed column
+```
+
+```powershell
+python codes/hypothesis/H4/h4.py --set real
 ```
 
 Short notes for each script are in the `README.md` inside its folder.

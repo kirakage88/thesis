@@ -54,4 +54,14 @@ python codes/hypothesis/H2/H2-short.py --set synthetic
 python codes/hypothesis/H2/H2-long.py --set synthetic
 ```
 
+### Fixed and tuned together (the eight candidates)
+
+Run `h2.py`, then `H2-short.py`, then:
+
+```powershell
+python codes/hypothesis/H2/h2.py --set synthetic --from F1
+```
+
+Step F1 reads both runs' saved scores (nothing is fitted again) and writes one table of eight candidates, the Wilcoxon tests with Holm over 24, AUC and the verdict to `results/.../H2/combined/`. It stops if either run is missing or out of date. Then `h2.py --set synthetic --from E1` runs H2b on the highest-AUC candidate of the eight, with that candidate's settings, and writes `h2b_results.*` to `combined/`. It stops if F1 is missing or older than the scores. (`H2-short.py --from E1` still uses the best of its own four.)
+
 `C_<model>_tuning.csv` holds every combination of every tuned fit, with its gap, the choice and the seconds spent. A stopped run goes on from it. `tuning_time_<model>.csv` is the timer (tuning time only) and `tuning_chosen_<model>.csv` counts the chosen settings. Editing `tuning.py` discards saved choices. Tests: `python -m unittest test_h2 test_tuning`.

@@ -79,6 +79,41 @@ class TuningTest(unittest.TestCase):
                 self.assertEqual(len(pd.read_csv(out / "h2b_results.csv")), 1)
                 self.assertEqual(len(list(out.glob("tuning_time_*.csv"))), 4)
 
+    def test_fixed_and_tuned_together(self):
+        make(self.root / "a")
+        common = ["--set", "synthetic", "--yes", "--features", str(self.root / "a"),
+                  "--results", str(self.root / "a" / "results" / "original")]
+        with contextlib.redirect_stdout(io.StringIO()):
+            h2.main(common)
+            with self.assertRaises(SystemExit):  # no tuned scores yet
+                h2.main(common + ["--from", "F1"])
+            h2.main(common[:-1] + [str(self.root / "a" / "results" / "short")], tuning.ShortRun)
+            h2.main(common + ["--from", "F1"])
+        out = self.root / "a" / "results" / "combined"
+        with contextlib.redirect_stdout(io.StringIO()):
+            h2.main(common + ["--from", "E1"])
+        h2b = pd.read_csv(out / "h2b_results.csv")
+        auc = pd.read_csv(out / "h2a_auc.csv")
+        auc = auc[auc.unit_id == "pooled"]
+        self.assertEqual(h2b.model[0], auc.model[auc.auc.idxmax()])  # best of all eight
+        self.assertAlmostEqual(h2b.auc_full[0], auc.auc.max())
+        # a tuned winner is used with its own settings
+        ranked = pd.read_csv(out / "h2a_auc.csv")
+        ranked.loc[(ranked.model == "iforest_tuned") & (ranked.unit_id == "pooled"), "auc"] = 2.0
+        ranked.to_csv(out / "h2a_auc.csv", index=False)
+        with contextlib.redirect_stdout(io.StringIO()):
+            h2.main(common + ["--from", "E1"])
+        self.assertEqual(pd.read_csv(out / "h2b_results.csv").model[0], "iforest_tuned")
+        self.assertTrue((self.root / "a" / "H2" / "short" / "E2_iforest_injected_scores.csv").exists())
+        tests = pd.read_csv(out / "h2a_wilcoxon.csv")
+        self.assertEqual(len(tests), 24)
+        self.assertEqual(tests.model.nunique(), 8)
+        # Holm over all 24 at once: the smallest p-value is multiplied by 24
+        first = tests.loc[tests.p.idxmin()]
+        self.assertAlmostEqual(first.p_holm, min(1.0, 24 * first.p))
+        self.assertEqual(len(pd.read_csv(out / "h2a_summary.csv")), 8)
+        self.assertIn("H2a:", (out / "h2a_results.txt").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

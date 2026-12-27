@@ -1,0 +1,2 @@
+model,tau95,tau85,healthy_trials,healthy_flagged95,fpr95,fpr85,post_trials,post_flagged95,tpr95,tpr85,pre_share95,seconds
+gmm,23.323134768866915,18.71238325047632,800,43,0.05375,0.1175,180,63,0.35,0.55,0.2222222222222222,116.8

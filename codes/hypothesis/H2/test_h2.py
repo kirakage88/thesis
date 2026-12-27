@@ -127,14 +127,12 @@ class H2Test(unittest.TestCase):
                 first, second = (pd.read_csv(r.work / f"C_{name}_injected_scores.csv") for r in (a, b))
                 np.testing.assert_allclose(first.score, second.score)
 
-    def test_whole_run_and_h2b(self):
+    def test_whole_run(self):  # H2b needs the tuned run too: see test_tuning
         make(self.root / "a")
         out = self.root / "a" / "results"
         common = ["--set", "synthetic", "--yes", "--features", str(self.root / "a"), "--results", str(out)]
         quiet(*common)
-        quiet(*common, "--from", "E1")
         self.assertEqual(len(pd.read_csv(out / "h2a_wilcoxon.csv")), 12)
-        self.assertEqual(len(pd.read_csv(out / "h2b_results.csv")), 1)
         auc = pd.read_csv(out / "h2a_auc.csv")
         self.assertTrue((auc[auc.unit_id == "pooled"].auc > 0.8).all())
 

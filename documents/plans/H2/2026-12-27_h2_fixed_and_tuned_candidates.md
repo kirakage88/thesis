@@ -43,14 +43,15 @@ Backup: `documents/Thesis II Proposal Draft-Pacaldo (before tuning candidates ed
 The same edits were then copied once into the Asio and Sulibio copies (each backed up the same way), at the
 researcher's request. Later draft edits go in the Pacaldo copy only.
 
-## Not in this change (code)
+## Code
 
-Needed before real data, not built:
+Built 2026-12-28: step F1 of `h2.py` (`--from F1`) joins the `original/` and `short/` scores into `combined/`
+(eight candidates, Holm over 24, AUC intervals, verdict). `H2-short.py` stays separate.
 
-- a step that joins `original/` and `short/` results into one 8-candidate table, with Holm over 24, AUC
-  intervals and one best candidate;
-- H2b (E1 to E3) run on that best candidate with its settings; H3 and H4 the same;
-- `h2_tests.R` adjusts over 12 tests today.
+Built 2026-12-28: `h2.py --from E1` runs H2b on the best of the eight, with its settings; results in
+`combined/`.
+
+Still needed before real data: H3 and H4 use the same candidate.
 
 ## Limits to report
 
