@@ -1,0 +1,4 @@
+settings,times_chosen
+"{'components': 2, 'covariance': 'diag'}",199
+"{'components': 1, 'covariance': 'diag'}",10
+"{'components': 3, 'covariance': 'diag'}",2

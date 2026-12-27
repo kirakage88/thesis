@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blower imbalance: where the tape goes</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#14181d;color:#e8edf2;font:14px/1.45 system-ui,sans-serif}
+  canvas{display:block}
+  #panel{position:fixed;left:12px;top:12px;max-width:290px;background:rgba(27,33,41,.94);padding:12px 14px;border-radius:8px}
+  #panel h1{font-size:15px;margin:0 0 6px}
+  #panel p{margin:6px 0}
+  button{font:inherit;margin:4px 4px 0 0;padding:4px 10px;border:1px solid #4a5665;border-radius:6px;background:#252d37;color:inherit;cursor:pointer}
+  button[aria-pressed="true"]{background:#2f6fb0;border-color:#2f6fb0}
+  .key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+  .tag{position:fixed;transform:translate(-50%,-100%);background:#000b;padding:2px 7px;border-radius:4px;white-space:nowrap;pointer-events:none;font-size:12px}
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>Blower imbalance: tape position</h1>
+  <p><span class="key" style="background:#ffd23f"></span>Foil tape, 0.5 g to start (2 g max)<br>
+     <span class="key" style="background:#e8742c"></span>The one blade that carries it<br>
+     <span class="key" style="background:#5d7fa3"></span>Chassis wall (small gap)</p>
+  <p>Put it on the <b>hollow face</b> of one blade, in the right-hand section near the node. Nothing sticks out past the dashed circle.</p>
+  <div>
+    <button data-view="over">Whole blower</button>
+    <button data-view="close">Close-up</button>
+    <button data-view="end">End view</button>
+    <button id="spin" aria-pressed="false">Spin</button>
+  </div>
+  <p style="opacity:.7;font-size:12px">Illustration only: blade count, sizes and gap are not measured from your unit. Drag to rotate, scroll to zoom. Switch off at the breaker before reaching in.</p>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js",
+"three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const R = 1, RI = 0.72, BLADES = 32, SECTIONS = 5, SEC = 1.3, LEN = SECTIONS * SEC;
+const TAPE_SECTION = SECTIONS - 1, TAPE_BLADE = 3;
+
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(3, 5, 6);
+scene.add(sun);
+
+const mat = (color, extra = {}) =>
+  new THREE.MeshStandardMaterial({color, side: THREE.DoubleSide, roughness: .6, ...extra});
+
+// Cross-section of a blade: t runs from the inner edge (0) to the outer edge (1).
+// The blade bulges toward +angle, so its hollow face is on the -angle side.
+function bladeStrip(x0, x1, angle, t0, t1, shift, material) {
+  const n = 16, pos = [], idx = [];
+  for (let i = 0; i <= n; i++) {
+    const t = t0 + (t1 - t0) * i / n;
+    const r = RI + (R - RI) * t;
+    const a = angle + 0.11 * Math.sin(Math.PI * t) - shift / r;
+    const y = r * Math.cos(a), z = r * Math.sin(a);
+    pos.push(x0, y, z, x1, y, z);
+    if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, material);
+}
+
+const fan = new THREE.Group();
+scene.add(fan);
+const plastic = mat(0xaab4bf), marked = mat(0xe8742c), foil = mat(0xffd23f, {emissive: 0x8a6a00});
+// the blades in front of the hollow face are see-through so the tape shows
+const ghost = mat(0xaab4bf, {transparent: true, opacity: .18, depthWrite: false});
+let tape;
+for (let s = 0; s < SECTIONS; s++) {
+  const x0 = -LEN / 2 + s * SEC, x1 = x0 + SEC;
+  for (let b = 0; b < BLADES; b++) {
+    const a = b / BLADES * Math.PI * 2;
+    const chosen = s === TAPE_SECTION && b === TAPE_BLADE;
+    fan.add(bladeStrip(x0, x1, a, 0, 1, 0, chosen ? marked : s === TAPE_SECTION && b < TAPE_BLADE ? ghost : plastic));
+    if (chosen) {
+      const tx0 = x0 + SEC * .25, tx1 = x1 - SEC * .25;
+      tape = bladeStrip(tx0, tx1, a, 0, .7, .022, foil);
+      fan.add(tape, bladeStrip(tx0, tx1, a, 0, .2, -.022, foil)); // wrap over the inner edge
+    }
+  }
+}
+for (let s = 0; s <= SECTIONS; s++) {
+  const disc = new THREE.Mesh(new THREE.RingGeometry(RI - .06, R, 64), mat(0x7d8894));
+  disc.rotation.y = Math.PI / 2;
+  disc.position.x = -LEN / 2 + s * SEC;
+  // the end discs are see-through so the inside stays visible
+  if (s === 0 || s === SECTIONS) { disc.material.transparent = true; disc.material.opacity = .3; disc.material.depthWrite = false; }
+  fan.add(disc);
+}
+
+const cyl = (radius, length, x, material) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 40), material);
+  m.rotation.z = Math.PI / 2;
+  m.position.x = x;
+  scene.add(m);
+  return m;
+};
+cyl(.09, .7, LEN / 2 + .35, mat(0x666f7a));          // shaft
+cyl(.6, .9, LEN / 2 + 1.15, mat(0x3d4650));          // motor, right side
+cyl(.14, .35, -LEN / 2 - .18, mat(0x666f7a));        // bearing, left side
+
+// Chassis wall behind and above the blower
+const wall = new THREE.Mesh(
+  new THREE.CylinderGeometry(R * 1.09, R * 1.09, LEN, 64, 1, true, Math.PI * .75, Math.PI * 1.05),
+  mat(0x5d7fa3, {transparent: true, opacity: .25, depthWrite: false}));
+wall.rotation.z = Math.PI / 2;
+scene.add(wall);
+
+// Outer limit of the blades
+const ring = [];
+for (let i = 0; i <= 128; i++) {
+  const a = i / 128 * Math.PI * 2;
+  ring.push(new THREE.Vector3(LEN / 2 + .02, Math.cos(a) * (R + .004), Math.sin(a) * (R + .004)));
+}
+const limit = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring),
+  new THREE.LineDashedMaterial({color: 0xffffff, dashSize: .08, gapSize: .06}));
+limit.computeLineDistances();
+scene.add(limit);
+
+tape.geometry.computeBoundingSphere();
+const tapeAt = tape.geometry.boundingSphere.center.clone();
+const tags = [
+  ['Tape goes here', () => fan.localToWorld(tapeAt.clone())],
+  ['Motor (right side, near the node)', () => new THREE.Vector3(LEN / 2 + 1.15, -.65, 0)],
+].map(([text, at]) => {
+  const el = document.createElement('div');
+  el.className = 'tag';
+  el.textContent = text;
+  document.body.appendChild(el);
+  return {el, at};
+});
+
+function view(name) {
+  const narrow = Math.max(1, 1.3 / camera.aspect);
+  const v = {
+    over:  [[1.2, 0, 0], [3, 2.6, 12]],
+    close: [[tapeAt.x, tapeAt.y, tapeAt.z], [1.3, 2.4, -.7]],
+    end:   [[tapeAt.x, 0, 0], [5.2, 0, 0]],
+  }[name];
+  controls.target.set(...v[0]);
+  const offset = new THREE.Vector3(...v[1]).multiplyScalar(narrow);
+  camera.position.copy(controls.target).add(offset);
+  // in the end view, hide the motor side so the cross-section is clear
+  scene.children.forEach(o => { if (o.geometry?.type === 'CylinderGeometry' && o !== wall) o.visible = name !== 'end'; });
+  tags[1].el.hidden = name !== 'over';
+  // end view = a thin slice through the taped blade
+  const end = name === 'end';
+  renderer.clippingPlanes = end ? [
+    new THREE.Plane(new THREE.Vector3(1, 0, 0), .22 - tapeAt.x),
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), .22 + tapeAt.x)] : [];
+  limit.position.x = end ? tapeAt.x - LEN / 2 - .02 : 0;
+  controls.update();
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === name));
+}
+let spinning = false;
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => view(b.dataset.view));
+document.getElementById('spin').onclick = e => {
+  spinning = !spinning;
+  e.target.setAttribute('aria-pressed', spinning);
+};
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+view('over');
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (spinning) fan.rotation.x += dt * 1.5; // slowed down so the tape can be followed
+  controls.update();
+  renderer.render(scene, camera);
+  for (const {el, at} of tags) {
+    const p = at().project(camera);
+    el.style.left = (p.x + 1) / 2 * innerWidth + 'px';
+    el.style.top = (1 - p.y) / 2 * innerHeight - 6 + 'px';
+  }
+});
+</script>
+</body>
+</html>

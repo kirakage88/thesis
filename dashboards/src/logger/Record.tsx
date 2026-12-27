@@ -23,18 +23,19 @@ const SAY: { [S in Stage]: string } = {
 const delay = (i: number) => ({ '--i': i }) as CSSProperties;
 const icon = (Icon: typeof Check, label?: string) => <span><Icon size={16} strokeWidth={2.4} aria-label={label} /></span>;
 
-function NodeStatus({ node: { state, got = 0, want } }: { node: NodeView }) {
+function NodeStatus({ node: { state, got = 0, want }, bare }: { node: NodeView; bare: boolean }) {
   if (state === 'connected') return <span className="status" data-status="normal">{icon(Check, 'Connected')}</span>;
   if (state === 'weak') return <span className="status" data-status="watch">Weak{icon(TriangleAlert)}</span>;
   if (state === 'missing') return <span className="status" data-status="alert">Missing{icon(TriangleAlert)}</span>;
   if (state === 'silent') return <span className="status" data-status="alert">No data{icon(TriangleAlert)}</span>;
   if (state === 'receiving') return <span>{got} of {want}</span>;
   if (state === 'waiting') return <span>After the trial</span>;
-  return <i className="blank" data-checking={state === 'checking'} />;
+  // `bare`: the row already shows a mean, so it needs no empty placeholder.
+  return bare && state !== 'checking' ? null : <i className="blank" data-checking={state === 'checking'} />;
 }
 
 export function Record({ api }: { api: LoggerApi }) {
-  const { link, setup, stage, progress, secondsLeft, saved, invalid, planned, nodes, problems, message, undoable, refetch, checking, receiver } =
+  const { link, setup, stage, progress, secondsLeft, saved, invalid, planned, means, nodes, problems, message, undoable, refetch, checking, receiver } =
     useSyncExternalStore(api.subscribe, api.getState);
   const [refused, setRefused] = useState('');
   const [choosing, setChoosing] = useState(false);
@@ -98,12 +99,14 @@ export function Record({ api }: { api: LoggerApi }) {
       </section>
 
       <section className={`card panel in ${css.nodes}`} style={delay(3)}>
-        <h2>Nodes</h2>
+        <header><h2>Nodes</h2>{Object.keys(means).length > 0 && <p className="small">Last trial mean, raw</p>}</header>
         <ul>
           {nodes.map(n => (
             <li key={n.id}>
               <div>{NODES[n.id]}{n.detail && <p className="small" title={n.detail}>{n.detail}</p>}</div>
-              <NodeStatus node={n} />
+              {/* The program puts two spaces between readings; a line may break only there. */}
+              {means[n.id] && <span className={css.mean}>{means[n.id]!.split('  ').map(part => <span key={part}>{part}</span>)}</span>}
+              <NodeStatus node={n} bare={Boolean(means[n.id])} />
             </li>
           ))}
         </ul>

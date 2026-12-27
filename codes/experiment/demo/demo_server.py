@@ -68,9 +68,9 @@ class Scorer:
     def __init__(self, source=SOURCE):
         self.parts = []
         for name in NAMES:
-            inputs, model = joblib.load(source / "H2" / f"C_{name}_model.joblib")
-            limit = float(pd.read_csv(source / "H2" / f"C_{name}_rates.csv").tau95[0])
-            lowest = float(pd.read_csv(source / "H2" / f"C_{name}_insample.csv").score.min())
+            inputs, model = joblib.load(source / "H2" / "original" / f"C_{name}_model.joblib")
+            limit = float(pd.read_csv(source / "H2" / "original" / f"C_{name}_rates.csv").tau95[0])
+            lowest = float(pd.read_csv(source / "H2" / "original" / f"C_{name}_insample.csv").score.min())
             self.parts.append((MODELS[name], inputs, model, lowest, limit))
         self.mean, self.sd = self.parts[0][1].mean, self.parts[0][1].sd
 

@@ -194,6 +194,21 @@ class Trials(ServerTest):
             self.until("complete")
             self.assertEqual(self.post("/api/trials")[0], 409)
 
+    def test_means_after_every_trial(self):
+        self.post("/api/trials")
+        state = self.until("saved", "incomplete")
+        self.assertEqual(sorted(state["means"]), ["1", "2", "3", "4"])
+        self.assertTrue(state["means"]["4"].endswith(" m/s"), state["means"])
+
+    def test_means_leave_out_invalid_readings(self):
+        folder = self.tmp / "trial_x"
+        folder.mkdir()
+        tl.write_raw(folder, 2, {0: (0, [2.0], -50), 1: (100, [float("nan")], -50), 2: (200, [4.0], -50)})
+        tl.write_raw(folder, 1, {0: (0, [20.0, 50.0], -50), 1: (100, [22.0, 60.0], -50)})
+        tl.write_probes(folder, [(0, 10.0, float("nan"), 30.0), (1000, 12.0, float("nan"), 30.0)])
+        self.assertEqual(ls.trial_means(folder, [1, 2, 4]),
+                         {1: "21.0 °C  55 %  A 11.0  B bad  C 30.0", 2: "3.00 A"})
+
     def test_a_problem_does_not_end_the_program(self):
         with mock.patch.object(tl, "run_trial", side_effect=OSError("disk full")), contextlib.redirect_stderr(io.StringIO()):
             self.post("/api/trials")

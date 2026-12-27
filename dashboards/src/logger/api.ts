@@ -42,6 +42,7 @@ export interface LoggerState {
   saved: number;
   invalid: number;
   planned: number;
+  means: Partial<Record<NodeId, string>>; // raw mean per node of the last saved trial
   nodes: readonly NodeView[];
   problems: string[]; // about the last trial or node check
   message: string | null; // a problem with the receiver or the logger program
@@ -70,7 +71,7 @@ export interface LoggerApi {
 }
 
 export const EMPTY: LoggerState = {
-  link: 'connecting', mode: null, setup: null, stage: 'setup', progress: 0, secondsLeft: 60, saved: 0, invalid: 0, planned: 20,
+  link: 'connecting', mode: null, setup: null, stage: 'setup', progress: 0, secondsLeft: 60, saved: 0, invalid: 0, planned: 20, means: {},
   nodes: ([1, 2, 3, 4] as const).map(id => ({ id, state: 'unknown' })),
   problems: [], message: null, undoable: null, refetch: null, checking: false, receiver: 'ok', cutShort: false,
   live: ([1, 2, 3, 4] as const).map(id => ({ id, state: 'waiting', values: [], signal: null, note: '' })),

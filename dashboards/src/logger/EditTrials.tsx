@@ -2,6 +2,7 @@ import { ArrowRight, Check, X } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { LoggerApi, Stage } from './api';
 import { type Changes, type EditApi, type EditUnit, type FieldName, FIELDS, type Preview, type Selection } from './editApi';
+import { HideInvalid, useHideInvalid } from './HideInvalid';
 import { Modal } from './Modal';
 import css from './logger.module.css';
 
@@ -10,15 +11,16 @@ const OPTIONS: Partial<Record<FieldName, readonly string[]>> = {
   phase: ['normal', 'pre', 'post', 'recovery'],
   fault_type: ['none', 'blocked_return_air', 'reduced_fan_speed', 'loose_front_panel'],
   room_air_speed_method: ['thermal', 'vane', 'constant'],
+  location: ['SBM-AVR', 'Engineering', 'residential'],
 };
 const PER_SESSION: FieldName[] = ['phase', 'fault_type'];
 const RUNNING: Stage[] = ['starting', 'recording', 'finishing', 'refetching'];
 const KEEP = 'keep';
 
-const counts = (x: { valid: number; invalid: number }) => `${x.valid} valid${x.invalid ? `, ${x.invalid} invalid` : ''}`;
+const counts = (x: { valid: number; invalid: number }, hide: boolean) => `${x.valid} valid${x.invalid && !hide ? `, ${x.invalid} invalid` : ''}`;
 const dates = (days: string[]) => days.map(d => d.slice(5)).join(', ');
 
-function PickList({ title, rows, picked, onPick }: { title: string; rows: { id: string; text: ReactNode }[]; picked: string | null; onPick: (id: string) => void }) {
+function PickList({ title, rows, picked, onPick, extra }: { title: string; rows: { id: string; text: ReactNode }[]; picked: string | null; onPick: (id: string) => void; extra?: ReactNode }) {
   const list = useRef<HTMLUListElement>(null);
   // The picked row may be far down a long list. Only the list scrolls, never the page.
   useEffect(() => {
@@ -27,7 +29,7 @@ function PickList({ title, rows, picked, onPick }: { title: string; rows: { id: 
   }, [picked, rows.length]);
   return (
     <section className={`card panel ${css.pick}`}>
-      <h2>{title}</h2>
+      <header><h2>{title}</h2>{extra}</header>
       <ul ref={list}>
         {rows.map(r => <li key={r.id}><button aria-pressed={r.id === picked} onClick={() => onPick(r.id)}>{r.text}</button></li>)}
       </ul>
@@ -62,6 +64,7 @@ export function EditTrials({ api, edit }: { api: LoggerApi; edit: EditApi }) {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [note, setNote] = useState('');
+  const [hide, setHide] = useHideInvalid();
   const connected = link === 'ok';
   const running = RUNNING.includes(stage);
 
@@ -78,9 +81,12 @@ export function EditTrials({ api, edit }: { api: LoggerApi; edit: EditApi }) {
   // Again after a trial: it adds to the lists.
   useEffect(() => { if (connected && !running) load(); }, [load, connected, running]);
 
-  const visits = listed && listed.unit === unit ? listed.visits : [];
+  // Hidden: invalid trials, and the visits and sessions that hold nothing else.
+  const shownRow = (x: { valid: number }) => !hide || x.valid > 0;
+  const visits = listed && listed.unit === unit ? listed.visits.filter(shownRow) : [];
   const visit = visits.find(v => v.visit === visitId) ?? visits.at(-1);
-  const session = sessionId === null ? null : visit?.sessions.find(s => s.id === sessionId) ?? visit?.sessions.at(-1);
+  const sessions = visit?.sessions.filter(shownRow) ?? [];
+  const session = sessionId === null ? null : sessions.find(s => s.id === sessionId) ?? sessions.at(-1);
   const group = session === null ? visit : session;
   const chosen: Selection | null = unit && visit && group ? { unit, visit: visit.visit, session: session ? session.id : null } : null;
   const key = JSON.stringify(chosen);
@@ -129,19 +135,20 @@ export function EditTrials({ api, edit }: { api: LoggerApi; edit: EditApi }) {
       <div className={css.picks}>
         <PickList title="Unit" picked={unit} rows={units.map(u => ({ id: u, text: u }))} onPick={u => { setUnit(u); setVisitId(null); setSessionId(undefined); fresh(); }} />
         <PickList title="Visit" picked={visit?.visit ?? null} onPick={v => { setVisitId(v); setSessionId(undefined); fresh(); }}
-          rows={visits.map(v => ({ id: v.visit, text: <><b>Visit {v.visit}</b><span>{counts(v)}</span></> }))} />
+          rows={visits.map(v => ({ id: v.visit, text: <><b>Visit {v.visit}</b><span>{counts(v, hide)}</span></> }))}
+          extra={<HideInvalid hide={hide} onChange={next => { setHide(next); fresh(); }} />} />
         <PickList title="Session" picked={session === null ? 'all' : session ? `:${session.id}` : null}
           onPick={id => { setSessionId(id === 'all' ? null : id.slice(1)); fresh(); }}
-          rows={!visit ? [] : [{ id: 'all', text: <b>All sessions</b> }, ...visit.sessions.map(s => ({
+          rows={!visit ? [] : [{ id: 'all', text: <b>All sessions</b> }, ...sessions.map(s => ({
             id: `:${s.id}`,
-            text: <><b>{s.shown.phase} · {s.shown.fault_type}</b><span>{counts(s)} · {dates(s.days)}</span></>,
+            text: <><b>{s.shown.phase} · {s.shown.fault_type}</b><span>{counts(s, hide)} · {dates(s.days)}</span></>,
           }))]} />
       </div>
 
       <section className={`card panel ${css.form}`}>
         <header>
           <h2>Trial details</h2>
-          <p className="small">{group ? `${counts(group)} chosen` : unit ? `No trials for ${unit} yet` : 'No units yet'}</p>
+          <p className="small">{group ? `${counts(group, hide)} chosen` : unit ? `No trials for ${unit} yet` : 'No units yet'}</p>
         </header>
         <div className={css.fields}>
           {(Object.keys(FIELDS) as FieldName[]).map(field => {
@@ -195,7 +202,7 @@ export function EditTrials({ api, edit }: { api: LoggerApi; edit: EditApi }) {
           <div className={css.trials}>
             <p className="small">Tick trials to mark only those as invalid.</p>
             <ul>
-              {session.trials.map(t => (
+              {(hide ? valid : session.trials).map(t => (
                 <li key={t.name}>
                   <button type="button" aria-pressed={ticked.has(t.name)} disabled={t.invalid || running} title={t.invalid ? 'Already invalid' : `pair ${t.pair}`}
                     onClick={() => setTicked(old => { const next = new Set(old); if (!next.delete(t.name)) next.add(t.name); return next; })}>{t.time}</button>

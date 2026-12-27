@@ -905,7 +905,9 @@ class Pmv(Term):
 
 class ZScore(Term):
     clip = "term_z_score"
-    scenes = ("tall", "depends", "average", "spread_step", "count", "typical", "ours")
+    paced = True
+    scenes = ("tall", "depends", "average", "spread_step", "count", "typical", "ours", "why", "units", "raw",
+              "wander", "halves", "drown", "most", "rest", "healthy", "reuse", "limits")
     MEAN, SD = 165, 6  # invented class heights
 
     def tall(self):
@@ -956,7 +958,7 @@ class ZScore(Term):
         self.clear_stage()
         formula = words("z = | reading − healthy average | ÷ healthy spread", 34, INK).move_to(UP * 0.9)
         self.play(FadeIn(formula), run_time=1.0)
-        self.play(FadeIn(note("spread = standard deviation\nwe keep the size, whether it went up or down", -0.6)),
+        self.play(FadeIn(note("spread = standard deviation\nhere we look at the size; scaling for models keeps up or down", -0.6)),
                   run_time=0.7)
 
     def spread_step(self):
@@ -964,6 +966,83 @@ class ZScore(Term):
                          stroke_width=0).move_to(self.place(165) + UP * 1.2)
         tag = words("usual difference: 6 cm", 26, ORANGE).next_to(self.place(150), UP, buff=2.0)
         self.play(FadeIn(band), FadeIn(tag), run_time=1.4)
+
+
+    def why(self):
+        self.clear_stage()
+        self.play(FadeIn(words("Why scale for machine learning?", 46, ORANGE)), run_time=1.0)
+
+    def units(self):
+        self.clear_stage()
+        row = VGroup(*[card(t, BLUE, 3.0, 1.2, 28) for t in
+                       ("temperature\n°C", "humidity\n%RH", "current\namps", "vibration\nhertz")])
+        self.play(LaggedStart(*[FadeIn(c) for c in row.arrange(RIGHT, buff=0.3)], lag_ratio=0.3), run_time=1.8)
+
+    def pair(self, values, labels, scale):
+        """Two bars side by side: vibration frequency and current."""
+        group = VGroup()
+        for x, value, label, color in zip((-3.0, 3.0), values, labels, (BLUE, ORANGE)):
+            bar = Rectangle(width=1.6, height=value * scale, color=color, fill_opacity=0.6)
+            bar.move_to([x, -1.2 + value * scale / 2, 0])
+            group.add(VGroup(bar, words(label, 30, color).next_to(bar, UP, buff=0.15)))
+        return group
+
+    def names(self):
+        return VGroup(words("vibration frequency", 26).move_to([-3.0, -1.6, 0]),
+                      words("current", 26).move_to([3.0, -1.6, 0]))
+
+    def raw(self):
+        self.clear_stage()
+        self.bars = self.pair((2, 0.8), ("changed 2 Hz", "changed 0.8 A"), 1.3)
+        self.play(FadeIn(self.names()), *[FadeIn(b, shift=UP * 0.3) for b in self.bars], run_time=1.2)
+
+    def wander(self):
+        usual = VGroup(words("usually wanders by 4 Hz", 24, MUTED).move_to([-3.0, -2.15, 0]),
+                       words("usually wanders by 0.4 A", 24, MUTED).move_to([3.0, -2.15, 0]))
+        self.play(FadeIn(usual), run_time=1.0)
+
+    def halves(self):
+        steps = self.pair((0.5, 2), ("z = 2 ÷ 4 = 0.5", "z = 0.8 ÷ 0.4 = 2"), 1.3)
+        self.play(*[Transform(a, b) for a, b in zip(self.bars, steps)], run_time=1.6)
+
+    def drown(self):
+        self.clear_stage()
+        big = words("1500", 120, BLUE).move_to([-2.0, 0.3, 0])
+        small = words("0.4", 36, ORANGE).move_to([3.0, 0.3, 0])
+        self.play(FadeIn(big, small), run_time=0.8)
+        self.play(FadeIn(note("without scaling, the big column gets the most say", -1.6)), run_time=0.7)
+
+    def model_row(self, name, how, color, y):
+        row = VGroup(card(name, color, 5.0, 0.8, 28).move_to([-2.4, y, 0]), words(how, 30, color).move_to([3.0, y, 0]))
+        self.play(FadeIn(row, shift=UP * 0.15), run_time=0.7)
+
+    def most(self):
+        self.clear_stage()
+        self.model_row("One-Class SVM", "a lot: uses distances", RED, 1.8)
+        self.model_row("Autoencoder", "a lot: rebuild error", RED, 0.7)
+
+    def rest(self):
+        self.model_row("Gaussian Mixture", "a little", ORANGE, -0.4)
+        self.model_row("Isolation Forest", "barely: one feature per cut", GREEN, -1.5)
+
+    def healthy(self):
+        self.clear_stage()
+        self.source = card("healthy training\nwindows only", GREEN, 4.0, 1.5, 28).move_to([-4.0, 0.3, 0])
+        self.kept = card("average and\nspread", ORANGE, 3.0, 1.5, 28).move_to([0.2, 0.3, 0])
+        self.play(FadeIn(self.source), run_time=0.7)
+        self.play(GrowArrow(Arrow(self.source.get_right(), self.kept.get_left(), color=MUTED, buff=0.1)),
+                  FadeIn(self.kept), run_time=1.0)
+
+    def reuse(self):
+        later = VGroup(*[card(t, BLUE, 2.8, 0.8, 26) for t in ("test", "faulty", "live")])
+        later.arrange(DOWN, buff=0.35).move_to([4.6, 0.3, 0])
+        self.play(*[GrowArrow(Arrow(self.kept.get_right(), c.get_left(), color=MUTED, buff=0.1)) for c in later],
+                  FadeIn(later), run_time=1.4)
+
+    def limits(self):
+        self.clear_stage()
+        self.play(FadeIn(words("shifts and stretches, nothing more", 36).move_to(UP * 0.8)), run_time=0.8)
+        self.play(FadeIn(words("unusual = check it, not “broken”", 40, ORANGE).move_to(DOWN * 0.8)), run_time=0.8)
 
 
 def board(name, color=BLUE, width=2.7):

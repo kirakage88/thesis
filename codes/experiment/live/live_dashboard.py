@@ -337,7 +337,7 @@ class Scores:
         if "synthetic" in Path(source).parts:
             raise SystemExit("The synthetic models must not score a real unit.")
         names = ("autoencoder", "gmm", "ocsvm", "iforest")
-        files = [Path(source) / "H2" / f"C_{n}_{part}" for n in names for part in ("model.joblib", "rates.csv", "insample.csv")]
+        files = [Path(source) / "H2" / "original" / f"C_{n}_{part}" for n in names for part in ("model.joblib", "rates.csv", "insample.csv")]
         if not all(f.exists() for f in files):
             return None
         from demo_server import Scorer
@@ -348,7 +348,7 @@ class Scores:
         """The rows of `models`, and the healthy values in `features`."""
         from demo_server import NAMES
         models = [{"id": i, "name": label, "lowest_healthy": low, "alert_limit": limit,
-                   "simulated": simulated, "trained_at": iso((Path(source) / "H2" / f"C_{name}_model.joblib").stat().st_mtime * 1000)}
+                   "simulated": simulated, "trained_at": iso((Path(source) / "H2" / "original" / f"C_{name}_model.joblib").stat().st_mtime * 1000)}
                   for i, ((name, label), (_, _, _, low, limit)) in enumerate(zip(NAMES.items(), scorer.parts), 1)]
         trials = pd.read_csv(Path(source) / "healthy_windows.csv")[FEATURES].to_numpy(float).reshape(-1, 6, len(FEATURES)).mean(axis=1)
         usual = np.quantile(trials, [0.025, 0.975], axis=0)

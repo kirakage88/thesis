@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:05,000
+How do we collect the data?
+
+2
+00:00:05,000 --> 00:00:10,000
+One trial is 60 seconds of readings.
+
+3
+00:00:10,000 --> 00:00:15,000
+It is cut into six windows of 10 seconds.
+
+4
+00:00:15,000 --> 00:00:20,000
+Healthy units: 20 split-type aircons on campus.
+
+5
+00:00:20,000 --> 00:00:25,000
+One visit to a unit records 20 trials.
+
+6
+00:00:25,000 --> 00:00:30,000
+One round is one visit to each of the 20 units.
+
+7
+00:00:30,000 --> 00:00:35,000
+The visit order is shuffled at random.
+
+8
+00:00:35,000 --> 00:00:40,000
+We aim for 3 rounds, and at least 2.
+
+9
+00:00:40,000 --> 00:00:45,000
+Two rounds make 800 trials.
+
+10
+00:00:45,000 --> 00:00:50,000
+Injected units: 3 home aircons, kept separate.
+
+11
+00:00:50,000 --> 00:00:55,000
+Three faults: blocked air, slow fan, loose panel.
+
+12
+00:00:55,000 --> 00:01:00,000
+Each is recorded before, during, and after.
+
+13
+00:01:00,000 --> 00:01:05,000
+That is 20 trials at each stage.
+
+14
+00:01:05,000 --> 00:01:10,000
+So 180 trials per unit, and 540 in all.
+
+15
+00:01:10,000 --> 00:01:15,000
+The same setup each time: cooling at 20 degrees.
+
+16
+00:01:15,000 --> 00:01:20,000
+Only healthy units teach the models.
+
+17
+00:01:20,000 --> 00:01:25,000
+Injected units are used only to test them.
+
+18
+00:01:25,000 --> 00:01:30,000
+Trials from one visit are alike, not independent.

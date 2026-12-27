@@ -1,12 +1,15 @@
 import { Check } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { LoggerApi, Setup, SetupOptions } from './api';
+import { HideInvalid, useHideInvalid } from './HideInvalid';
 import { Modal } from './Modal';
 import css from './logger.module.css';
 
 // The same lists as trial_editor.FIELDS; the logger program checks them again.
 const PHASES = { normal: 'normal (healthy unit)', pre: 'pre (before the fault)', post: 'post (with the fault)', recovery: 'recovery (fault removed)' };
 const FAULTS = { none: 'none (healthy unit)', blocked_return_air: 'blocked_return_air (F1)', reduced_fan_speed: 'reduced_fan_speed (F2)', loose_front_panel: 'loose_front_panel (F3)' };
+// The two healthy sites and the injected units' homes. Fixed, so that H4b sees one spelling per site.
+const LOCATIONS = { 'SBM-AVR': 'SBM-AVR', Engineering: 'Engineering', residential: 'residential' };
 const METHODS = { thermal: 'thermal anemometer', vane: 'rotating vane', constant: 'constant 0.1 m/s' };
 
 function Label({ text, children }: { text: string; children: ReactNode }) {
@@ -32,6 +35,7 @@ export function SetupDialog({ api, current, onClose }: { api: LoggerApi; current
   const [options, setOptions] = useState<SetupOptions | null>(null);
   const [form, setForm] = useState<Setup | null>(current);
   const [error, setError] = useState('');
+  const [hide, setHide] = useHideInvalid();
 
   useEffect(() => { api.getUnits().then(setUnits).catch(() => setUnits([])); }, [api]);
 
@@ -60,9 +64,11 @@ export function SetupDialog({ api, current, onClose }: { api: LoggerApi; current
   const change = (key: keyof Setup) => (value: string) => setForm(f => f && { ...f, [key]: value });
   const type = (key: keyof Setup) => (e: { target: { value: string } }) => change(key)(e.target.value);
   const pick = (from: Setup) => { setForm(from); setError(''); };
+  // A row with only invalid trials has nothing left to show when they are hidden.
+  const rows = options?.sessions.filter(s => !hide || s.valid > 0) ?? [];
   // The saved row that the form continues, if any.
-  const picked = options?.sessions.findIndex(s => form && form.visit_id === s.values.visit_id
-    && form.phase === s.values.phase && form.fault_type === s.values.fault_type) ?? -1;
+  const picked = rows.findIndex(s => form && form.visit_id === s.values.visit_id
+    && form.phase === s.values.phase && form.fault_type === s.values.fault_type);
   const simulated = api.getState().mode === 'simulation';
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -84,13 +90,14 @@ export function SetupDialog({ api, current, onClose }: { api: LoggerApi; current
         {options && options.sessions.length > 0 && (
           <div className={css.saved}>
             <p>Saved visits. Choose one to continue it, or start a new one.</p>
+            <HideInvalid hide={hide} onChange={setHide} />
             <ul>
-              {options.sessions.map((s, i) => (
+              {rows.map((s, i) => (
                 <li key={i}>
                   <button type="button" aria-pressed={i === picked} onClick={() => pick(s.values)}>
                     <b>Visit {s.visit}</b>
                     <span>{s.phase}{s.fault !== 'none' && s.fault !== '-' && ` · ${s.fault}`}</span>
-                    <span>{s.valid} valid{s.invalid > 0 && `, ${s.invalid} invalid`} · {s.days.map(d => d.slice(5)).join(', ')}</span>
+                    <span>{s.valid} valid{!hide && s.invalid > 0 && `, ${s.invalid} invalid`} · {s.days.map(d => d.slice(5)).join(', ')}</span>
                   </button>
                 </li>
               ))}
@@ -107,7 +114,7 @@ export function SetupDialog({ api, current, onClose }: { api: LoggerApi; current
             <Choice text="Phase" value={form.phase} options={PHASES} onChange={change('phase')} />
             <Choice text="Fault" value={form.fault_type} options={FAULTS} onChange={change('fault_type')} />
             <Label text="Unit type"><input className={css.input} value={form.unit_type} onChange={type('unit_type')} /></Label>
-            <Label text="Location"><input className={css.input} value={form.location} onChange={type('location')} /></Label>
+            <Choice text="Location" value={form.location} options={LOCATIONS} onChange={change('location')} />
             <Label text="Set point (°C)"><input className={css.input} inputMode="decimal" value={form.setpoint_meta} onChange={type('setpoint_meta')} /></Label>
             <Label text="Room air speed (m/s)"><input className={css.input} inputMode="decimal" value={form.room_air_speed} onChange={type('room_air_speed')} /></Label>
             <Choice text="Air speed method" value={form.room_air_speed_method} options={METHODS} onChange={change('room_air_speed_method')} />

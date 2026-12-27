@@ -1,0 +1,119 @@
+1
+00:00:00,000 --> 00:00:05,000
+One person here is not like the others.
+
+2
+00:00:05,000 --> 00:00:10,000
+Think of each classmate as one dot.
+
+3
+00:00:10,000 --> 00:00:15,000
+Ask random yes-or-no questions.
+
+4
+00:00:15,000 --> 00:00:20,000
+After each one, the group gets smaller.
+
+5
+00:00:20,000 --> 00:00:25,000
+The unusual one ends up alone first.
+
+6
+00:00:25,000 --> 00:00:30,000
+Our aircon readings are sorted the same way.
+
+7
+00:00:30,000 --> 00:00:35,000
+This aircon looks fine. But is it behaving normally?
+
+8
+00:00:35,000 --> 00:00:40,000
+Every 10 seconds of readings becomes one dot.
+
+9
+00:00:40,000 --> 00:00:45,000
+The model only ever learns from healthy units.
+
+10
+00:00:45,000 --> 00:00:50,000
+It keeps slicing the dots apart at random.
+
+11
+00:00:50,000 --> 00:00:55,000
+A dot that gets alone quickly is unusual.
+
+12
+00:00:55,000 --> 00:01:00,000
+So how does it really work inside?
+
+13
+00:01:00,000 --> 00:01:05,000
+The slicing is stored as a tree.
+
+14
+00:01:05,000 --> 00:01:10,000
+Every cut is one yes-or-no branch.
+
+15
+00:01:10,000 --> 00:01:15,000
+Each tree sees only a random sample of windows.
+
+16
+00:01:15,000 --> 00:01:20,000
+With 256 windows, a tree stops after 8 levels.
+
+17
+00:01:20,000 --> 00:01:25,000
+A short path means a dot was easy to isolate.
+
+18
+00:01:25,000 --> 00:01:30,000
+Many trees are asked, and their paths are averaged.
+
+19
+00:01:30,000 --> 00:01:35,000
+The average becomes a score from 0 to 1.
+
+20
+00:01:35,000 --> 00:01:40,000
+Near 1 is very unusual. Near a half is not.
+
+21
+00:01:40,000 --> 00:01:45,000
+Parameters are what the model builds from data.
+
+22
+00:01:45,000 --> 00:01:50,000
+Here: which number each cut uses, and where.
+
+23
+00:01:50,000 --> 00:01:55,000
+These are drawn at random, not optimised.
+
+24
+00:01:55,000 --> 00:02:00,000
+Hyperparameters are what we set before training.
+
+25
+00:02:00,000 --> 00:02:05,000
+More trees: a steadier score, but slower.
+
+26
+00:02:05,000 --> 00:02:10,000
+Samples: how many windows each tree sees.
+
+27
+00:02:10,000 --> 00:02:15,000
+We try three sample sizes.
+
+28
+00:02:15,000 --> 00:02:20,000
+With 100 or 200 trees, that makes 6 settings.
+
+29
+00:02:20,000 --> 00:02:25,000
+It does this with all 20 numbers, not just two.
+
+30
+00:02:25,000 --> 00:02:30,000
+Unusual enough to cross the line? Check that unit.

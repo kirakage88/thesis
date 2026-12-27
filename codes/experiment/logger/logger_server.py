@@ -146,6 +146,23 @@ def reading(node, live):
     return f"{live[0]:.1f} m/s"
 
 
+def trial_means(folder, nodes):
+    """{node: text}: the raw mean of each node's readings in one trial. Invalid readings are left out."""
+    def mean(rows, width):
+        columns = [[x for x in (row[i] for row in rows) if x == x] for i in range(width)]
+        return [sum(c) / len(c) if c else float("nan") for c in columns]
+
+    out = {}
+    for node in nodes:
+        values = mean([v for _, v, _ in tl.read_raw(Path(folder), node).values()], len(tl.NODES[node][2]))
+        if all(x != x for x in values):
+            continue
+        if node == 1:
+            values += mean([probes for _, *probes in tl.read_probes(Path(folder))], 3)
+        out[node] = reading(node, values)
+    return out
+
+
 def live_view(node, got, echoes):
     """One node's card on the Live tab, from its latest echo. Values are raw."""
     if got:
@@ -211,7 +228,7 @@ class Recorder:
         self.state = {"mode": mode, "stage": "setup", "progress": 0, "secondsLeft": tl.TRIAL_S, "message": None,
                       "problems": [], "setup": None, "saved": 0, "invalid": 0, "planned": tl.TRIALS_PER_VISIT,
                       "undoable": None, "refetch": None, "checking": False, "nodes": self.blank_nodes(),
-                      "receiver": "ok", "cutShort": False,
+                      "receiver": "ok", "cutShort": False, "means": {},
                       "live": [{"id": n, "state": "waiting", "values": [], "signal": None, "note": ""} for n in args.nodes]}
         self.worker = threading.Thread(target=self.work, name="recorder")
         self.worker.start()
@@ -257,7 +274,13 @@ class Recorder:
         valid = [e for e in group if not e["invalid"] and e.get("complete", True)]
         def named(e):
             return {"name": e["name"], "time": clock_time(e["name"])}
-        return {"saved": len(valid), "invalid": sum(e["invalid"] for e in group),
+        means = {}
+        if valid and valid[-1] is group[-1]:  # not after a trial that was incomplete or undone
+            try:
+                means = trial_means(valid[-1]["folder"], self.args.nodes)
+            except (OSError, ValueError, KeyError) as e:  # a damaged file must not stop the logger
+                print(f"  means not shown: {e}")
+        return {"saved": len(valid), "invalid": sum(e["invalid"] for e in group), "means": means,
                 "planned": tl.expected_trials(self.meta.get("phase")),
                 "undoable": named(valid[-1]) if valid else None,
                 "refetch": named(entries[-1]) if entries and can_refetch(entries[-1]) else None}
@@ -333,7 +356,7 @@ class Recorder:
                 raise Refused("This visit already has all its trials.")
             self.stop.clear()
             self.heard = {}
-            self.queue_job(self.trial, stage="starting", progress=0, secondsLeft=tl.TRIAL_S,
+            self.queue_job(self.trial, stage="starting", progress=0, secondsLeft=tl.TRIAL_S, means={},
                            nodes=self.blank_nodes("waiting"))
 
     def abort_trial(self):

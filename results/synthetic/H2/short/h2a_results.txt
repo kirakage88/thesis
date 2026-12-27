@@ -1,0 +1,35 @@
+H2a results, SYNTHETIC data, 2026-12-27 15:51 
+MADE-UP DATA: shows only that the scripts run. Not for the paper.
+
+       model faults_significant  tpr95  fpr95 tpr85 fpr85 pre_share95   auc lower95 upper95 passes
+         gmm                  1 0.1940 0.0662 0.422 0.148      0.0556 0.672   0.480   0.856  FALSE
+ autoencoder                  1 0.0500 0.0600 0.317 0.146      0.0167 0.627   0.305   0.883  FALSE
+     iforest                  1 0.0833 0.0262 0.289 0.106      0.0667 0.577   0.406   0.740  FALSE
+       ocsvm                  0 0.0000 0.0488 0.128 0.121      0.0333 0.574   0.327   0.842  FALSE
+
+Per injected unit (more than 15% of pre trials above the line: TPR not due to the fault alone)
+       model  unit_id  tpr95 pre_share95 tpr_not_from_fault_alone
+     iforest INJ-SYN1 0.2000      0.0667                    FALSE
+     iforest INJ-SYN2 0.0500      0.1330                    FALSE
+     iforest INJ-SYN3 0.0000      0.0000                    FALSE
+       ocsvm INJ-SYN1 0.0000      0.0000                    FALSE
+       ocsvm INJ-SYN2 0.0000      0.1000                    FALSE
+       ocsvm INJ-SYN3 0.0000      0.0000                    FALSE
+         gmm INJ-SYN1 0.3000      0.0667                    FALSE
+         gmm INJ-SYN2 0.0667      0.1000                    FALSE
+         gmm INJ-SYN3 0.2170      0.0000                    FALSE
+ autoencoder INJ-SYN1 0.1170      0.0167                    FALSE
+ autoencoder INJ-SYN2 0.0000      0.0333                    FALSE
+ autoencoder INJ-SYN3 0.0333      0.0000                    FALSE
+
+Ambient conditions of the injected units against the healthy range
+  unit_id           feature unit_min unit_max healthy_min healthy_max share_outside_healthy
+ INJ-SYN1 ambient_temp_mean     27.4     28.6        24.1        28.9                     0
+ INJ-SYN1   ambient_rh_mean     48.2     59.1        40.7        66.2                     0
+ INJ-SYN2 ambient_temp_mean     26.4     28.6        24.1        28.9                     0
+ INJ-SYN2   ambient_rh_mean     49.9     62.1        40.7        66.2                     0
+ INJ-SYN3 ambient_temp_mean     26.7     28.1        24.1        28.9                     0
+ INJ-SYN3   ambient_rh_mean     48.0     55.3        40.7        66.2                     0
+
+Highest AUC: gmm (tied with autoencoder and possibly others) 
+H2a: NOT SUPPORTED 

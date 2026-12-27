@@ -6,3 +6,19 @@ codes/experiment/**/supabase_secrets.json
 .RData
 ~$*
 .history
+*.bak
+
+# thesis draft backups ("Draft (before <section> edit).docx"): kept on disk only
+*(before *).docx
+
+# Python caches
+__pycache__/
+*.pyc
+
+# large synthetic outputs the H1 and H2 scripts make again
+# (H2/original models stay: the demo and live dashboard load them)
+experiment/features/synthetic/H1/01_zscores.csv
+experiment/features/synthetic/H2/**/A2_scaled_windows.csv
+experiment/features/synthetic/H2/**/E1_pca_features.csv
+experiment/features/synthetic/H2/short/*.joblib
+experiment/features/synthetic/H2/long/*.joblib

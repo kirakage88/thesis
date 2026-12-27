@@ -60,10 +60,14 @@ class Data:
 
 
 class Run:
+    """The fixed-settings run. tuning.py subclasses it for H2-long.py and H2-short.py."""
+    variant, script = "original", "h2.py"
+
     def __init__(self, source, results, only=None, rerun=False, ask=False, which="synthetic"):
         self.source, self.results, self.only, self.rerun, self.ask = source, results, only, rerun, ask
         self.which = which
-        self.work = source / "H2"
+        self.shared = source / "H2"  # A and B files, the same for every variant
+        self.work = self.shared / self.variant  # C and E files
         self.work.mkdir(parents=True, exist_ok=True)
         results.mkdir(parents=True, exist_ok=True)
         self._data = None
@@ -73,6 +77,19 @@ class Run:
         if self._data is None:
             self._data = Data(self.source)
         return self._data
+
+    # hooks for the tuned variants; the fixed-settings run changes nothing
+    def fit_model(self, name, X, left_out, k, log=None):
+        return MODELS[name].fit(X, log=log)
+
+    def start_model(self, name, k):
+        pass
+
+    def finish_model(self, name, k):
+        pass
+
+    def tag(self, name):
+        return ""
 
 
 # ---- A and B ----------------------------------------------------------------
@@ -113,7 +130,7 @@ def step_a1(run):
             "", "trials per injected unit, fault and phase:",
             t.groupby(["unit_id", "fault_type", "phase"]).size().to_string(), "",
             f"warnings: {len(warnings)}"] + [f"  {w}" for w in warnings]
-    path = run.work / "A1_report.txt"
+    path = run.shared / "A1_report.txt"
     path.write_text("\n".join(text) + "\n", encoding="utf-8")
     print("\n".join(text[:2]))
     for w in warnings:
@@ -125,13 +142,13 @@ def step_a2(run):
     d = run.data
     inputs = fit_inputs(d.X_healthy)
     pd.DataFrame({"feature": ALL_FEATURES, "healthy_mean": inputs.mean, "healthy_sd": inputs.sd}).to_csv(
-        run.work / "A2_scaler.csv", index=False)
+        run.shared / "A2_scaler.csv", index=False)
     windows = pd.concat([d.healthy, d.injected], ignore_index=True)
     out = windows[META + ["window_index"]].copy()
     out[ALL_FEATURES] = inputs(windows[ALL_FEATURES].to_numpy(float))
-    out.to_csv(run.work / "A2_scaled_windows.csv", index=False)
-    saved(run.work / "A2_scaler.csv", "mean and SD of all healthy windows")
-    saved(run.work / "A2_scaled_windows.csv", "for inspection; the left-out turns scale again by themselves")
+    out.to_csv(run.shared / "A2_scaled_windows.csv", index=False)
+    saved(run.shared / "A2_scaler.csv", "mean and SD of all healthy windows")
+    saved(run.shared / "A2_scaled_windows.csv", "for inspection; the left-out turns scale again by themselves")
 
 
 def step_b1(run):
@@ -151,37 +168,39 @@ def step_b1(run):
         print("  " + text[-1])
         if not ok:
             failed.append(name)
-    (run.work / "B1_model_check.txt").write_text("\n".join(text), encoding="utf-8")
-    saved(run.work / "B1_model_check.txt", "model check")
+    (run.shared / "B1_model_check.txt").write_text("\n".join(text), encoding="utf-8")
+    saved(run.shared / "B1_model_check.txt", "model check")
     if failed:
         raise SystemExit(f"STOP: model check failed for {failed}")
 
 
 # ---- C ----------------------------------------------------------------------
-def signature(d, module, k):
+def signature(d, module, k, tag=""):
     """Changes when the data, the model file, the shared code or k changes."""
     h = hashlib.sha256(d.fingerprint().encode())
     for path in (Path(module.__file__), Path(module.__file__).with_name("common.py")):
         h.update(path.read_bytes())
     settings = {n: v for n, v in vars(module).items() if n.isupper()}
     h.update(repr((sorted(settings.items()), k)).encode())
+    h.update(tag.encode())
     return h.hexdigest()
 
 
 def is_done(run, prefix, name, k):
     path = run.work / f"{prefix}_{name}_done.json"
-    return path.exists() and json.loads(path.read_text())["signature"] == signature(run.data, MODELS[name], k)
+    return path.exists() and json.loads(path.read_text())["signature"] == signature(run.data, MODELS[name], k, run.tag(name))
 
 
 def score_model(run, name, prefix="C", k=None):
     """C1 to C4 for one model. prefix E2 and k = number of components for the PCA version."""
     d, m = run.data, MODELS[name]
     start = time.time()
+    run.start_model(name, k)
 
     def fit_without(left_out, log=None):
         keep = ~np.isin(d.unit_of_window, left_out)
         inputs = fit_inputs(d.X_healthy[keep], k)
-        return inputs, m.fit(inputs(d.X_healthy[keep]), log=log)
+        return inputs, run.fit_model(name, inputs(d.X_healthy[keep]), left_out, k, log)
 
     def scores_of(fitted, windows):
         inputs, model = fitted
@@ -247,10 +266,11 @@ def score_model(run, name, prefix="C", k=None):
              "tpr95": (post.score > tau95).mean(), "tpr85": (post.score > tau85).mean(),
              "pre_share95": (pre.score > tau95).mean(), "seconds": round(time.time() - start, 1)}
     pd.DataFrame([rates]).to_csv(run.work / f"{prefix}_{name}_rates.csv", index=False)
-    (run.work / f"{prefix}_{name}_done.json").write_text(json.dumps({"signature": signature(d, m, k)}))
+    (run.work / f"{prefix}_{name}_done.json").write_text(json.dumps({"signature": signature(d, m, k, run.tag(name))}))
     print(f"  [{name}] C4: TPR {rates['tpr95']:.1%} ({rates['post_flagged95']}/{len(post)} post trials), "
           f"FPR {rates['fpr95']:.1%} ({rates['healthy_flagged95']}/{len(fpr)}), "
           f"pre above line {rates['pre_share95']:.1%}, {rates['seconds']:.0f}s")
+    run.finish_model(name, k)
 
 
 def step_c(run):
@@ -409,7 +429,7 @@ STEPS = {"A1": ("check the data", step_a1), "A2": ("scale", step_a2), "B1": ("mo
          "E2": ("scoring with PCA", step_e2), "E3": ("non-inferiority (R)", step_e3)}
 
 
-def main(argv=None):
+def main(argv=None, run_class=Run):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--set", choices=["real", "synthetic"], dest="which")
     ap.add_argument("--from", default="A1", dest="start", type=str.upper,
@@ -427,8 +447,8 @@ def main(argv=None):
             raise SystemExit("STOP: answer r or s.")
     sub = "synthetic" if args.which == "synthetic" else ""
     source = Path(args.features) if args.features else REPO / "experiment" / "features" / sub
-    results = Path(args.results) if args.results else REPO / "results" / sub / "H2"
-    run = Run(source, results, only=args.model, rerun=args.rerun, ask=not args.yes, which=args.which)
+    results = Path(args.results) if args.results else REPO / "results" / sub / "H2" / run_class.variant
+    run = run_class(source, results, only=args.model, rerun=args.rerun, ask=not args.yes, which=args.which)
 
     start = "C" if args.start.startswith("C") else args.start
     if args.model and start in ("A1", "A2", "B1"):
@@ -443,7 +463,7 @@ def main(argv=None):
         print(f"\nStep {key}: {name}", flush=True)
         step(run)
         if i < len(todo) - 1 and not args.yes and not go_on(f"Continue to step {todo[i + 1]}? [Y/n] "):
-            print(f"Stopped. To go on later: python {Path(__file__).name} --set {args.which} --from {todo[i + 1]}")
+            print(f"Stopped. To go on later: python {run.script} --set {args.which} --from {todo[i + 1]}")
             return
     print("\nDone.")
 

@@ -22,7 +22,7 @@ It runs steps A1 to D4, pausing after each step (and after each model in step C)
 | E2 | Highest-AUC model on PCA features | `E2_<model>_*` |
 | E3 | H2b non-inferiority (R) | `h2b_results.csv`, `h2b_results.txt` |
 
-`A*`, `B*`, `C*` and `E*` files are in `experiment/features/H2/` (real) or `experiment/features/synthetic/H2/`. `h2*` files are in `results/H2/` or `results/synthetic/H2/`.
+`A*` and `B*` files are in `experiment/features/H2/` (real) or `experiment/features/synthetic/H2/`; `C*` and `E*` files are in its `original/`, `short/` or `long/` folder. `h2*` and `tuning_*` files are in the same three folders under `results/H2/` or `results/synthetic/H2/`.
 
 Options:
 
@@ -36,4 +36,22 @@ Model settings are at the top of each file in `models/`. They are proposed value
 
 Needs `scikit-learn` and `torch` (`codes/python/requirements.txt`) and R with tidyverse. Tests: `python -m unittest test_h2` inside this folder.
 
-Exploratory tuning (group F of the plan) is not built.
+## Hyperparameter tuning
+
+Two more scripts take the same options as `h2.py` and run the same steps, with a grid search (57 combinations, `tuning.py`) added to step C.
+
+| Script | When it tunes | Folder |
+|---|---|---|
+| `h2.py` | never (fixed settings) | `original/` |
+| `H2-short.py` | once per model, on all healthy units | `short/` |
+| `H2-long.py` | before every fit, on that fit's training units | `long/` |
+
+```powershell
+python codes/hypothesis/H2/H2-short.py --set synthetic
+```
+
+```powershell
+python codes/hypothesis/H2/H2-long.py --set synthetic
+```
+
+`C_<model>_tuning.csv` holds every combination of every tuned fit, with its gap, the choice and the seconds spent. A stopped run goes on from it. `tuning_time_<model>.csv` is the timer (tuning time only) and `tuning_chosen_<model>.csv` counts the chosen settings. Editing `tuning.py` discards saved choices. Tests: `python -m unittest test_h2 test_tuning`.

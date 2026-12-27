@@ -243,11 +243,32 @@ python codes/hypothesis/H2/h2.py --set synthetic --from E1
 
 ### 7.4 Reading the H2 results
 
-Files starting with `h2` are in `results/H2/` or `results/synthetic/H2/`. The others are in `experiment/features/H2/` or `experiment/features/synthetic/H2/`.
+Files starting with `h2` are in `results/H2/original/` or `results/synthetic/H2/original/` (`H2-short.py` and `H2-long.py` use `short/` and `long/`; see the H2 README). The `C` and `E` files are in the same folder names under `experiment/features/H2/` or `experiment/features/synthetic/H2/`.
 
 - **H2a is supported** if at least one model has TPR of 80% or more, FPR of 15% or less, and adjusted p below 0.05 for at least one fault.
 - **Best model** is the one with the highest AUC. If it says "tied", do not call it the single best.
 - **H2b** says `SUPPORTED`, `NOT SUPPORTED` or `INCONCLUSIVE`. The limit is a drop in AUC of 0.03.
+
+### 7.5 H2 with tuning (H2-short): without and with PCA
+
+H2-short.py runs the same steps as h2.py, but first tries 57 settings combinations on the healthy units and keeps the best one for each model. Run the two commands in this order. Use --set real for real data.
+
+Without PCA (H2a, all 20 features, four models):
+
+```powershell
+python codes/hypothesis/H2/H2-short.py --set synthetic
+```
+
+With PCA (H2b), only after the first command has finished all steps:
+
+```powershell
+python codes/hypothesis/H2/H2-short.py --set synthetic --from E1
+```
+
+- PCA is applied to the highest-AUC model only, using the settings already chosen for it. It is not tuned again.
+- Without PCA, read h2a_results.txt and h2a_summary.csv (TPR and FPR). With PCA, read h2b_results.txt, which shows both versions side by side.
+- These h2 files are in results/synthetic/H2/short/ (real: results/H2/short/). The chosen settings are in tuning_chosen_<model>.csv in the same folder.
+- Limitation to state if you report H2-short: it tunes on all healthy units, including the one later judged as unseen, so its FPR may look better than it should.
 
 ## 8. H3 and H4
 
@@ -261,7 +282,7 @@ Not built yet. The folders `codes/hypothesis/H3` and `H4` only hold a placeholde
 
 ## 9. Rules for the real run
 
-1. **Do not change model settings** (top of each file in `codes/hypothesis/H2/models`) after seeing results from the fault units.
+1. **Do not change model settings** (top of each file in `codes/hypothesis/H2/models`) after seeing results from the fault units. For H2-short this includes the grid in codes/hypothesis/H2/tuning.py.
 2. **Do not edit CSV files by hand** to change a result. Fix labels with the trial editor and extract again.
 3. **Close Excel** before running. An open CSV cannot be saved over.
 4. Keep real and synthetic apart. Check the top of each result file: it says `REAL` or `SYNTHETIC`.
@@ -309,6 +330,14 @@ python codes/hypothesis/H2/h2.py --set real
 
 ```powershell
 python codes/hypothesis/H2/h2.py --set real --from E1
+```
+
+```powershell
+python codes/hypothesis/H2/H2-short.py --set real
+```
+
+```powershell
+python codes/hypothesis/H2/H2-short.py --set real --from E1
 ```
 
 Short notes for each script are in the `README.md` inside its folder.

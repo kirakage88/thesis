@@ -249,6 +249,9 @@ static void beginTrial(uint16_t trial) {
 
 void setup() {
   Serial.begin(115200);
+#if ARDUINO_USB_CDC_ON_BOOT
+  Serial.setTxTimeoutMs(0);  // never wait for the USB port: with no program reading it, prints are dropped instead of stalling loop()
+#endif
   uint32_t w = millis();
   while (!Serial && millis() - w < 2000) delay(10);
 

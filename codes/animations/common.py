@@ -1,13 +1,21 @@
 """Shared look and timing of the clips: 5-second slots, burned-in subtitle, voice line, illustration label."""
+import json
+
+import av
 import numpy as np
 from manim import *
 
-from narration import CLIPS, SLOT, audio_path
+from narration import CLIPS, SLOT, audio_path, timing_path
 
 config.background_color = "#10151f"
 FONT = "Segoe UI"
 INK, MUTED = "#eef2f8", "#8d9ab0"
 BLUE, ORANGE, GREEN = "#5ab0ff", "#ffa23a", "#5fd39a"
+
+
+def voice_length(path):
+    with av.open(str(path)) as sound:
+        return sound.duration / av.time_base
 
 
 def words(text, size=28, color=INK, **kwargs):
@@ -39,18 +47,28 @@ def random_cuts(points, target, rng):
 
 class Clip(Scene):
     clip = ""
+    paced = False  # True: each line lasts as long as its voice plus a short pause, not a fixed slot
 
     def construct(self):
         self.subtitle = None
         self.add(words("Illustration, not real data", 20, MUTED).to_corner(UR, buff=0.3))
+        starts = [0.0]
         for number, step in enumerate(self.steps(), 1):
             self.start_line(number)
             step()
-            left = number * SLOT - self.time_now()
+            if self.paced:
+                end = max(starts[-1] + voice_length(audio_path(self.clip, number)) + 0.3, self.time_now())
+            else:
+                end = number * SLOT
+            starts.append(end)
+            left = end - self.time_now()
             if left < -0.05:
                 raise ValueError(f"{self.clip} line {number} runs {-left:.2f} s over its slot")
             if left > 0.02:
                 self.wait(left)
+            starts[-1] = self.time_now() if self.paced else end
+        if self.paced:
+            timing_path(self.clip).write_text(json.dumps(starts))
 
     def time_now(self):
         return self.renderer.time

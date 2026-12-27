@@ -1,0 +1,211 @@
+1
+00:00:00,000 --> 00:00:05,900
+So, what exactly is AI? And where does machine learning fit in?
+
+2
+00:00:05,900 --> 00:00:10,567
+AI is any machine doing a task that seems to need some thinking,
+
+3
+00:00:10,567 --> 00:00:15,167
+like recognising a face, or finding the fastest way home.
+
+4
+00:00:15,167 --> 00:00:18,700
+Machine learning is one part of AI.
+
+5
+00:00:18,700 --> 00:00:23,367
+Instead of being told every step, it learns from examples.
+
+6
+00:00:23,367 --> 00:00:26,567
+And inside that, there's deep learning,
+
+7
+00:00:26,567 --> 00:00:30,400
+which uses neural networks with many layers.
+
+8
+00:00:30,400 --> 00:00:35,767
+You'll often hear AI split into two kinds: traditional and generative.
+
+9
+00:00:35,767 --> 00:00:41,800
+Traditional AI, or predictive AI, sorts, predicts, or scores things.
+
+10
+00:00:41,800 --> 00:00:47,300
+Picture making a roast chicken. First, the algorithmic way.
+
+11
+00:00:47,300 --> 00:00:51,667
+You start with ingredients, and a recipe that someone wrote.
+
+12
+00:00:51,667 --> 00:00:56,167
+Follow the steps one by one, and out comes the roast chicken.
+
+13
+00:00:56,167 --> 00:01:00,300
+It's easy to trace, but someone has to write every step.
+
+14
+00:01:00,300 --> 00:01:04,867
+Machine learning, the predictive kind, turns this around.
+
+15
+00:01:04,867 --> 00:01:09,267
+You give it the ingredients, and lots of finished roast chickens.
+
+16
+00:01:09,267 --> 00:01:13,767
+From those examples, it works out the recipe for itself.
+
+17
+00:01:13,767 --> 00:01:19,300
+That's learning with answers. Later, you'll see ours has none.
+
+18
+00:01:19,300 --> 00:01:25,233
+Either way, nothing new is created. It only judges or predicts.
+
+19
+00:01:25,233 --> 00:01:29,767
+Generative AI is different, because it creates something new.
+
+20
+00:01:29,767 --> 00:01:34,600
+It can write text, draw pictures, or even compose music.
+
+21
+00:01:34,600 --> 00:01:38,967
+To do that, it learns from an enormous number of examples.
+
+22
+00:01:38,967 --> 00:01:43,667
+The best-known kind is the large language model, or LLM.
+
+23
+00:01:43,667 --> 00:01:49,700
+You've probably met GPT, which powers ChatGPT, or Google's Gemini.
+
+24
+00:01:49,700 --> 00:01:53,967
+There's also Claude from Anthropic, and Llama from Meta.
+
+25
+00:01:53,967 --> 00:01:58,200
+An LLM writes its answer one small piece at a time.
+
+26
+00:01:58,200 --> 00:02:02,567
+It can sound completely sure of itself, and still be wrong.
+
+27
+00:02:02,567 --> 00:02:06,100
+So why don't we use an LLM in this study?
+
+28
+00:02:06,100 --> 00:02:11,033
+First, it's built for language, but our data is sensor numbers.
+
+29
+00:02:11,033 --> 00:02:15,333
+Second, it doesn't know what's normal for the units we study.
+
+30
+00:02:15,333 --> 00:02:20,467
+Third, its answers can vary, and we need the same score every time.
+
+31
+00:02:20,467 --> 00:02:25,000
+And it's big and costly, while our models run on a laptop.
+
+32
+00:02:25,000 --> 00:02:30,500
+So our models don't create anything. They just score the readings.
+
+33
+00:02:30,500 --> 00:02:34,000
+Now, how does a machine actually learn?
+
+34
+00:02:34,000 --> 00:02:38,400
+It looks at examples, and adjusts a model until it fits them.
+
+35
+00:02:38,400 --> 00:02:42,333
+Then we check it on examples it has never seen before.
+
+36
+00:02:42,333 --> 00:02:45,367
+There are three main ways to learn.
+
+37
+00:02:45,367 --> 00:02:50,200
+The first is supervised learning, where every example has an answer.
+
+38
+00:02:50,200 --> 00:02:54,033
+Think of photos already marked as cat or dog.
+
+39
+00:02:54,033 --> 00:02:57,933
+The model then picks a label, or predicts a number.
+
+40
+00:02:57,933 --> 00:03:02,600
+The second is unsupervised learning, where no answers are given.
+
+41
+00:03:02,600 --> 00:03:06,000
+The model has to find the patterns on its own,
+
+42
+00:03:06,000 --> 00:03:10,500
+by grouping similar things, or spotting the ones that don't fit.
+
+43
+00:03:10,500 --> 00:03:15,233
+The third is reinforcement learning, which is learning by trying.
+
+44
+00:03:15,233 --> 00:03:19,033
+Every action earns either a reward or a penalty,
+
+45
+00:03:19,033 --> 00:03:22,233
+a bit like training a dog with treats.
+
+46
+00:03:22,233 --> 00:03:26,533
+Some methods mix these, like semi-supervised learning.
+
+47
+00:03:26,533 --> 00:03:29,567
+So, which one is our study?
+
+48
+00:03:29,567 --> 00:03:33,633
+Our models learn only from healthy aircon readings.
+
+49
+00:03:33,633 --> 00:03:37,767
+While learning, they never see a single fault label.
+
+50
+00:03:37,767 --> 00:03:41,967
+That's why we call it unsupervised anomaly detection.
+
+51
+00:03:41,967 --> 00:03:47,067
+We compare four models: Isolation Forest, One-Class SVM,
+
+52
+00:03:47,067 --> 00:03:50,967
+a Gaussian Mixture Model, and an Autoencoder.
+
+53
+00:03:50,967 --> 00:03:55,833
+And remember: unusual means go check it, not that it's broken.

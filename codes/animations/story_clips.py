@@ -1,4 +1,4 @@
-"""The study itself: readings to numbers, leave-one-unit-out, and the hypotheses H1 to H4.
+"""The study itself: readings to numbers, cross-validation, and the hypotheses H1 to H4.
 
 Diagrams of the method only; no results. Rules follow AGENTS.md and documents/plans/ as of 2026-12-23
 (H3 is still pending the adviser's agreement), so re-check these clips if a rule changes.
@@ -95,13 +95,15 @@ class ReadingsToNumbers(Clip):
         self.play(FadeIn(note("one high window does not decide the trial")), run_time=0.5)
 
 
-class LeaveOneUnitOut(Clip):
-    clip = "leave_one_unit_out"
+class CrossValidation(Clip):
+    """k-fold first, then the study's 20 unit folds, the line, the false alarm rate and the gap."""
+    clip = "cross_validation"
+    paced = True
 
     def steps(self):
-        return [self.question, self.same_units, self.too_good, self.hide, self.next_one, self.unseen, self.threshold,
-                self.catch, self.helped, self.student, self.loops, self.set_aside, self.inner, self.repeat,
-                self.test, self.all_units]
+        return [self.what, self.folds, self.one_out, self.rotate, self.twenty, self.hide, self.all_scored,
+                self.threshold, self.helped, self.set_aside, self.own_line, self.test, self.all_units, self.rule,
+                self.gap_intro, self.five, self.train16, self.count, self.gap, self.big, self.limit]
 
     def units(self, y=1.6):
         group = VGroup(*[card(str(i), BLUE, 0.95, 0.65, 22) for i in range(1, 21)])
@@ -126,161 +128,149 @@ class LeaveOneUnitOut(Clip):
         x = float(np.percentile([d.get_x() for d in dots], 95))
         return DashedLine([x, y - 0.4, 0], [x, y + 0.85, 0], color=INK)
 
-    def question(self):
-        axis = self.score_axis("anomaly score: further right = more unusual", -0.4)
-        axis[1].shift(DOWN * 0.6)
-        line = DashedLine([1.2, -1.1, 0], [1.2, 0.9, 0], color=INK)
-        mark = words("?", 56, ORANGE).next_to(line, UP, buff=0.2)
-        self.play(FadeIn(axis), run_time=0.8)
-        self.play(Create(line), FadeIn(mark), run_time=0.8)
-        self.play(line.animate.shift(LEFT * 2), mark.animate.shift(LEFT * 2), run_time=0.9)
-        self.play(line.animate.shift(RIGHT * 3.2), mark.animate.shift(RIGHT * 3.2), run_time=0.9)
+    def fold_colours(self, held):
+        return [box[0].animate.set_color(ORANGE if i == held else BLUE).set_fill(ORANGE if i == held else BLUE, 0.3)
+                for i, box in enumerate(self.boxes)]
 
-    def same_units(self):
+    def what(self):
+        self.play(FadeIn(words("k-fold cross-validation", 54, ORANGE)), run_time=1.0)
+
+    def folds(self):
+        self.clear_stage()
+        self.boxes = VGroup(*[card(f"fold {i}", BLUE, 2.2, 1.2, 28) for i in range(1, 6)]).arrange(RIGHT, buff=0.15)
+        self.play(FadeIn(title("all the data, in k parts (here k = 5)", 2.6)),
+                  LaggedStart(*[FadeIn(b) for b in self.boxes], lag_ratio=0.3), run_time=1.6)
+
+    def one_out(self):
+        self.play(*self.fold_colours(4), run_time=0.7)
+        self.play(FadeIn(words("blue: train the model", 30, BLUE).move_to(DOWN * 1.4)),
+                  FadeIn(words("orange: test it", 30, ORANGE).move_to(DOWN * 2.1)), run_time=0.8)
+
+    def rotate(self):
+        for held in (3, 2, 1, 0):
+            self.play(*self.fold_colours(held), run_time=0.55)
+
+    def twenty(self):
         self.clear_stage()
         self.row = self.units()
-        self.model = card("model", GREEN, 2.6, 0.9).move_to(DOWN * 0.5)
-        down = Arrow([-0.5, 0.8, 0], [-0.5, -0.05, 0], color=MUTED, buff=0)
-        up = Arrow([0.5, -0.05, 0], [0.5, 0.8, 0], color=ORANGE, buff=0)
-        learn = words("learns from all 20", 24, BLUE).next_to(down, LEFT, buff=1.0)
-        score = words("then scores the same 20", 24, ORANGE).next_to(up, RIGHT, buff=1.0)
-        self.play(FadeIn(title("20 healthy units", 2.9), self.row), run_time=0.7)
-        self.play(GrowArrow(down), FadeIn(self.model, learn), run_time=0.9)
-        self.play(GrowArrow(up), FadeIn(score), run_time=0.9)
-
-    def too_good(self):
-        self.clear_stage()
-        axis = self.score_axis("scores of healthy trials (invented)", -0.6)
-        seen = VGroup(*[self.dots_for(i, -0.6, BLUE, -1.6) for i in range(12)])
-        unseen = VGroup(*[self.dots_for(i, -0.05, ORANGE, 0.6) for i in range(12)])
-        tight = self.line_at([d for g in seen for d in g], -0.6)
-        self.play(FadeIn(axis, seen), Create(tight), run_time=0.9)
-        self.play(FadeIn(words("units it learned from: low scores", 26, BLUE).move_to(UP * 1.9)), run_time=0.5)
-        self.play(FadeIn(unseen), FadeIn(words("a new unit scores higher, and crosses that line", 26, ORANGE)
-                                         .move_to(UP * 1.2)), run_time=1.0)
+        self.play(FadeIn(title("20-fold unit cross-validation", 2.9), self.row), run_time=1.0)
+        self.play(FadeIn(words("one box = one healthy unit = one fold", 28).move_to(DOWN * 0.2)), run_time=0.7)
+        self.label = self.mobjects[-1]
 
     def hide(self):
-        self.clear_stage()
-        self.row = self.units()
-        self.head = title("20 healthy units", 2.9)
-        self.play(FadeIn(self.head, self.row), run_time=0.5)
-        self.play(*self.mark(0, ORANGE), run_time=0.7)
+        self.play(FadeOut(self.label), *self.mark(0, ORANGE), run_time=0.7)
         self.model = card("model", GREEN, 2.6, 0.9).move_to(DOWN * 0.35)
         self.arrow = Arrow([0, 0.8, 0], self.model.get_top(), color=MUTED, buff=0.05)
         self.train = words("train on the other 19", 24, BLUE).next_to(self.model, LEFT, buff=0.5)
-        self.hidden = words("unit 1 is hidden", 24, ORANGE).next_to(self.model, RIGHT, buff=0.5)
-        self.play(GrowArrow(self.arrow), FadeIn(self.model, self.train), run_time=1.1)
-        self.play(FadeIn(self.hidden), run_time=0.5)
+        self.hidden = words("unit 1 is left out", 24, ORANGE).next_to(self.model, RIGHT, buff=0.5)
+        self.play(GrowArrow(self.arrow), FadeIn(self.model, self.train, self.hidden), run_time=1.1)
 
-    def next_one(self):
-        self.axis = self.score_axis("trial scores of hidden units")
+    def all_scored(self):
+        self.axis = self.score_axis("trial scores of left-out units (invented)")
         self.scores = VGroup(*self.dots_for(0))
-        self.play(FadeOut(self.hidden), FadeIn(self.axis, self.scores), run_time=0.8)
-        for i in range(1, 6):
+        self.play(FadeOut(self.hidden), FadeIn(self.axis, self.scores), run_time=0.6)
+        for i in range(1, 20):
             dots = self.dots_for(i)
             self.scores.add(*dots)
-            self.play(*self.mark(i - 1, BLUE), *self.mark(i, ORANGE), FadeIn(dots), run_time=0.6)
-
-    def unseen(self):
-        for i in range(6, 20):
-            dots = self.dots_for(i)
-            self.scores.add(*dots)
-            self.play(*self.mark(i - 1, BLUE), *self.mark(i, ORANGE), FadeIn(dots), run_time=0.22,
-                      rate_func=linear)
-        self.play(*self.mark(19, BLUE), run_time=0.3)
+            self.play(*self.mark(i - 1, BLUE), *self.mark(i, ORANGE), FadeIn(dots), run_time=0.15, rate_func=linear)
+        self.play(*self.mark(19, BLUE), run_time=0.2)
 
     def threshold(self):
         self.tau = self.line_at(self.scores)
-        name = words("the line: 95th percentile", 24).next_to(self.tau, RIGHT, buff=0.15).shift(UP * 0.3)
+        self.tau_name = words("the line: 95th percentile", 24).next_to(self.tau, RIGHT, buff=0.15).shift(UP * 0.3)
         self.play(FadeOut(self.arrow, self.model, self.train), run_time=0.4)
-        self.play(Create(self.tau), FadeIn(name), run_time=1.0)
-        self.tau_name = name
-
-    def catch(self):
-        ask = words("how often would this line flag a healthy unit?", 30, ORANGE).move_to(UP * 0.1)
-        self.play(FadeIn(ask), run_time=0.8)
-        self.ask = ask
+        self.play(Create(self.tau), FadeIn(self.tau_name), run_time=1.0)
 
     def helped(self):
-        own = self.scores[:3]
-        self.play(FadeOut(self.ask), *self.mark(0, ORANGE), run_time=0.6)
-        self.play(*[d.animate.set_color(RED).scale(1.9) for d in own], run_time=0.8)
-        tag = words("unit 1’s scores are among those that set the line", 28, RED).move_to(UP * 0.1)
-        self.play(FadeIn(tag), run_time=0.7)
-
-    def student(self):
-        self.clear_stage()
-        who = card("one student", ORANGE, 3.2, 1.1).move_to(LEFT * 3.6 + UP * 0.8)
-        mark = card("sets the\npassing mark", INK, 3.2, 1.1).move_to(RIGHT * 3.6 + UP * 0.8)
-        top = CurvedArrow(who.get_top() + UP * 0.1, mark.get_top() + UP * 0.1, angle=-PI / 4, color=MUTED)
-        bottom = CurvedArrow(mark.get_bottom() + DOWN * 0.1, who.get_bottom() + DOWN * 0.1, angle=-PI / 4,
-                             color=MUTED)
-        self.play(FadeIn(who, mark), Create(top), run_time=1.0)
-        self.play(Create(bottom), FadeIn(words("then is judged by it", 26, ORANGE).move_to(UP * 0.8)), run_time=0.9)
-        self.play(FadeIn(words("not a fair test", 36, RED).move_to(DOWN * 1.9)), run_time=0.6)
-
-    def loops(self):
-        self.clear_stage()
-        outer = RoundedRectangle(width=11, height=4.6, corner_radius=0.3, color=ORANGE).move_to(UP * 0.3)
-        inner = RoundedRectangle(width=8.4, height=2.4, corner_radius=0.3, color=GREEN).move_to(DOWN * 0.3)
-        first = centred("outer loop: which unit is being judged?\n20 turns", 28, ORANGE).move_to(UP * 1.75)
-        second = centred("inner loop: build that unit’s own line\n19 turns, without that unit", 28, GREEN)
-        second.move_to(inner)
-        self.play(Create(outer), FadeIn(first), run_time=1.2)
-        self.play(Create(inner), FadeIn(second), run_time=1.2)
+        self.play(*self.mark(0, ORANGE), *[d.animate.set_color(RED).scale(1.9) for d in self.scores[:3]],
+                  run_time=1.0)
+        self.tag = words("unit 1’s scores helped to set the line", 28, RED).move_to(UP * 0.1)
+        self.play(FadeIn(self.tag), run_time=0.6)
 
     def set_aside(self):
-        self.clear_stage()
-        self.row = self.units()
-        self.head = title("judging unit 1", 2.9)
-        self.play(FadeIn(self.head, self.row), run_time=0.5)
-        self.play(*self.mark(0, ORANGE), run_time=0.5)
+        self.play(FadeOut(self.tag, self.scores, self.tau, self.tau_name, self.axis), run_time=0.4)
         self.play(self.row[0].animate.move_to(LEFT * 5.3 + DOWN * 0.45), run_time=1.0)
         self.aside = words("set aside: no say in its line", 26, ORANGE).next_to(self.row[0], RIGHT, buff=0.3)
-        self.play(FadeIn(self.aside), run_time=0.6)
+        self.play(FadeIn(self.aside), run_time=0.5)
 
-    def inner(self):
-        self.play(*self.mark(1, GREEN), run_time=0.7)
-        self.counts = words("unit 2 hidden, train on the other 18", 26, GREEN).move_to(DOWN * 1.15)
-        self.axis = self.score_axis("trial scores used for unit 1’s line")
+    def own_line(self):
+        self.axis = self.score_axis("left-out scores of the other 19 units")
         self.scores = VGroup(*self.dots_for(1, color=GREEN))
-        self.play(FadeIn(self.counts, self.axis), run_time=0.8)
-        self.play(FadeIn(self.scores), run_time=0.8)
-
-    def repeat(self):
-        self.play(FadeOut(self.counts), run_time=0.2)
+        self.play(FadeIn(self.axis, self.scores), run_time=0.5)
         for i in range(2, 20):
             dots = self.dots_for(i, color=GREEN)
             self.scores.add(*dots)
-            self.play(*self.mark(i - 1, BLUE), *self.mark(i, GREEN), FadeIn(dots), run_time=0.17,
-                      rate_func=linear)
+            self.play(*self.mark(i - 1, BLUE), *self.mark(i, GREEN), FadeIn(dots), run_time=0.13, rate_func=linear)
         self.tau = self.line_at(self.scores)
-        self.tau_name = words("unit 1’s line", 24).next_to(self.tau, RIGHT, buff=0.15).shift(UP * 0.3)
-        self.play(*self.mark(19, BLUE), Create(self.tau), FadeIn(self.tau_name), run_time=0.8)
+        self.tau_name = words("unit 1’s own line", 24).next_to(self.tau, RIGHT, buff=0.15).shift(UP * 0.3)
+        self.play(*self.mark(19, BLUE), Create(self.tau), FadeIn(self.tau_name), run_time=0.7)
 
     def test(self):
         x = self.tau.get_x()
-        model = words("now a model trained on the other 19 scores it", 26, ORANGE)
-        model.next_to(self.row[0], RIGHT, buff=0.3)
+        model = words("a model trained on those 19 scores unit 1", 26, ORANGE).next_to(self.row[0], RIGHT, buff=0.3)
         self.play(FadeOut(self.scores, self.axis[1], self.aside), run_time=0.3)
-        self.play(FadeIn(model), run_time=0.4)
         below = VGroup(*[Dot([x - d, -2.0, 0], radius=0.1, color=ORANGE) for d in (3.6, 2.9, 2.3, 1.6, 0.9)])
         over = Dot([x + 0.8, -2.0, 0], radius=0.14, color=RED)
-        self.play(FadeIn(below), run_time=0.8)
-        self.play(FadeIn(over, scale=3), run_time=0.7)
+        self.play(FadeIn(model, below), run_time=0.7)
+        self.play(FadeIn(over, scale=3), run_time=0.6)
         self.play(FadeIn(words("false alarm", 30, RED).next_to(over, DOWN, buff=0.3).shift(RIGHT * 0.5)),
-                  run_time=0.5)
+                  run_time=0.4)
 
     def all_units(self):
         self.clear_stage()
         self.row = self.units()
-        self.play(FadeIn(title("every unit gets a turn at being judged", 2.9), self.row), run_time=0.5)
+        self.play(FadeIn(title("every unit gets a turn at being judged", 2.9), self.row), run_time=0.4)
         for i in range(20):
             back = self.mark(i - 1, BLUE) if i else []
-            self.play(*self.mark(i, ORANGE), *back, run_time=0.11, rate_func=linear)
-        rate = card("flagged healthy trials ÷ all healthy trials\n= false alarm rate", INK, 9.0, 1.5, 28)
-        self.play(FadeIn(rate.move_to(DOWN * 0.7)), run_time=0.7)
-        self.play(FadeIn(note("our pass rule: 15% at most", -2.1)), run_time=0.5)
+            self.play(*self.mark(i, ORANGE), *back, run_time=0.09, rate_func=linear)
+        rate = card("flagged healthy trials ÷ all healthy trials\n= false positive rate (FPR)", INK, 9.0, 1.5, 28)
+        self.play(FadeIn(rate.move_to(DOWN * 0.7)), run_time=0.6)
+
+    def rule(self):
+        self.play(FadeIn(words("pass: FPR 15% at most", 36, GREEN).move_to(DOWN * 2.3)), run_time=0.7)
+
+    def gap_intro(self):
+        self.clear_stage()
+        self.play(FadeIn(words("the gap", 60, ORANGE).move_to(UP * 0.5),
+                         note("used when the model settings are tuned", -0.8, 28)), run_time=1.0)
+
+    def five(self):
+        self.clear_stage()
+        groups = [VGroup(*[card(str(4 * g + k + 1), BLUE, 0.85, 0.65, 22) for k in range(4)]).arrange(RIGHT, buff=0.08)
+                  for g in range(5)]
+        self.groups = VGroup(*groups[:3]).arrange(RIGHT, buff=0.45), VGroup(*groups[3:]).arrange(RIGHT, buff=0.45)
+        VGroup(*self.groups).arrange(DOWN, buff=0.3).move_to(UP * 1.4)
+        self.fold = groups
+        self.play(FadeIn(title("5 folds, 4 whole units each", 2.9)),
+                  LaggedStart(*[FadeIn(g) for g in groups], lag_ratio=0.3), run_time=1.6)
+
+    def train16(self):
+        self.play(*[u[0].animate.set_color(ORANGE).set_fill(ORANGE, 0.35) for u in self.fold[4]], run_time=0.7)
+        self.play(FadeIn(words("16 units: train, and set the line at their 95th percentile", 28, BLUE)
+                         .move_to(DOWN * 0.1)), run_time=0.8)
+
+    def count(self):
+        self.cards = VGroup(card("16 training units\n4% flagged", BLUE, 4.6, 1.3, 28),
+                            card("4 held-out units\n7% flagged", ORANGE, 4.6, 1.3, 28)).arrange(RIGHT, buff=1.0)
+        self.cards.move_to(DOWN * 1.15)
+        self.play(FadeIn(self.cards[0]), run_time=0.6)
+        self.play(FadeIn(self.cards[1]), run_time=0.6)
+
+    def gap(self):
+        self.result = words("gap = 7% − 4% = 3 points", 36, GREEN).move_to(DOWN * 2.45)
+        self.play(FadeIn(self.result), run_time=0.8)
+
+    def big(self):
+        worse = card("4 held-out units\n30% flagged", RED, 4.6, 1.3, 28).move_to(self.cards[1])
+        self.play(FadeOut(self.cards[1], self.result), FadeIn(worse), run_time=0.7)
+        self.bad = words("gap = 26 points: memorised", 36, RED).move_to(DOWN * 2.45)
+        self.play(FadeIn(self.bad), run_time=0.6)
+
+    def limit(self):
+        self.clear_stage()
+        self.play(FadeIn(words("gap ≤ 5 percentage points", 46, GREEN).move_to(UP * 0.8)), run_time=0.8)
+        self.play(FadeIn(note("averaged over the 5 folds\nif no setting passes, the smallest gap is taken", -0.8, 28)),
+                  run_time=0.8)
 
 
 FAULTS = ("blocked\nreturn air", "reduced\nfan speed", "loose\nfront panel")

@@ -33,12 +33,15 @@
 .ring circle + circle { stroke: var(--button); stroke-linecap: round; stroke-dasharray: 879.646; stroke-dashoffset: calc(879.646px * (1 - var(--p))); opacity: 0; }
 .ring[data-on=true] circle + circle { opacity: 1; transition: stroke-dashoffset .25s linear; }
 .nodes { grid-area: nodes; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.nodes > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .nodes ul { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 8px; }
 .nodes li { padding: 0 16px; border-radius: 16px; background: var(--well); display: flex; align-items: center; justify-content: space-between; }
 .nodes li > i { width: 48px; }
 .nodes li > div p { line-height: 1.25; }
 .nodes li { gap: 10px; }
 .nodes li > span { font-variant-numeric: tabular-nums; }
+.nodes li > .mean { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; font-size: var(--t-1); line-height: 1.25; }
+.mean > span { white-space: nowrap; }
 .nodes li > i[data-checking=true] { animation: wait .9s ease-in-out infinite alternate; }
 @keyframes wait { to { opacity: .3; } }
 .visit { grid-area: visit; }
@@ -54,6 +57,8 @@
 .modal::backdrop { background: rgb(30 35 44 / .45); backdrop-filter: blur(6px); }
 .modal > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .setup { display: grid; gap: 14px; }
+.hide { display: flex; align-items: center; gap: 6px; font-size: var(--t-1); cursor: pointer; }
+.hide input { width: 16px; height: 16px; accent-color: var(--button); }
 .input { width: 100%; height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--well); }
 select.input { font: inherit; color: inherit; }
 .answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -69,6 +74,7 @@ select.input { font: inherit; color: inherit; }
 .edit { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
 .picks { min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .pick { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
+.pick > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pick ul { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 8px; align-content: start; border-radius: 14px; }
 .pick button { width: 100%; min-height: 48px; padding: 4px 16px; border-radius: 14px; background: var(--well); display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 10px; text-align: left; line-height: 1.25; transition: background-color .2s; }
 .pick button > span { margin-left: auto; font-size: var(--t-1); color: var(--muted); }
