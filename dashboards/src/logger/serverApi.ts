@@ -48,6 +48,7 @@ export function createServerApi(): LoggerApi {
     checkNodes: () => send('/api/check'),
     acknowledge: () => send('/api/acknowledge'),
     watchLive: () => send('/api/live'),
+    checkVibration: on => send('/api/vibration', { on }),
     getUnits: async () => (await ask('/api/units')).units,
     getSetup: unit => ask(`/api/setup?unit=${encodeURIComponent(unit)}`),
     saveSetup: setup => send('/api/setup', setup),

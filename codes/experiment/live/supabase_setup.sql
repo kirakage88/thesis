@@ -101,6 +101,14 @@ create table if not exists alerts (
 );
 create index if not exists alerts_by_time on alerts (started_at);
 
+-- The latest vibration spectrum of each unit (added 2026-12-27). amp[1..500] is m/s² at 0.1 to 50 Hz.
+create table if not exists spectra (
+  unit_id      text primary key references units,
+  measured_at  timestamptz not null,
+  amp          real[] not null,
+  simulated    boolean not null default false
+);
+
 -- Marks what was not measured (added 2026-12-25).
 alter table readings add column if not exists simulated boolean not null default false;
 alter table windows  add column if not exists simulated boolean not null default false;
@@ -126,7 +134,7 @@ create or replace view minute_scores with (security_invoker = true) as
 do $$
 declare t text;
 begin
-  foreach t in array array['buildings', 'units', 'readings', 'features', 'windows', 'models', 'scores', 'alerts'] loop
+  foreach t in array array['buildings', 'units', 'readings', 'features', 'windows', 'models', 'scores', 'alerts', 'spectra'] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists "everyone reads" on %I', t);
     execute format('create policy "everyone reads" on %I for select to anon using (true)', t);
@@ -178,6 +186,7 @@ begin
   delete from public.alerts   where everything or simulated;
   delete from public.windows  where everything or simulated;  -- and their scores
   delete from public.readings where everything or simulated;
+  delete from public.spectra  where everything or simulated;
   if exists (select 1 from public.models where simulated) then
     delete from public.models m where m.simulated and not exists (select 1 from public.scores s where s.model_id = m.id);
     update public.features set healthy_mean = null, healthy_sd = null, usual_low = null, usual_high = null where id > 0;

@@ -1,11 +1,12 @@
 // One unit: its score, and the latest trial of each sensor group.
-import { ChartColumn, ChartLine, Table2 } from 'lucide-react';
+import { AudioWaveform, ChartColumn, ChartLine, Table2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Tabs } from '../shared/Tabs';
 import { lastOf, LatestReadings, ModelPicker, Reading, SensorGroups, UnitStatus, vars } from './cards';
 import { Chart, Legend, type Plot, PlotTable } from './Chart';
 import css from './dashboard.module.css';
 import { useData } from './source';
+import { Spectrum } from '../shared/Spectrum';
 import { clock, FEATURES, furthestName, type Group, GROUPS, LIMIT, mean, moment, type Unit } from './data';
 
 const CHARTS = [['Line', ChartLine], ['Bars', ChartColumn], ['Table', Table2]] as const;
@@ -58,11 +59,16 @@ export function Overview({ unit }: { unit: Unit }) {
   const [view, setView] = useState<View>('overview');
   const [chart, setChart] = useState<string>('Line');
   const { main, cols, cards } = VIEWS[view];
+  // The spectrum is a chart of the vibration tab only.
+  const spectrum = view === 'vibration' && chart === 'Spectrum';
+  const charts = view === 'vibration' ? [...CHARTS, ['Spectrum', AudioWaveform] as const] : CHARTS;
   const offline = unit.status === 'offline', { live } = useData(), missing = view === 'overview' ? noScore(unit, live?.models) : null;
-  const plots = useMemo(() => plotsOf(unit, view, chart !== 'Line'), [unit, view, chart]);
-  const covers = coverOf(unit, view, chart !== 'Line');
+  const windows = chart === 'Bars' || chart === 'Table';
+  const plots = useMemo(() => plotsOf(unit, view, windows), [unit, view, windows]);
+  const covers = coverOf(unit, view, windows);
   const what = view === 'overview' ? covers
-    : `${covers}${plots.length > 1 ? '' : `, ${plots[0].unit}`}, ${chart === 'Line' ? 'every second' : 'average of each 10 seconds'}`;
+    : spectrum ? 'Latest 10 seconds, strength at each frequency'
+    : `${covers}${plots.length > 1 ? '' : `, ${plots[0].unit}`}, ${!windows ? 'every second' : 'average of each 10 seconds'}`;
   const card = (i: number) => {
     if (view !== 'overview') return <Reading figure={unit.figures[view][i]} offline={offline} />;
     return [<LatestReadings unit={unit} />, <UnitStatus unit={unit} furthest={furthestName(unit)} />, <SensorGroups unit={unit} />][i];
@@ -82,14 +88,14 @@ export function Overview({ unit }: { unit: Unit }) {
         <section data-guide="score" className={`card frost in ${css.hero}`} style={vars({ '--i': 2 })}>
           <h2>{main}</h2>
           <div className={css.charts} role="group" aria-label="Chart view">
-            {CHARTS.map(([name, Icon]) => (
-              <button key={name} className="round plain" aria-pressed={chart === name} aria-label={name} title={name} onClick={() => setChart(name)}><Icon size={20} /></button>
+            {charts.map(([name, Icon]) => (
+              <button key={name} className="round plain" aria-pressed={name === (chart === 'Spectrum' && view !== 'vibration' ? 'Line' : chart)} aria-label={name} title={name} onClick={() => setChart(name)}><Icon size={20} /></button>
             ))}
           </div>
           {offline ? <p className={css.none}>{unit.lastTrial ? `No data from ${unit.id} since ${unit.lastTrial}` : `No data from ${unit.id} yet`}</p> : missing ? <p className={css.none}>{missing}</p> : <>
-            <div className={css.about}><p>{what}</p>{view === 'overview' && <ModelPicker />}{plots[0].lines.length > 1 && <Legend lines={plots[0].lines} />}</div>
+            <div className={css.about}><p>{what}</p>{view === 'overview' && <ModelPicker />}{!spectrum && plots[0].lines.length > 1 && <Legend lines={plots[0].lines} />}</div>
             <div className={css.plots}>
-              {chart === 'Table' ? <PlotTable key={view + unit.id} plots={plots} head={view === 'overview' ? 'Trial' : 'Time'} newestFirst={view === 'overview'} /> : plots.map(p => (
+              {spectrum ? (unit.spectrum ? <div><Spectrum key={unit.id} amp={unit.spectrum} /></div> : <p>No spectrum yet.</p>) : chart === 'Table' ? <PlotTable key={view + unit.id} plots={plots} head={view === 'overview' ? 'Trial' : 'Time'} newestFirst={view === 'overview'} /> : plots.map(p => (
                 <div key={p.title}>{plots.length > 1 && <h3>{p.title}</h3>}<Chart plot={p} bars={chart === 'Bars'} /></div>
               ))}
             </div>

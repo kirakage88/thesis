@@ -1,5 +1,6 @@
 import { Check, TriangleAlert } from 'lucide-react';
-import { type CSSProperties, useEffect, useSyncExternalStore } from 'react';
+import { type CSSProperties, useEffect, useState, useSyncExternalStore } from 'react';
+import { Spectrum } from '../shared/Spectrum';
 import { type LoggerApi, NODES, type Stage } from './api';
 import css from './logger.module.css';
 
@@ -7,8 +8,10 @@ const RUNNING: Stage[] = ['starting', 'recording', 'finishing', 'refetching'];
 
 /** The latest raw reading of each node, with no trial. Nothing is saved. */
 export function Live({ api }: { api: LoggerApi }) {
-  const { link, live, stage, checking, receiver } = useSyncExternalStore(api.subscribe, api.getState);
+  const { link, live, stage, checking, receiver, vibration } = useSyncExternalStore(api.subscribe, api.getState);
   const paused = checking || RUNNING.includes(stage);
+  const [error, setError] = useState('');
+  const shaking = link === 'ok' && !!vibration?.running;
 
   // The logger program reads the nodes only while this is being asked for.
   useEffect(() => {
@@ -42,6 +45,26 @@ export function Live({ api }: { api: LoggerApi }) {
           </section>
         );
       })}
+      {live.some(n => n.id === 3) && (
+        <section className={`card panel ${css.wide}`}>
+          <header>
+            <h2>Vibration check</h2>
+            <button className="button well" disabled={link !== 'ok' || (paused && !shaking)}
+              onClick={() => { setError(''); api.checkVibration(!shaking).catch((e: Error) => setError(e.message)); }}>
+              {shaking ? 'Stop' : 'Check vibration'}
+            </button>
+          </header>
+          <p className="small">Spectrum of the last 10 seconds, updated every second until you press Stop or leave this tab. Not a trial: nothing is saved.</p>
+          {error && <p role="alert">{error}</p>}
+          {vibration?.note && <p>{vibration.note}</p>}
+          {vibration && vibration.amp.length > 0
+            ? <>
+                <p>{shaking ? `${vibration.seconds} s` : 'Last check'} · RMS {vibration.rms?.toFixed(3)} m/s²</p>
+                <Spectrum amp={vibration.amp} />
+              </>
+            : shaking && !vibration?.note && <p>Collecting the first seconds…</p>}
+        </section>
+      )}
     </div>
   );
 }

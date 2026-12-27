@@ -22,6 +22,7 @@ import threading
 import time
 import traceback
 import webbrowser
+from collections import deque
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,6 +31,10 @@ from urllib.parse import parse_qs, urlsplit
 
 import trial_editor as te
 import trial_logger as tl
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "features"))
+from extract_features import RATE, WINDOW_S, spectrum  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 DIST = ROOT / "dashboards" / "dist"
@@ -223,12 +228,13 @@ class Recorder:
         self.heard_at = self.watched_at = time.monotonic()  # last line from the receiver, last check of the port
         self.live_until = 0
         self.live_current_thread = None
+        self.vibration_stop = threading.Event()
         last = tl.load_last_trial(args.base_out)
         self.last_incomplete = None if not last or last.get("complete", True) else last  # for the node check
         self.state = {"mode": mode, "stage": "setup", "progress": 0, "secondsLeft": tl.TRIAL_S, "message": None,
                       "problems": [], "setup": None, "saved": 0, "invalid": 0, "planned": tl.TRIALS_PER_VISIT,
                       "undoable": None, "refetch": None, "checking": False, "nodes": self.blank_nodes(),
-                      "receiver": "ok", "cutShort": False, "means": {},
+                      "receiver": "ok", "cutShort": False, "means": {}, "vibration": None,
                       "live": [{"id": n, "state": "waiting", "values": [], "signal": None, "note": ""} for n in args.nodes]}
         self.worker = threading.Thread(target=self.work, name="recorder")
         self.worker.start()
@@ -403,6 +409,8 @@ class Recorder:
         """The Live tab asks about once a second. Ignored while a job runs: the port is taken."""
         with self.changed:
             if self.busy:
+                if (self.state["vibration"] or {}).get("running"):
+                    self.live_until = time.monotonic() + self.live_hold_s  # the check goes on while the page asks
                 return
             if time.monotonic() >= self.live_until:  # a new visit to the tab: do not show old readings
                 for node in self.args.nodes:
@@ -411,6 +419,95 @@ class Recorder:
             if 2 in self.args.nodes and not (self.live_current_thread and self.live_current_thread.is_alive()):
                 self.live_current_thread = threading.Thread(target=self.follow_current, daemon=True)
                 self.live_current_thread.start()
+
+    # ---- the vibration spectrum on the Live tab, not a trial: nothing is saved (runs until stopped)
+    def check_vibration(self, on):
+        with self.changed:
+            if not on:
+                self.vibration_stop.set()
+                return
+            self.free(needs_unit=False)
+            if 3 not in self.args.nodes or isinstance(self.port, tl.NoPort):
+                raise Refused("The vibration node is not part of this run.")
+            if self.port_lost:
+                raise Refused("Plug the receiver in first.")
+            self.vibration_stop.clear()
+            self.live_until = time.monotonic() + self.live_hold_s
+            self.queue_job(self.vibration, vibration={"running": True, "seconds": 0, "rms": None, "peak": None,
+                                                      "amp": [], "note": ""})
+
+    def vibration(self):
+        """Start the nodes and, once a second, show their readings and the vibration spectrum of the last 10 s.
+        A node records for 60 s, so START is sent again until the page stops asking. Nothing is saved."""
+        window = WINDOW_S * RATE["vibration"]
+        counts_to_ms2 = 9.80665 / tl.COUNTS_PER_G  # the mean is removed, so no offset is needed
+        samples = deque(maxlen=window)
+        newest = {}  # node: (packet, when it came)
+        collected = 0
+        shown = carded = time.monotonic()
+
+        def show(**change):
+            self.update(vibration={**self.state["vibration"], **change})
+
+        def start():
+            trial_id = self.trial_id = (getattr(self, "trial_id", int(time.time())) % 60000) + 1
+            self.port.reset_input_buffer()
+            self.port.write(f"s {trial_id}\n".encode())
+            return trial_id, set(), time.monotonic()
+
+        try:
+            trial_id, seen, began = start()
+            while not self.vibration_stop.is_set() and not self.stop.is_set() and time.monotonic() < self.live_until:
+                d = tl.parse_data_line(self.port.readline().decode("ascii", "replace").strip())
+                now = time.monotonic()
+                if d and d["trial"] == trial_id:
+                    newest[d["node"]] = (d, now)
+                    if d["node"] == 3 and d["seq"] not in seen:
+                        seen.add(d["seq"])
+                        samples.extend(d["samples"])
+                        collected += len(d["samples"])
+                heard = newest[3][1] if 3 in newest else began
+                if len(seen) * tl.PER_PACKET[3] >= tl.TRIAL_S * RATE["vibration"] or now - max(heard, began) > 5:
+                    trial_id, seen, began = start()  # the 60 s are over, or the node went quiet: ask again
+                if now - carded >= 0.25:  # the cards, as often as the normal Live tab
+                    carded = now
+                    self.show_packets(newest, now)
+                if now - shown < 1:
+                    continue
+                shown = now
+                if 3 in newest and now - newest[3][1] > 5:
+                    samples.clear()
+                    show(note="No data from the vibration node. Is it on?")
+                elif len(samples) >= 2 * RATE["vibration"]:
+                    xyz = np.array(samples, float) * counts_to_ms2
+                    amp = spectrum(xyz, RATE["vibration"], window)
+                    rms = float(np.sqrt(((xyz - xyz.mean(axis=0)) ** 2).mean(axis=0).sum()))
+                    show(seconds=collected // RATE["vibration"], rms=rms, note="",
+                         peak=(int(np.argmax(amp)) + 1) / WINDOW_S, amp=[round(float(a), 5) for a in amp])
+                elif not samples and collected == 0 and now - began > 4:
+                    show(note="No data from the vibration node. Is it on?")
+            self.port.write(b"a\n")
+        finally:
+            show(running=False)
+
+    def show_packets(self, newest, now):
+        """The Live tab's cards during the vibration check, from the newest data packet of each node.
+        A packet holds several samples (ambient and airflow: one second), so they are stepped through as time passes."""
+        for node in self.args.nodes:
+            if node == 2 or node not in newest:  # the current node has its own thread, follow_current
+                continue
+            if now - newest[node][1] > 5:
+                self.set_live(node, {"state": "missing", "values": [], "signal": None, "note": "No reply"})
+                continue
+            d, came = newest[node]
+            values = list(d["samples"][min(len(d["samples"]) - 1, int((now - came) * tl.NODES[node][1]))])
+            if node == 1:
+                values += list(d["probes"][:3])
+            if node == 4:  # the data packets carry no sensor voltage
+                view = {"state": "ok", "values": [["Airspeed", f"{values[0]:.2f} m/s"]], "signal": d["rssi"], "note": ""}
+            else:
+                view = live_view(node, (None, d["rssi"], None, values), [])
+            self.set_live(node, view)
 
     def follow_current(self):
         """Its own thread: asking Supabase can take seconds and must not hold up the receiver or a Start."""
@@ -827,6 +924,7 @@ class Handler(BaseHTTPRequestHandler):
                    "/api/check": recorder.check,
                    "/api/acknowledge": recorder.acknowledge,
                    "/api/live": recorder.watch_live,
+                   "/api/vibration": lambda: recorder.check_vibration(bool(data.get("on"))),
                    "/api/edit/preview": lambda: recorder.edit_preview(data),
                    "/api/edit/save": lambda: recorder.edit_save(data),
                    "/api/edit/invalidate": lambda: recorder.edit_invalidate(data)}.get(urlsplit(self.path).path)

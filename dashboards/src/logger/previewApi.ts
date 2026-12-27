@@ -52,6 +52,10 @@ export function createPreviewApi(seconds = 5): LoggerApi {
         { id: 4, state: 'ok', signal: -54, note: '', values: [['Airspeed', '4.10 m/s'], ['Sensor', '0.350 V']] },
       ] });
     },
+    async checkVibration(on) {
+      const amp = Array.from({ length: 500 }, (_, i) => 0.002 + 0.001 * Math.abs(Math.sin(i * 1.7)) + (i === 199 ? 0.06 : 0));
+      set({ vibration: on ? { running: true, seconds: 12, rms: 0.045, peak: 20, amp, note: '' } : state.vibration && { ...state.vibration, running: false } });
+    },
     async getUnits() { return ['AC-07']; },
     async getSetup(unit) {
       const values = { ...SAMPLE, unit_id: unit };

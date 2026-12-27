@@ -153,8 +153,9 @@ class FakeReceiver:
                 probes[self.dead_probe] = math.nan
             return struct.pack(f"<{len(values)}f", *values) + struct.pack("<fffi", *probes.values(), seq * 1000 + 400)
         if node == 3:
-            values = [0 if self.frozen_vibration else round(r(0, 60) - 8192 * (axis == 0))
-                      for _ in range(count) for axis in range(3)]
+            values = [0 if self.frozen_vibration else  # noise, gravity on X and a pretend 20 Hz blower on Z
+                      round(r(0, 60) - 8192 * (axis == 0) + 150 * math.sin(2 * math.pi * 20 * (seq * count + i) / rate) * (axis == 2))
+                      for i in range(count) for axis in range(3)]
         else:
             values = [max(0.0, 4 + r(0, .3)) for _ in range(count)]
         return struct.pack(f"<{len(values)}{code}", *values)

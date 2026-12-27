@@ -119,6 +119,14 @@ def slope(values, rate):
     return float(np.polyfit(t[good], values[good], 1)[0])
 
 
+def spectrum(xyz, rate, length):
+    """Amplitude of the three axes combined, at k * rate / length Hz for k = 1 .. length / 2 (0 Hz left out).
+    For display only: the features below take their peak frequency from their own FFT."""
+    xyz = xyz - xyz.mean(axis=0)
+    power = (np.abs(np.fft.rfft(xyz, n=length, axis=0)) ** 2).sum(axis=1)
+    return 2 * np.sqrt(power[1:]) / len(xyz)
+
+
 def vibration_features(xyz, rate):
     """xyz: (samples, 3) in m/s^2. Returns (rms, excess kurtosis, peak frequency in Hz)."""
     if np.isnan(xyz).any():

@@ -16,9 +16,11 @@ export interface Minute { unit_id: string; model_id: number; minute: string; sco
 export interface Model { id: number; name: string; lowest_healthy: number; alert_limit: number }
 export interface Feature { name: string; sensor_group: Group; healthy_mean: Value; healthy_sd: Value; usual_low: Value; usual_high: Value }
 export interface Alert { id: string; unit_id: string; model_id: number; sensor_group: Group; started_at: string; ended_at: string | null; highest_score: number }
+export interface Spectrum { unit_id: string; measured_at: string; amp: number[] }
 export interface Rows {
   units: { id: string }[]; models: Model[]; features: Feature[]; seen: { unit_id: string; measured_at: string; simulated?: boolean }[];
   readings: Reading[]; windows: Window[]; scores: Score[]; minutes: Minute[]; alerts: Alert[];
+  spectra: Spectrum[];
 }
 
 const READING_KEYS = ['room_temp', 'humidity', 'inlet_temp', 'outlet_temp', 'coil_temp', 'current_amps', 'vibration', 'air_speed'] as const;
@@ -37,7 +39,7 @@ function merge<T>(old: T[], more: T[], id: (row: T) => string, time: (row: T) =>
   const from = time(all[all.length - 1]) - keep;
   return all.filter(r => time(r) >= from);
 }
-const EMPTY: Rows = { units: [], models: [], features: [], seen: [], readings: [], windows: [], scores: [], minutes: [], alerts: [] };
+const EMPTY: Rows = { units: [], models: [], features: [], seen: [], readings: [], windows: [], scores: [], minutes: [], alerts: [], spectra: [] };
 
 /** Keeps the rows that arrived, and makes the pages' data from them for one model. */
 export function createCloud() {
@@ -60,6 +62,7 @@ export function createCloud() {
         scores: merge(rows.scores, more.scores ?? [], r => `${r.unit_id}${ms(r.started_at)}/${r.model_id}`, r => ms(r.started_at), TRIALS * MINUTE),
         minutes: merge(rows.minutes, more.minutes ?? [], r => `${r.unit_id}${ms(r.minute)}/${r.model_id}`, r => ms(r.minute)),
         alerts: merge(rows.alerts, more.alerts ?? [], r => r.id, r => ms(r.started_at)),
+        spectra: merge(rows.spectra, more.spectra ?? [], r => r.unit_id, r => ms(r.measured_at)),
       };
       for (const { unit_id: id, measured_at } of [...(newest.size ? [] : more.seen ?? []), ...(whole ? more.seen ?? [] : []), ...more.readings ?? []]) {
         const time = ms(measured_at), before = newest.get(id);
@@ -114,6 +117,7 @@ export function createCloud() {
           id, status: !live ? 'offline' : !scored ? 'unscored' : value > LIMIT ? 'alert' : 'normal', idle: !live,
           lastTrial: last === undefined ? '' : live ? clock(new Date(last)) : moment(new Date(last)),
           history, scores: history.slice(-TRIALS).map(t => t.score), distance, channels, figures,
+          spectrum: rows.spectra.find(s => s.unit_id === id)?.amp,
           ...(live && { live: {
             time: new Date(last), at: recent.map(s => Math.min(0, Math.round((ms(s.started_at) + 10_000 - last) / 1000))),
             main: recent.map(s => scale(s.minute_score)), raw: recent.map(s => scale(s.window_score)),
@@ -157,6 +161,8 @@ async function getAll<T>(query: string) {
   }
   return all;
 }
+/** A database made before 2026-12-27 has no spectra: the rest of the page must still work. */
+const spectra = () => get<Spectrum>('spectra?select=unit_id,measured_at,amp').catch((): Spectrum[] => []);
 const since = (time: number) => encodeURIComponent(new Date(time).toISOString());
 
 export async function loadAll(): Promise<Rows> {
@@ -166,12 +172,13 @@ export async function loadAll(): Promise<Rows> {
     getAll<Minute>(`minute_scores?select=*&minute=gte.${since(Date.now() - 359 * 86_400_000)}&order=minute.desc,unit_id,model_id`),
   ]);
   const last = Math.max(0, ...seen.map(s => ms(s.measured_at)));
-  const [readings, windows, scores] = await Promise.all([
+  const [readings, windows, scores, shakes] = await Promise.all([
     getAll<Reading>(`readings?select=*&measured_at=gte.${since(last - MINUTE)}&order=measured_at,unit_id`),
     getAll<Window>(`windows?select=*&started_at=gte.${since(last - TRIALS * MINUTE)}&order=started_at,unit_id`),
     getAll<Score>(`window_scores?select=*&started_at=gte.${since(last - TRIALS * MINUTE)}&order=started_at,unit_id,model_id`),
+    spectra(),
   ]);
-  return { units, models, features, seen, alerts, minutes, readings, windows, scores };
+  return { units, models, features, seen, alerts, minutes, readings, windows, scores, spectra: shakes };
 }
 /** What is new. Rows may arrive a little late, so it looks back a few seconds. */
 export async function loadNew(have: Rows, whole: boolean): Promise<Partial<Rows>> {
@@ -179,14 +186,15 @@ export async function loadNew(have: Rows, whole: boolean): Promise<Partial<Rows>
   const readings = get<Reading>(`readings?select=*&measured_at=gt.${last([...have.seen, ...have.readings].map(r => r.measured_at), 5000)}&order=measured_at.desc`);
   if (!whole) return { readings: await readings };
   const windowsFrom = last(have.windows.length ? have.windows.map(w => w.started_at) : have.seen.map(s => s.measured_at), 30_000);
-  const [seen, windows, scores, minutes, alerts] = await Promise.all([
+  const [seen, windows, scores, minutes, alerts, shakes] = await Promise.all([
     get<Rows['seen'][0]>('last_seen?select=*'),
     get<Window>(`windows?select=*&started_at=gt.${windowsFrom}&order=started_at.desc`),
     get<Score>(`window_scores?select=*&started_at=gt.${windowsFrom}&order=started_at.desc`),
     get<Minute>(`minute_scores?select=*&minute=gte.${last(have.minutes.length ? have.minutes.map(m => m.minute) : have.seen.map(s => s.measured_at), 2 * MINUTE)}&order=minute.desc`),
     get<Alert>('alerts?select=*&order=started_at.desc&limit=20'),
+    spectra(),
   ]);
-  return { readings: await readings, seen, windows, scores, minutes, alerts };
+  return { readings: await readings, seen, windows, scores, minutes, alerts, spectra: shakes };
 }
 
 let again = false; // everything has to be loaded again

@@ -1,7 +1,7 @@
 // Made-up numbers for looking at the layout. The unit names are real (documents/floorplan/), the values are not:
 // nothing here was measured. source.ts hands them to the pages.
 import type { Status } from '../shared/status';
-import { arrange, type Channel, type Data, daysTo, type Figure, furthest, type Group, GROUPS, LIMIT, mean, moment, type Notice, type Unit } from './data';
+import { arrange, type Channel, type Data, daysTo, type Figure, furthest, type Group, GROUPS, LIMIT, mean, moment, type Notice, pretendSpectrum, type Unit } from './data';
 
 const NORMAL = {
   room: 26.4, humidity: 52, inlet: 25.6, outlet: 14.4, coil: 11.2, current: 4.62, currentNoise: 0.035, currentSlope: 0.02,
@@ -85,7 +85,7 @@ function build({ id, status, score, past, distance, change }: Recipe, seed: numb
     return { time: t, score: recent >= 0 ? scores[recent] : 0.4 + warm * 0.12 + (raised ? 0.72 : ofDay) + (older() - 0.5) * 0.24 };
   });
   return {
-    id, status, lastTrial: moment(time), channels, history, scores,
+    id, status, lastTrial: moment(time), channels, history, scores, spectrum: pretendSpectrum(at.vibration, at.peak),
     distance: Object.fromEntries((Object.keys(GROUPS) as Group[]).map((g, i) => [g, distance[i]])) as Unit['distance'],
     figures: {
       ambient: [figure(room, NORMAL.room, '°C', 1, [24, 29]), figure(humidity, NORMAL.humidity, '%', 0, [42, 62])],

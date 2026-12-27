@@ -29,7 +29,7 @@ for folder in ("logger", "features", "demo"):
     sys.path.insert(0, str(HERE.parent / folder))
 import trial_logger as tl  # noqa: E402
 from extract_features import FEATURE_COLUMNS as FEATURES  # noqa: E402
-from extract_features import Skip, linear, load_config, mean_std, slope, vibration_features  # noqa: E402
+from extract_features import Skip, linear, load_config, mean_std, slope, spectrum, vibration_features  # noqa: E402
 
 REAL = ROOT / "experiment" / "features"
 SECRETS = HERE / "supabase_secrets.json"
@@ -62,7 +62,7 @@ def number(x):
 # ---------------------------------------------------------------- the database
 class Supabase:
     """Writes rows in the background and in order. Without internet the rows wait here and are sent later."""
-    KEYS = {"readings": "unit_id,measured_at", "windows": "unit_id,started_at", "scores": "window_id,model_id"}  # others: id
+    KEYS = {"readings": "unit_id,measured_at", "windows": "unit_id,started_at", "scores": "window_id,model_id", "spectra": "unit_id"}  # others: id
 
     def __init__(self, url, key, limit=20_000):
         self.url, self.key = url.rstrip("/"), key
@@ -124,7 +124,9 @@ class Supabase:
         if not batch:
             return 0
         # the same alert may wait here twice, and one request must not hold a row twice
-        self.save(table, list({r["id"]: r for r in batch}.values()) if table == "alerts" else batch)
+        # the same holds for a unit's spectrum, of which only the newest is kept
+        one = {"alerts": "id", "spectra": "unit_id"}.get(table)
+        self.save(table, list({r[one]: r for r in batch}.values()) if one else batch)
         with self.changed:
             for _ in batch:
                 self.rows.popleft()
@@ -255,6 +257,11 @@ class Recording:
     def ms2(self, counts):
         v = self.cfg["vibration"]
         return counts / v["counts_per_g"] * v["g"] - [v["offsets_ms2"][a] for a in ("ax", "ay", "az")]
+
+    def spectrum(self, w):
+        """The vibration spectrum of window w, 0.1 to 50 Hz, or None without all its samples. Only for the page."""
+        shake = self.samples(3, w * 10, 10)
+        return None if shake is None else [round(float(a), 5) for a in spectrum(self.ms2(shake), 100, 1000)]
 
     def reading(self, s):
         """The means of second s; NaN for a sensor that sent nothing."""
@@ -448,6 +455,9 @@ class Live:
                 continue
             window = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{self.unit}/{ms}"))
             self.put("windows", [{"id": window, "unit_id": self.unit, "started_at": iso(ms), **{k: number(v) for k, v in row.items()}}])
+            amp = recording.spectrum((ms - recording.start_ms) // 10_000)
+            if amp:
+                self.put("spectra", [{"unit_id": self.unit, "measured_at": iso(ms), "amp": amp}])
             scores, alerts = self.scores.add(ms, window, row) if self.scores else ([], [])
             if scores:
                 self.put("scores", scores)

@@ -10,6 +10,7 @@ While it runs, type a number and Enter: 1 ambient, 2 thermal, 3 current, 4 vibra
 0 = everything normal, q = stop. The numbers come from the same generator as the demo of the defense.
 """
 import argparse
+import math
 import queue
 import sys
 import threading
@@ -22,6 +23,13 @@ from demo_server import GROUPS, SOURCE, UNITS, Demo
 from live_dashboard import FEATURES, READINGS, iso, number
 
 SIMULATED = {"simulated": True}
+
+
+def pretend_spectrum(rms, peak):
+    """MADE UP, like everything here: a floor and one peak with this strength at this frequency, 0.1 to 50 Hz."""
+    top = rms * 2 ** 0.5
+    return [round(float(top * (0.03 + 0.02 * abs(math.sin(1.7 * k)) + 0.95 * math.exp(-((k / 10 - peak) / 0.25) ** 2))), 5)
+            for k in range(1, 501)]
 
 
 class Simulation:
@@ -43,6 +51,8 @@ class Simulation:
         start, features = ms - 9000, dict(zip(FEATURES, self.demo.windows[-1][self.place]))
         window = str(uuid.uuid5(uuid.NAMESPACE_URL, f"simulated/{self.unit}/{start}"))
         self.put("windows", [{"id": window, "unit_id": self.unit, "started_at": iso(start), **SIMULATED, **{k: number(v) for k, v in features.items()}}])
+        self.put("spectra", [{"unit_id": self.unit, "measured_at": iso(start), **SIMULATED,
+                              "amp": pretend_spectrum(features["vib_rms"], features["vib_peak_freq"])}])
         scores, alerts = self.scores.add(start, window, features)
         self.put("scores", scores)
         self.send_alerts(alerts)
@@ -104,7 +114,7 @@ def main():
     for _ in range(args.minutes * 60):
         sim.advance(ms)
         ms += 1000
-    for table in ("readings", "windows", "scores", "alerts"):  # together, so that they go out in a few requests
+    for table in ("readings", "windows", "spectra", "scores", "alerts"):  # together, so that they go out in a few requests
         base.put(table, [r for t, some in rows if t == table for r in some])
     sim.put = base.put
     base.start()

@@ -32,10 +32,16 @@ export interface Unit {
   distance: Record<Group, number>;
   channels: Record<Group, Channel[]>;
   figures: Record<Group, Figure[]>;
+  /** Vibration spectrum of 10 s: m/s² at 0.1, 0.2 … 50 Hz. Missing when none was sent. */
+  spectrum?: number[];
   /** Only while data arrives every second: its last scores. `raw` covers 10 s, `main` is the score.
    *  `at`: seconds before `time`, 0 or less; without it there is one score every second. */
   live?: { time: Date; main: number[]; raw: number[]; at?: number[] };
 }
+
+/** A MADE-UP spectrum for the pages with made-up numbers: a floor and one peak at `peak` Hz. */
+export const pretendSpectrum = (rms: number, peak: number) => Array.from({ length: 500 }, (_, i) =>
+  rms * Math.SQRT2 * (0.03 + 0.02 * Math.abs(Math.sin(1.7 * i)) + 0.95 * Math.exp(-((((i + 1) / 10 - peak) / 0.25) ** 2))));
 
 /** Leaves out what is missing (NaN); NaN when nothing is left. */
 export const mean = (v: number[]) => { const have = v.filter(Number.isFinite); return have.reduce((a, b) => a + b, 0) / have.length; };

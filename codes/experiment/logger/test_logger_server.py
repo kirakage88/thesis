@@ -777,6 +777,35 @@ class Live(ServerTest):
         self.assertEqual(self.state()["receiver"], "lost")
 
 
+class VibrationCheck(ServerTest):
+    def test_spectrum_shows_the_pretend_blower_and_saves_nothing(self):
+        before = sorted(Path(self.recorder.args.base_out).rglob("*"))
+        self.assertEqual(self.post("/api/vibration", body='{"on": true}')[0], 200)
+        self.assertEqual(self.post("/api/vibration", body='{"on": true}')[0], 409)  # busy
+        seen = None
+        for _ in range(100):
+            self.post("/api/live")  # the page keeps asking while the Live tab is open
+            seen = self.recorder.state["vibration"]
+            if seen["amp"]:
+                break
+            time.sleep(0.1)
+        self.assertEqual((len(seen["amp"]), seen["peak"]), (500, 20.0))
+        for _ in range(120):  # 12 s here is 120 s for the pretend nodes: past their 60 s, so START went out again
+            self.post("/api/live")
+            time.sleep(0.1)
+        later = self.recorder.state
+        self.assertTrue(later["vibration"]["running"])
+        self.assertGreater(later["vibration"]["seconds"], 70)
+        self.assertEqual([n["state"] for n in later["live"] if n["id"] != 2], ["ok", "ok", "ok"])
+        self.post("/api/vibration", body='{"on": false}')
+        for _ in range(50):
+            if not self.recorder.busy:
+                break
+            time.sleep(0.1)
+        self.assertFalse(self.recorder.state["vibration"]["running"])
+        self.assertEqual(sorted(Path(self.recorder.args.base_out).rglob("*")), before)
+
+
 class RealPort(unittest.TestCase):
     def test_starts_without_the_receiver(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):

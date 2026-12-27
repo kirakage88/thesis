@@ -1,7 +1,7 @@
 // Demo mode (`/dashboard/?demo`): turns the messages of the demo program into what the pages show, once a second.
 import { followDemo, type Hello, type Tick } from '../shared/demoFeed';
 import { ONLINE } from '../shared/online';
-import { arrange, type Channel, clock, type Data, type Figure, type Group, LIMIT, type Notice, type Trial, type Unit } from './data';
+import { arrange, type Channel, clock, type Data, type Figure, type Group, LIMIT, type Notice, pretendSpectrum, type Trial, type Unit } from './data';
 import { FIGURES, KEYS, READINGS, share } from './kinds';
 import { chosenModel, onModel } from './model';
 import { sampleData } from './sample';
@@ -58,6 +58,7 @@ export function createLive(first: Hello) {
             return { unit, digits, value: f[i] * times, usual: [usual[0], usual[1]], trials: [...before.f.map(v => v[i] * times), f[i] * times] };
           }),
           live: { time, main: k.main.map(v => v[model]), raw: k.raw.map(v => v[model]) },
+          spectrum: pretendSpectrum(f[9], f[11]), // the demo program sends the strength and the peak only
         };
       });
       const byId = new Map(units.map(u => [u.id, u]));

@@ -22,6 +22,9 @@ export interface NodeView {
 /** One node on the Live tab: raw readings, as [label, text]. */
 export interface LiveNode { id: NodeId; state: 'waiting' | 'ok' | 'missing'; values: [string, string][]; signal: number | null; note: string }
 
+/** The vibration check on the Live tab. amp is the spectrum of the last 10 s, 0.1 Hz apart, up to 50 Hz. */
+export interface Vibration { running: boolean; seconds: number; rms: number | null; peak: number | null; amp: number[]; note: string }
+
 /** The names are the ones saved in metadata.json. */
 export interface Setup {
   unit_id: string; unit_type: string; visit_id: string; phase: string; fault_type: string;
@@ -52,6 +55,7 @@ export interface LoggerState {
   receiver: Receiver;
   cutShort: boolean; // a trial was cut short and the researcher has not seen that yet
   live: readonly LiveNode[];
+  vibration: Vibration | null; // null: not checked yet
 }
 
 /** A command that cannot be done rejects with a message for the page. */
@@ -65,6 +69,7 @@ export interface LoggerApi {
   checkNodes(): Promise<void>;
   acknowledge(): Promise<void>;
   watchLive(): Promise<void>; // the Live tab calls it about once a second
+  checkVibration(on: boolean): Promise<void>;
   getUnits(): Promise<string[]>;
   getSetup(unit: string): Promise<SetupOptions>;
   saveSetup(setup: Setup): Promise<void>;
@@ -75,4 +80,5 @@ export const EMPTY: LoggerState = {
   nodes: ([1, 2, 3, 4] as const).map(id => ({ id, state: 'unknown' })),
   problems: [], message: null, undoable: null, refetch: null, checking: false, receiver: 'ok', cutShort: false,
   live: ([1, 2, 3, 4] as const).map(id => ({ id, state: 'waiting', values: [], signal: null, note: '' })),
+  vibration: null,
 };
