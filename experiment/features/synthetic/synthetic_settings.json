@@ -18,24 +18,32 @@
     "vib_peak_freq": 1.0,
     "airflow_mean": 0.2
   },
-  "fault_effects": {
+  "fault_effects_in_healthy_sd": {
     "blocked_return_air": {
-      "outlet_temp_mean": -1.2,
-      "coil_temp_mean": -1.5,
-      "current_mean": -0.15,
-      "airflow_mean": -0.25
+      "inlet_temp_mean": 0.85,
+      "outlet_temp_mean": -1.7,
+      "coil_temp_mean": -1.7,
+      "inlet_temp_std": 1.7,
+      "outlet_temp_std": 1.7,
+      "coil_temp_std": 1.7,
+      "delta_t_std": 1.7,
+      "current_mean": -1.7,
+      "current_std": 1.7,
+      "current_slope": 1.7
     },
     "reduced_fan_speed": {
-      "outlet_temp_mean": -1.8,
-      "coil_temp_mean": -2.0,
-      "current_mean": -0.25,
-      "airflow_mean": -0.4,
-      "vib_rms": -0.04,
-      "vib_peak_freq": -6.0
+      "airflow_mean": -1.6,
+      "airflow_std": 1.6,
+      "current_mean": -1.7,
+      "current_std": 1.7,
+      "current_slope": 1.7
     },
     "loose_front_panel": {
-      "vib_rms": 0.06,
-      "vib_kurtosis": 1.0
+      "vib_rms": 1.1,
+      "vib_kurtosis": 1.1,
+      "vib_peak_freq": 1.1,
+      "airflow_mean": -1.6,
+      "airflow_std": 1.6
     }
   }
 }

@@ -46,12 +46,13 @@ class Synthetic(unittest.TestCase):
         np.testing.assert_allclose(reference[:, 0, 0], [29, 30, 29, 30])
 
     def test_fault_only_in_post(self):
-        def change(table, fault):
-            t = table[table.fault_type == fault].groupby("phase").vib_rms.mean()
-            return t["post"] - t["pre"]
-        self.assertAlmostEqual(change(self.data["injected"], "loose_front_panel"), 0.06, delta=0.005)
-        none = ms.build(self.reference, strength=0)["injected"]
-        self.assertAlmostEqual(change(none, "loose_front_panel"), 0, delta=0.005)
+        def change(data, fault):
+            t = data["injected"]
+            t = t[t.fault_type == fault].groupby("phase").vib_rms.mean()
+            return (t["post"] - t["pre"]) / data["healthy"].vib_rms.std()
+        self.assertAlmostEqual(change(self.data, "loose_front_panel"), 1.1, delta=0.2)
+        self.assertAlmostEqual(change(self.data, "blocked_return_air"), 0, delta=0.2)
+        self.assertAlmostEqual(change(ms.build(self.reference, strength=0), "loose_front_panel"), 0, delta=0.2)
 
 
 if __name__ == "__main__":

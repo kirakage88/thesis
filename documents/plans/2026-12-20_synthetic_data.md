@@ -25,3 +25,13 @@ Changed 2026-12-23 (the visit 1 trials used before no longer exist). `experiment
 ## Done when
 
 The tests pass, row counts match the design, columns match the extractor, and `--strength 0` leaves post equal in distribution to pre.
+
+## Change 2026-12-28: ideal fault case (asked by the researcher)
+
+Made-up data with deliberately clear faults, to check the scripts on a case where detection should work.
+Each fault shifts two sensor groups (blocked return: thermal + current; reduced fan: airflow + current;
+loose panel: vibration + airflow) so that their mean H1 |z| is about 2 to 3 times that of the healthy and
+pre-injection trials (single units range from about 1.75 to 3.5). Effects are in healthy SDs
+(`FAULT_EFFECTS`), replacing the raw-unit effects above. Injected units are offset less (0.35 of a unit,
+0.2 of a visit) so that pre-injection looks healthy. The effect sizes are chosen, not predicted: results
+from this data say nothing about real detection.

@@ -23,14 +23,22 @@ MANILA = timezone(timedelta(hours=8))
 UNIT_SD = {"ambient_temp_mean": 1.0, "ambient_rh_mean": 4.0, "inlet_temp_mean": 1.2, "outlet_temp_mean": 1.2,
            "coil_temp_mean": 1.0, "current_mean": 0.5, "vib_rms": 0.02, "vib_kurtosis": 0.1,
            "vib_peak_freq": 1.0, "airflow_mean": 0.2}
-# Effect of each fault at strength 1 (assumed), added to the post-phase windows.
+# Effect of each fault at strength 1, added to the post-phase windows, in healthy SDs of the feature.
+# Made to be an ideal, clearly detectable case: each fault shifts two sensor groups so that their mean |z|
+# (the H1 score) is about 1.5 to 3 times that of the healthy and pre-injection trials. delta_t_mean follows
+# from inlet and outlet.
+THERMAL = {"inlet_temp_mean": 0.85, "outlet_temp_mean": -1.7, "coil_temp_mean": -1.7, "inlet_temp_std": 1.7,
+           "outlet_temp_std": 1.7, "coil_temp_std": 1.7, "delta_t_std": 1.7}
+CURRENT = {"current_mean": -1.7, "current_std": 1.7, "current_slope": 1.7}
+VIBRATION = {"vib_rms": 1.1, "vib_kurtosis": 1.1, "vib_peak_freq": 1.1}  # smaller: its usual z is smaller
+AIRFLOW = {"airflow_mean": -1.6, "airflow_std": 1.6}
 FAULT_EFFECTS = {
-    "blocked_return_air": {"outlet_temp_mean": -1.2, "coil_temp_mean": -1.5, "current_mean": -0.15,
-                           "airflow_mean": -0.25},
-    "reduced_fan_speed": {"outlet_temp_mean": -1.8, "coil_temp_mean": -2.0, "current_mean": -0.25,
-                          "airflow_mean": -0.40, "vib_rms": -0.04, "vib_peak_freq": -6.0},
-    "loose_front_panel": {"vib_rms": 0.06, "vib_kurtosis": 1.0},
+    "blocked_return_air": {**THERMAL, **CURRENT},
+    "reduced_fan_speed": {**AIRFLOW, **CURRENT},
+    "loose_front_panel": {**VIBRATION, **AIRFLOW},
 }
+# Offsets of the injected units, as a share of a healthy unit's, so that pre-injection looks healthy.
+INJECTED_UNIT, INJECTED_VISIT = 0.35, 0.2
 
 
 def load_reference(path):
@@ -56,9 +64,9 @@ def offsets(rng, scale):
     return np.array([rng.normal(0, UNIT_SD.get(c, 0) * scale) for c in FEATURE_COLUMNS])
 
 
-def make_trial(rng, mean, residuals, shift):
-    """Six windows: baseline + shift + the residuals of one random reference trial."""
-    x = pd.DataFrame(mean + shift + residuals[rng.integers(len(residuals))], columns=FEATURE_COLUMNS)
+def make_trial(rng, mean, residuals, shift, effect=0):
+    """Six windows: baseline + shift + the residuals of one random reference trial + the fault effect."""
+    x = pd.DataFrame(mean + shift + residuals[rng.integers(len(residuals))] + effect, columns=FEATURE_COLUMNS)
     x["delta_t_mean"] = x["inlet_temp_mean"] - x["outlet_temp_mean"]
     for c in FEATURE_COLUMNS:
         if c.endswith("_std") or c in ("airflow_mean", "current_mean", "vib_rms", "vib_peak_freq"):
@@ -69,11 +77,11 @@ def make_trial(rng, mean, residuals, shift):
     return x
 
 
-def visit_rows(rng, mean, residuals, shift, info, start, first_trial=0):
+def visit_rows(rng, mean, residuals, shift, info, start, first_trial=0, effect=0):
     rows = []
     for k in range(TRIALS):
         when = (start + timedelta(seconds=70 * (first_trial + k))).astimezone(timezone.utc)
-        x = make_trial(rng, mean, residuals, shift)
+        x = make_trial(rng, mean, residuals, shift, effect)
         x = x.assign(**info, window_index=range(6), timestamp=when.isoformat(),
                      trial_id=f"{info['unit_id']}/syn_{when:%Y%m%d_%H%M%S}")
         if info["unit_type"] == "injected":
@@ -99,18 +107,19 @@ def build(reference, strength=1.0, visits=2, seed=1):
             start = datetime(2027, 1, 4 + v, 7, 0, tzinfo=MANILA) + timedelta(minutes=35 * slot)
             healthy += visit_rows(rng, mean, residuals, unit_shift[u] + offsets(rng, 0.5), info, start)
 
+    sd = pd.concat(healthy)[FEATURE_COLUMNS].std(ddof=1).to_numpy()
     injected = []
     for u in range(INJECTED_UNITS):
-        unit = offsets(rng, 1.0)
+        unit = offsets(rng, INJECTED_UNIT)
         for f, fault in enumerate(FAULTS):
-            visit = unit + offsets(rng, 0.5)
-            effect = np.array([FAULT_EFFECTS[fault].get(c, 0) * strength for c in FEATURE_COLUMNS])
+            visit = unit + offsets(rng, INJECTED_VISIT)
+            effect = sd * [FAULT_EFFECTS[fault].get(c, 0) * strength for c in FEATURE_COLUMNS]
             start = datetime(2026, 12, 22 + u, 9 + 2 * f, 0, tzinfo=MANILA)
             for p, phase in enumerate(PHASES):
                 info = {**common, "unit_id": f"INJ-SYN{u + 1}", "unit_type": "injected", "visit_id": f + 1,
                         "phase": phase, "fault_type": fault, "location": "residential"}
-                shift = visit + (effect if phase == "post" else 0)
-                injected += visit_rows(rng, mean, residuals, shift, info, start, first_trial=p * (TRIALS + 5))
+                injected += visit_rows(rng, mean, residuals, visit, info, start, first_trial=p * (TRIALS + 5),
+                                       effect=effect if phase == "post" else 0)
 
     return {kind: pd.concat(rows, ignore_index=True)[META_COLUMNS + FEATURE_COLUMNS]
             for kind, rows in (("healthy", healthy), ("injected", injected))}
@@ -132,7 +141,7 @@ def main():
         table.to_csv(out / f"{kind}_windows.csv", index=False)
         print(f"{kind}: {len(table)} windows, {table.trial_id.nunique()} trials, {table.unit_id.nunique()} units")
     settings = {"SYNTHETIC": True, **vars(args), "reference_trials": len(reference),
-                "unit_sd": UNIT_SD, "fault_effects": FAULT_EFFECTS}
+                "unit_sd": UNIT_SD, "fault_effects_in_healthy_sd": FAULT_EFFECTS}
     (out / "synthetic_settings.json").write_text(json.dumps(settings, indent=2))
     print(f"Saved in {out}")
 
