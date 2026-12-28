@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 import h2
+import tuning
 from models import MODELS, autoencoder
 
 autoencoder.EPOCHS = 3  # speed only
@@ -127,13 +128,26 @@ class H2Test(unittest.TestCase):
                 first, second = (pd.read_csv(r.work / f"C_{name}_injected_scores.csv") for r in (a, b))
                 np.testing.assert_allclose(first.score, second.score)
 
-    def test_whole_run(self):  # H2b needs the tuned run too: see test_tuning
+    def test_whole_run(self):  # one command: eight candidates. H2b: see test_tuning
         make(self.root / "a")
-        out = self.root / "a" / "results"
-        common = ["--set", "synthetic", "--yes", "--features", str(self.root / "a"), "--results", str(out)]
-        quiet(*common)
-        self.assertEqual(len(pd.read_csv(out / "h2a_wilcoxon.csv")), 12)
-        auc = pd.read_csv(out / "h2a_auc.csv")
+        results = self.root / "a" / "results"
+        common = ["--set", "synthetic", "--yes", "--features", str(self.root / "a"),
+                  "--results", str(results / "original")]
+        grid = dict(tuning.GRID)
+        tuning.GRID.update({n: g[:2] for n, g in grid.items()})  # speed only
+        try:
+            quiet(*common)
+        finally:
+            tuning.GRID.update(grid)
+        tests = pd.read_csv(results / "combined" / "h2a_wilcoxon.csv")
+        self.assertEqual(len(tests), 24)
+        self.assertEqual(tests.model.nunique(), 8)
+        # Holm over all 24 at once: the smallest p-value is multiplied by 24
+        first = tests.loc[tests.p.idxmin()]
+        self.assertAlmostEqual(first.p_holm, min(1.0, 24 * first.p))
+        self.assertEqual(len(pd.read_csv(results / "combined" / "h2a_summary.csv")), 8)
+        self.assertIn("H2a:", (results / "combined" / "h2a_results.txt").read_text())
+        auc = pd.read_csv(results / "combined" / "h2a_auc.csv")
         self.assertTrue((auc[auc.unit_id == "pooled"].auc > 0.8).all())
 
 

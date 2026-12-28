@@ -50,9 +50,18 @@ class Synthetic(unittest.TestCase):
             t = data["injected"]
             t = t[t.fault_type == fault].groupby("phase").vib_rms.mean()
             return (t["post"] - t["pre"]) / data["healthy"].vib_rms.std()
-        self.assertAlmostEqual(change(self.data, "loose_front_panel"), 1.1, delta=0.2)
+        self.assertAlmostEqual(change(self.data, "blower_imbalance"), 14, delta=2)
         self.assertAlmostEqual(change(self.data, "blocked_return_air"), 0, delta=0.2)
-        self.assertAlmostEqual(change(ms.build(self.reference, strength=0), "loose_front_panel"), 0, delta=0.2)
+        self.assertAlmostEqual(change(ms.build(self.reference, strength=0), "blower_imbalance"), 0, delta=0.2)
+
+    def test_imbalance_is_vibration_only_and_above_4_sd(self):
+        h, i = self.data["healthy"], self.data["injected"]
+        z = (i[FEATURE_COLUMNS] - h[FEATURE_COLUMNS].mean()).abs() / h[FEATURE_COLUMNS].std()
+        imbalance = i.fault_type == "blower_imbalance"
+        vibration = z[["vib_rms", "vib_kurtosis", "vib_peak_freq"]].mean(axis=1)
+        post = imbalance & (i.phase == "post")
+        self.assertGreater(vibration[post].groupby(i.trial_id[post]).median().min(), 4)
+        self.assertEqual(set(ms.FAULT_EFFECTS["blower_imbalance"]), {"vib_rms"})
 
 
 if __name__ == "__main__":

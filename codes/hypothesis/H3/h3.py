@@ -4,7 +4,7 @@
     python h3.py --set real --air-speed column            use the measured room_air_speed
     python h3.py --set synthetic --air-speed constant --yes    no questions
 
-Needs h2.py, H2-short.py and h2.py --from F1 first: H3 uses the best of the eight candidates.
+Needs h2.py (steps A1 to D4) first: H3 uses the best of the eight candidates.
 
 Step 1: one PMV value per window.
 Step 2: the winning model with 17 features (PMV version): line, false positive rate, final model, scores.
@@ -122,11 +122,11 @@ def saved_settings(source, name):
     """The choice H2-short.py saved for this model (read only)."""
     path = source.work / f"C_{name}_tuning.csv"
     if not path.exists():
-        raise SystemExit(f"STOP: {path} is missing. Run H2-short.py first.")
+        raise SystemExit(f"STOP: {path} is missing. Run h2.py first.")
     table = pd.read_csv(path)
     chosen = table[(table.signature == source._signature(name)) & (table.fit == "all") & table.chosen]
     if chosen.empty:
-        raise SystemExit("STOP: the saved tuning choice is out of date. Run H2-short.py again.")
+        raise SystemExit("STOP: the saved tuning choice is out of date. Run h2.py again.")
     return tuning.GRID[name][int(chosen.combination.iloc[0])]
 
 

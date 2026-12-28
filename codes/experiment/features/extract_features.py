@@ -21,7 +21,7 @@ REPO = HERE.parents[2]
 WINDOWS = 6
 WINDOW_S = 10
 RATE = {"ambient": 10, "current": 10, "airflow": 10, "vibration": 100}
-FAULTS = ("blocked_return_air", "reduced_fan_speed", "loose_front_panel")
+FAULTS = ("blocked_return_air", "reduced_fan_speed", "blower_imbalance")
 PHASES = ("pre", "post", "recovery")
 INVALID = "INVALID"
 

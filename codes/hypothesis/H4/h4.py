@@ -2,7 +2,7 @@
 
     python h4.py --set synthetic             (or --set real)
 
-Needs h2.py, H2-short.py and h2.py --from F1 first: H4 uses the best of the eight candidates.
+Needs h2.py (steps A1 to D4) first: H4 uses the best of the eight candidates.
 Nothing is fitted here; only the scores H2 saved are read. The statistics are in R (h4_tests.R).
 
 Site names come from the location column. To override them, put sites.csv (columns unit_id, site)

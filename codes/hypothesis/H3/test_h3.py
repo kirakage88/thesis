@@ -60,8 +60,6 @@ class H3Test(unittest.TestCase):
     def run_h2(self):
         args = ["--set", "synthetic", "--yes", "--features", str(self.root), "--results"]
         h2.main(args + [str(self.root / "results" / "original")])
-        h2.main(args + [str(self.root / "results" / "short")], tuning.ShortRun)
-        h2.main(args + [str(self.root / "results" / "original"), "--from", "F1"])
 
     def test_blank_air_speed_stops(self):
         make(self.root, speed="")

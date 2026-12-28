@@ -24,18 +24,21 @@ UNIT_SD = {"ambient_temp_mean": 1.0, "ambient_rh_mean": 4.0, "inlet_temp_mean": 
            "coil_temp_mean": 1.0, "current_mean": 0.5, "vib_rms": 0.02, "vib_kurtosis": 0.1,
            "vib_peak_freq": 1.0, "airflow_mean": 0.2}
 # Effect of each fault at strength 1, added to the post-phase windows, in healthy SDs of the feature.
-# Made to be an ideal, clearly detectable case: each fault shifts two sensor groups so that their mean |z|
-# (the H1 score) is about 1.5 to 3 times that of the healthy and pre-injection trials. delta_t_mean follows
-# from inlet and outlet.
+# Made to be an ideal, clearly detectable case. F1 and F2 each shift two sensor groups so that their mean |z|
+# (the H1 score) is about 1.5 to 3 times that of the healthy and pre-injection trials. The blower imbalance
+# shifts vibration only, with a vibration H1 score above 4 in every post trial. delta_t_mean follows from
+# inlet and outlet.
 THERMAL = {"inlet_temp_mean": 0.85, "outlet_temp_mean": -1.7, "coil_temp_mean": -1.7, "inlet_temp_std": 1.7,
            "outlet_temp_std": 1.7, "coil_temp_std": 1.7, "delta_t_std": 1.7}
 CURRENT = {"current_mean": -1.7, "current_std": 1.7, "current_slope": 1.7}
-VIBRATION = {"vib_rms": 1.1, "vib_kurtosis": 1.1, "vib_peak_freq": 1.1}  # smaller: its usual z is smaller
+# Imbalance raises the RMS; kurtosis and peak frequency are left as recorded. The score averages all three,
+# so the RMS shift is large.
+VIBRATION = {"vib_rms": 14}
 AIRFLOW = {"airflow_mean": -1.6, "airflow_std": 1.6}
 FAULT_EFFECTS = {
     "blocked_return_air": {**THERMAL, **CURRENT},
     "reduced_fan_speed": {**AIRFLOW, **CURRENT},
-    "loose_front_panel": {**VIBRATION, **AIRFLOW},
+    "blower_imbalance": VIBRATION,
 }
 # Offsets of the injected units, as a share of a healthy unit's, so that pre-injection looks healthy.
 INJECTED_UNIT, INJECTED_VISIT = 0.35, 0.2

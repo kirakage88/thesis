@@ -7,7 +7,7 @@ import css from './logger.module.css';
 
 // The same lists as trial_editor.FIELDS; the logger program checks them again.
 const PHASES = { normal: 'normal (healthy unit)', pre: 'pre (before the fault)', post: 'post (with the fault)', recovery: 'recovery (fault removed)' };
-const FAULTS = { none: 'none (healthy unit)', blocked_return_air: 'blocked_return_air (F1)', reduced_fan_speed: 'reduced_fan_speed (F2)', loose_front_panel: 'loose_front_panel (F3)' };
+const FAULTS = { none: 'none (healthy unit)', blocked_return_air: 'blocked_return_air (F1)', reduced_fan_speed: 'reduced_fan_speed (F2)', blower_imbalance: 'blower_imbalance (F3)' };
 // The two healthy sites and the injected units' homes. Fixed, so that H4b sees one spelling per site.
 const LOCATIONS = { 'SBM-AVR': 'SBM-AVR', Engineering: 'Engineering', residential: 'residential' };
 const METHODS = { thermal: 'thermal anemometer', vane: 'rotating vane', constant: 'constant 0.1 m/s' };

@@ -1,18 +1,19 @@
-"""H2a and H2b, one step at a time. After each step (and each model in step C) it asks to continue.
+"""H2a and H2b, one step at a time. After each step it asks to continue.
 
     python h2.py                             asks which data set, then runs A1 to D4
     python h2.py --set synthetic             (or --set real)
     python h2.py --set synthetic --from C    start again at a step
-    python h2.py --set synthetic --model iforest    step C for one model only
-    python h2.py --set synthetic --from E1   H2b (PCA), after F1
+    python h2.py --set synthetic --model iforest    step C for one model only (fixed and tuned)
+    python h2.py --set synthetic --from E1   H2b (PCA), after D4
     python h2.py --set synthetic --yes       no questions
-    python h2.py --set synthetic --from F1   fixed and tuned together, after h2.py and H2-short.py
 
 A1 check, A2 scale, B1 model check,
-C  per model: line (C1), false positive rate (C2), final model and scores (C3), true positive rate (C4),
-D1 summary, D2 Wilcoxon (R), D3 AUC (R), D4 verdict (R),
-E1 PCA, E2 scoring with PCA, E3 non-inferiority (R),
-F1 the eight candidates (fixed and tuned): summary, Wilcoxon, AUC and verdict in combined/.
+C  eight candidates, the four models with fixed and with tuned settings, without stopping between them.
+   Per candidate: line (C1), false positive rate (C2), final model and scores (C3), true positive rate (C4),
+D1 summary, D2 Wilcoxon (R), D3 AUC (R), D4 verdict (R), all eight together in combined/,
+E1 PCA, E2 scoring with PCA, E3 non-inferiority (R).
+
+H2-short.py and H2-long.py run the same steps with their own four models only.
 """
 import argparse
 import hashlib
@@ -35,7 +36,7 @@ from models.common import fit_inputs, line, trial_median  # noqa: E402
 
 META = ["unit_id", "unit_type", "visit_id", "trial_id", "phase", "fault_type", "pair_id"]
 AMBIENT = ["ambient_temp_mean", "ambient_rh_mean"]
-FAULTS = ["blocked_return_air", "reduced_fan_speed", "loose_front_panel"]
+FAULTS = ["blocked_return_air", "reduced_fan_speed", "blower_imbalance"]
 
 
 # ---- data -------------------------------------------------------------------
@@ -275,16 +276,43 @@ def score_model(run, name, prefix="C", k=None):
     run.finish_model(name, k)
 
 
+def both_runs(run):
+    """The fixed-settings run and the tuned one that goes with it."""
+    from tuning import ShortRun  # here because tuning.py imports this file
+
+    tuned = ShortRun(run.source, run.results.parent / ShortRun.variant, rerun=run.rerun, which=run.which)
+    tuned._data = run.data
+    return {"fixed": run, "tuned": tuned}
+
+
+def candidates(run):
+    """(label, run that holds the scores, model): eight for h2.py, four for H2-short.py and H2-long.py."""
+    if run.variant != "original":
+        return [(n, run, n) for n in MODELS]
+    runs = both_runs(run)
+    return [(f"{n}_{kind}", source, n) for n in MODELS for kind, source in runs.items()]  # fixed wins a tie
+
+
+def settings_used(source, name):
+    if source.variant == "original":
+        return str({n.lower(): v for n, v in vars(MODELS[name]).items() if n.isupper() and n != "NAME"})
+    table = source._table(name)
+    counts = table[table.chosen].settings.value_counts()
+    return counts.index[0] if len(counts) == 1 else f"{counts.index[0]} (most often chosen)"
+
+
 def step_c(run):
     check(run.data)
-    names = [run.only] if run.only else list(MODELS)
-    for i, name in enumerate(names):
-        if not run.rerun and is_done(run, "C", name, None):
+    todo = [c for c in candidates(run) if not run.only or c[2] == run.only]
+    for i, (label, source, name) in enumerate(todo, 1):
+        print(f"\n  Candidate {i} of {len(todo)}: {label}", flush=True)
+        if not source.rerun and is_done(source, "C", name, None):
             print(f"  [{name}] already done for this data and these settings (use --rerun to repeat)")
-            continue
-        score_model(run, name)
-        if run.ask and i < len(names) - 1 and not go_on(f"Continue with {names[i + 1]}? [Y/n] "):
-            raise SystemExit("Stopped. Run again with --from C; finished models are kept.")
+        else:
+            score_model(source, name)
+    print("\n  Settings used:")
+    for label, source, name in todo:
+        print(f"    {label:20s} {settings_used(source, name)}")
 
 
 # ---- D and E ----------------------------------------------------------------
@@ -294,12 +322,12 @@ def need_scores(run, prefix, name, k=None):
         raise SystemExit(f"STOP: {name} has no up-to-date scores. Run {step} first.")
 
 
-def step_d1(run, candidates=None):
-    """candidates: (label, run that holds the scores, model); by default this run's four models."""
+def write_summary(run, rows):
+    """rows: (label, run that holds the scores, model)."""
     d = run.data
     injected, insample = d.trials_injected.copy(), d.trials_healthy.copy()
     summary, per_unit = [], []
-    for label, source, name in candidates or [(n, run, n) for n in MODELS]:
+    for label, source, name in rows:
         need_scores(source, "C", name)
         scores = pd.read_csv(source.work / f"C_{name}_injected_scores.csv")
         injected[f"score_{label}"] = scores.set_index("trial_id").score.reindex(injected.trial_id).to_numpy()
@@ -343,11 +371,23 @@ def r_step(run, step):
         raise SystemExit("STOP: the R script failed (message above).")
 
 
+def comparison(run):
+    """Where D1 to D4 write: combined/ for h2.py's eight candidates, else the run's own folders."""
+    if run.variant != "original":
+        return run
+    fixed_and_tuned(run)  # stops unless all eight candidates are up to date
+    return combined_run(run)
+
+
+def step_d1(run):
+    write_summary(comparison(run), candidates(run))
+
+
 def r_after_scores(step):
     def run_step(run):
-        for name in MODELS:
-            need_scores(run, "C", name)
-        r_step(run, step)
+        for _, source, name in candidates(run):
+            need_scores(source, "C", name)
+        r_step(comparison(run), step)
     return run_step
 
 
@@ -399,16 +439,13 @@ def step_e1(run):
 
 def fixed_and_tuned(run):
     """The two runs behind the eight candidates, after checking that both are complete and up to date."""
-    from tuning import ShortRun  # here because tuning.py imports this file
-
-    tuned = ShortRun(run.source, run.results.parent / ShortRun.variant, rerun=run.rerun, which=run.which)
-    tuned._data = run.data
-    for source in (run, tuned):
+    runs = both_runs(run)
+    for source in runs.values():
         missing = [n for n in MODELS if not is_done(source, "C", n, None)]
         if missing:
-            raise SystemExit(f"STOP: no up-to-date scores from {source.script} for {missing}. "
-                             f"Run {source.script} first.")
-    return {"fixed": run, "tuned": tuned}
+            raise SystemExit(f"STOP: no up-to-date {source.variant} scores for {missing}. "
+                             f"Run step C first (--from C).")
+    return runs
 
 
 def combined_run(run):
@@ -423,7 +460,7 @@ def combined_run(run):
 def winner(run):
     """The highest-AUC candidate as (label, model, run that holds it).
 
-    h2.py chooses among all eight candidates (step F1). H2-short.py and H2-long.py on their own choose
+    h2.py chooses among all eight candidates. H2-short.py and H2-long.py on their own choose
     among their four models.
     """
     eight = run.variant == "original"
@@ -432,7 +469,7 @@ def winner(run):
     newest = max((s.work / f"C_{n}_done.json" for s in sources.values() for n in MODELS),
                  key=lambda p: p.stat().st_mtime, default=None)
     if not path.exists() or (newest and path.stat().st_mtime < newest.stat().st_mtime):
-        first = "--from F1" if eight else "steps A1 to D4"
+        first = "--from D1" if eight else "steps D1 to D4"
         raise SystemExit(f"STOP: h2a_auc.csv is missing or older than the scores. Run {first} first.")
     auc = pd.read_csv(path)
     pooled = auc[auc.unit_id == "pooled"]
@@ -463,24 +500,11 @@ def step_e3(run):
     r_step(out, "h2b")
 
 
-def step_f1(run):
-    """One comparison of eight candidates: the four models with fixed and with tuned settings."""
-    if run.variant != "original":
-        raise SystemExit("STOP: step F1 belongs to h2.py, after h2.py and H2-short.py have both run.")
-    sources = fixed_and_tuned(run)
-    both = combined_run(run)
-    step_d1(both, [(f"{n}_{kind}", source, n) for n in MODELS
-                   for kind, source in sources.items()])  # fixed first: it wins a tie
-    for step in ("wilcoxon", "auc", "verdict"):
-        r_step(both, step)
-
-
 STEPS = {"A1": ("check the data", step_a1), "A2": ("scale", step_a2), "B1": ("model check", step_b1),
-         "C": ("line, FPR, final model and TPR, per model", step_c), "D1": ("summary", step_d1),
+         "C": ("line, FPR, final model and TPR, per candidate", step_c), "D1": ("summary", step_d1),
          "D2": ("Wilcoxon (R)", r_after_scores("wilcoxon")), "D3": ("AUC (R)", r_after_scores("auc")),
          "D4": ("verdict (R)", r_after_scores("verdict")), "E1": ("PCA", step_e1),
-         "E2": ("scoring with PCA", step_e2), "E3": ("non-inferiority (R)", step_e3),
-         "F1": ("fixed and tuned together, eight candidates (R)", step_f1)}
+         "E2": ("scoring with PCA", step_e2), "E3": ("non-inferiority (R)", step_e3)}
 
 
 def main(argv=None, run_class=Run):
@@ -488,7 +512,7 @@ def main(argv=None, run_class=Run):
     ap.add_argument("--set", choices=["real", "synthetic"], dest="which")
     ap.add_argument("--from", default="A1", dest="start", type=str.upper,
                     choices=list(STEPS) + ["C1", "C2", "C3", "C4"])
-    ap.add_argument("--model", choices=list(MODELS), help="step C for one model only")
+    ap.add_argument("--model", choices=list(MODELS), help="step C for one model only (h2.py: fixed and tuned)")
     ap.add_argument("--rerun", action="store_true", help="repeat models that are already done")
     ap.add_argument("--yes", action="store_true", help="do not ask between steps")
     ap.add_argument("--features", help="other folder with the two window files (for tests)")
@@ -509,7 +533,7 @@ def main(argv=None, run_class=Run):
         start = "C"
     order = list(STEPS)
     end = order.index("E3") if start.startswith("E") else order.index("D4")
-    todo = ["F1"] if start == "F1" else order[order.index(start):end + 1]
+    todo = order[order.index(start):end + 1]
     if args.model:
         todo = ["C"]
     for i, key in enumerate(todo):

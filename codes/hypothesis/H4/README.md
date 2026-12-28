@@ -3,7 +3,7 @@
 H4a: do healthy units the model has not seen raise more false alarms? H4b: do healthy scores change with
 temperature, humidity, time of day or site?
 
-Needs H2 first: `h2.py`, `H2-short.py`, then `h2.py --from F1`. From the repository root, in PowerShell:
+Needs H2 first: `h2.py` (steps A1 to D4). From the repository root, in PowerShell:
 
 ```powershell
 python codes/hypothesis/H4/h4.py --set synthetic

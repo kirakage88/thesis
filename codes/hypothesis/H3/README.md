@@ -2,7 +2,7 @@
 
 Does one PMV value in place of the four ambient features improve detection?
 
-Needs H2 first: `h2.py`, `H2-short.py`, then `h2.py --from F1`. From the repository root, in PowerShell:
+Needs H2 first: `h2.py` (steps A1 to D4). From the repository root, in PowerShell:
 
 ```powershell
 python codes/hypothesis/H3/h3.py --set synthetic --air-speed constant
@@ -25,7 +25,7 @@ Options:
   `--air-speed constant` uses 0.1 m/s. There is no default: one method is used for the whole study.
 - `--yes` runs without asking. `--rerun` fits the PMV version again.
 
-The raw version is the saved H2 scores. A tuned candidate keeps the settings `H2-short.py` chose. Nothing
+The raw version is the saved H2 scores. A tuned candidate keeps the settings chosen in H2's step C. Nothing
 in the H2 folders is changed. The synthetic data has no room air speed, so use `constant` with it.
 
 Needs `pythermalcomfort` (`codes/python/requirements.txt`). Tests: `python -m unittest test_h3` inside

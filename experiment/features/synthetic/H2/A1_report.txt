@@ -6,7 +6,7 @@ unit_id   fault_type          phase
 INJ-SYN1  blocked_return_air  post        20
                               pre         20
                               recovery    20
-          loose_front_panel   post        20
+          blower_imbalance    post        20
                               pre         20
                               recovery    20
           reduced_fan_speed   post        20
@@ -15,7 +15,7 @@ INJ-SYN1  blocked_return_air  post        20
 INJ-SYN2  blocked_return_air  post        20
                               pre         20
                               recovery    20
-          loose_front_panel   post        20
+          blower_imbalance    post        20
                               pre         20
                               recovery    20
           reduced_fan_speed   post        20
@@ -24,7 +24,7 @@ INJ-SYN2  blocked_return_air  post        20
 INJ-SYN3  blocked_return_air  post        20
                               pre         20
                               recovery    20
-          loose_front_panel   post        20
+          blower_imbalance    post        20
                               pre         20
                               recovery    20
           reduced_fan_speed   post        20

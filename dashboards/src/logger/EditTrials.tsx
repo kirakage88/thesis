@@ -9,7 +9,7 @@ import css from './logger.module.css';
 // The same lists as trial_editor.FIELDS; the logger program checks them again.
 const OPTIONS: Partial<Record<FieldName, readonly string[]>> = {
   phase: ['normal', 'pre', 'post', 'recovery'],
-  fault_type: ['none', 'blocked_return_air', 'reduced_fan_speed', 'loose_front_panel'],
+  fault_type: ['none', 'blocked_return_air', 'reduced_fan_speed', 'blower_imbalance'],
   room_air_speed_method: ['thermal', 'vane', 'constant'],
   location: ['SBM-AVR', 'Engineering', 'residential'],
 };

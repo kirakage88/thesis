@@ -29,7 +29,7 @@ FIELDS = {
         "none": "healthy unit",
         "blocked_return_air": "F1",
         "reduced_fan_speed": "F2",
-        "loose_front_panel": "F3"}),
+        "blower_imbalance": "F3"}),
     "location": ("location", None),
     "setpoint_meta": ("set point (deg C)", None),
     "room_air_speed": ("room air speed (m/s)", None),

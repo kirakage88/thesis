@@ -42,8 +42,6 @@ class H4Test(unittest.TestCase):
         args = ["--set", "synthetic", "--yes", "--features", str(self.root), "--results"]
         with contextlib.redirect_stdout(io.StringIO()):
             h2.main(args + [str(self.root / "results" / "original")])
-            h2.main(args + [str(self.root / "results" / "short")], tuning.ShortRun)
-            h2.main(args + [str(self.root / "results" / "original"), "--from", "F1"])
 
     def run_h4(self):
         with contextlib.redirect_stdout(io.StringIO()):

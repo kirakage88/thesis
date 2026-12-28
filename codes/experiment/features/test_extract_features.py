@@ -77,9 +77,9 @@ class Features(unittest.TestCase):
         self.assertEqual((first["phase"], first["fault_type"]), ("normal", "none"))
 
     def test_injected_prefix_and_labels(self):
-        make_trial(self.data, unit="INJ-1", phase="pre", fault_type="loose_front_panel", pair_id="3")
+        make_trial(self.data, unit="INJ-1", phase="pre", fault_type="blower_imbalance", pair_id="3")
         make_trial(self.data, unit="INJ-2", phase="")
-        make_trial(self.data, unit="INJ-3", unit_type="healthy", phase="pre", fault_type="loose_front_panel")
+        make_trial(self.data, unit="INJ-3", unit_type="healthy", phase="pre", fault_type="blower_imbalance")
         rows, skipped, used = self.run_extract()
         self.assertEqual((used, len(rows["injected"]), len(rows["healthy"])), (1, 6, 0))
         self.assertEqual(sorted(s["unit_id"] for s in skipped), ["INJ-2", "INJ-3"])

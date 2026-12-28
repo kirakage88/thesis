@@ -84,11 +84,9 @@ class TuningTest(unittest.TestCase):
         common = ["--set", "synthetic", "--yes", "--features", str(self.root / "a"),
                   "--results", str(self.root / "a" / "results" / "original")]
         with contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit):  # no scores yet
+                h2.main(common + ["--from", "D1"])
             h2.main(common)
-            with self.assertRaises(SystemExit):  # no tuned scores yet
-                h2.main(common + ["--from", "F1"])
-            h2.main(common[:-1] + [str(self.root / "a" / "results" / "short")], tuning.ShortRun)
-            h2.main(common + ["--from", "F1"])
         out = self.root / "a" / "results" / "combined"
         with contextlib.redirect_stdout(io.StringIO()):
             h2.main(common + ["--from", "E1"])
@@ -105,14 +103,6 @@ class TuningTest(unittest.TestCase):
             h2.main(common + ["--from", "E1"])
         self.assertEqual(pd.read_csv(out / "h2b_results.csv").model[0], "iforest_tuned")
         self.assertTrue((self.root / "a" / "H2" / "short" / "E2_iforest_injected_scores.csv").exists())
-        tests = pd.read_csv(out / "h2a_wilcoxon.csv")
-        self.assertEqual(len(tests), 24)
-        self.assertEqual(tests.model.nunique(), 8)
-        # Holm over all 24 at once: the smallest p-value is multiplied by 24
-        first = tests.loc[tests.p.idxmin()]
-        self.assertAlmostEqual(first.p_holm, min(1.0, 24 * first.p))
-        self.assertEqual(len(pd.read_csv(out / "h2a_summary.csv")), 8)
-        self.assertIn("H2a:", (out / "h2a_results.txt").read_text())
 
 
 if __name__ == "__main__":

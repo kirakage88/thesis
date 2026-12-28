@@ -38,12 +38,8 @@
       "current_std": 1.7,
       "current_slope": 1.7
     },
-    "loose_front_panel": {
-      "vib_rms": 1.1,
-      "vib_kurtosis": 1.1,
-      "vib_peak_freq": 1.1,
-      "airflow_mean": -1.6,
-      "airflow_std": 1.6
+    "blower_imbalance": {
+      "vib_rms": 14
     }
   }
 }

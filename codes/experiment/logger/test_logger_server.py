@@ -268,7 +268,7 @@ def answers(**change):
     return {**TEST_UNIT, **change}
 
 
-INJECTED = answers(unit_id="INJ-9", unit_type="injected", phase="pre", fault_type="loose_front_panel",
+INJECTED = answers(unit_id="INJ-9", unit_type="injected", phase="pre", fault_type="blower_imbalance",
                    location="home", setpoint_meta="20", room_air_speed="0.1", room_air_speed_method="constant")
 
 
@@ -317,7 +317,7 @@ class Setup(ServerTest):
 
     def test_any_earlier_visit_can_be_picked(self):
         unit = self.data / "INJ-9"
-        old = [("080000", "1", "pre", "loose_front_panel", True), ("090000", "2", "pre", "reduced_fan_speed", True),
+        old = [("080000", "1", "pre", "blower_imbalance", True), ("090000", "2", "pre", "reduced_fan_speed", True),
                ("100000", "2", "post", "reduced_fan_speed", False), ("110000", "3", "pre", "blocked_return_air", True)]
         for when, visit, phase, fault, complete in old:
             folder = unit / ("" if complete else tl.INVALID) / f"trial_20270101_{when}"
@@ -367,7 +367,7 @@ class Setup(ServerTest):
         for unit in ("AC-07", "INJ-2", "inj-3"):
             for kind in ("", "healthy", "injected", "inverter"):
                 for phase in ("", "normal", "pre", "post", "recovery", "pilot"):
-                    for fault in ("", "none", "blocked_return_air", "reduced_fan_speed", "loose_front_panel", "dirty"):
+                    for fault in ("", "none", "blocked_return_air", "reduced_fan_speed", "blower_imbalance", "dirty"):
                         form = answers(unit_id=unit, unit_type=kind, phase=phase, fault_type=fault)
                         try:
                             meta = ls.check_setup(form)
@@ -590,9 +590,9 @@ class Editing(ServerTest):
 
     def injected(self):
         """A pre and a post session of one fault, two trials each, and one invalid pre trial."""
-        names = [self.make("INJ-1", when, session="a", phase="pre", fault="loose_front_panel") for when in ("080000", "080200")]
-        names += [self.make("INJ-1", when, session="b", phase="post", fault="loose_front_panel") for when in ("090000", "090200")]
-        names.append(self.make("INJ-1", "080400", session="a", phase="pre", fault="loose_front_panel", complete=False))
+        names = [self.make("INJ-1", when, session="a", phase="pre", fault="blower_imbalance") for when in ("080000", "080200")]
+        names += [self.make("INJ-1", when, session="b", phase="post", fault="blower_imbalance") for when in ("090000", "090200")]
+        names.append(self.make("INJ-1", "080400", session="a", phase="pre", fault="blower_imbalance", complete=False))
         tl.renumber_pairs(self.data / "INJ-1")
         return names
 
@@ -680,7 +680,7 @@ class Editing(ServerTest):
         self.injected()
         request = {"unit": "INJ-1", "visit": "1", "session": "a", "changes": {"location": "Lab"}}
         _, preview = self.send("preview", **request)
-        self.make("INJ-1", "110000", session="d", phase="pre", fault="loose_front_panel")
+        self.make("INJ-1", "110000", session="d", phase="pre", fault="blower_imbalance")
         status, reply = self.send("save", **request, token=preview["token"])
         self.assertEqual(status, 409)
         self.assertIn("changed since the preview", reply["error"])
@@ -702,7 +702,7 @@ class Editing(ServerTest):
 
     def test_record_page_counts_follow(self):
         names = self.injected()
-        self.recorder.save_setup(answers(unit_id="INJ-1", unit_type="injected", visit_id="1", phase="pre", fault_type="loose_front_panel"))
+        self.recorder.save_setup(answers(unit_id="INJ-1", unit_type="injected", visit_id="1", phase="pre", fault_type="blower_imbalance"))
         self.assertEqual((self.state()["saved"], self.state()["invalid"]), (2, 1))
         self.send("invalidate", unit="INJ-1", visit="1", session="a", names=names[:1], reason="x")
         self.assertEqual((self.state()["saved"], self.state()["invalid"]), (1, 2))

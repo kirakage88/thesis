@@ -10,7 +10,7 @@ from h1 import ALL_FEATURES, FEATURES, SETS
 
 def windows(unit, unit_type, phase, pair_id, value):
     info = dict(unit_id=unit, unit_type=unit_type, visit_id=1, trial_id=f"{unit}/{phase}{pair_id}", phase=phase,
-                fault_type="none" if unit_type == "healthy" else "loose_front_panel", pair_id=pair_id)
+                fault_type="none" if unit_type == "healthy" else "blower_imbalance", pair_id=pair_id)
     return [{**info, "window_index": w, **{f: value for f in ALL_FEATURES}} for w in range(6)]
 
 

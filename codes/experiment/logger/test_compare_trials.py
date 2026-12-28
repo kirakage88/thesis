@@ -55,7 +55,7 @@ class Compare(unittest.TestCase):
         undone, = record(cls.ready / "page", 1)
         tl.move_invalid(undone, "test", "undo")
         record(cls.ready / "terminal", 3)
-        record(cls.ready / "saved", 2, {**SETUP, "unit_id": "INJ-9", "phase": "pre", "fault_type": "loose_front_panel"})
+        record(cls.ready / "saved", 2, {**SETUP, "unit_id": "INJ-9", "phase": "pre", "fault_type": "blower_imbalance"})
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

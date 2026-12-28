@@ -1,51 +1,51 @@
-H2a results, SYNTHETIC data, 2026-12-28 00:22 
+H2a results, SYNTHETIC data, 2026-12-29 01:29 
 MADE-UP DATA: shows only that the scripts run. Not for the paper.
 
-             model faults_significant  tpr95  fpr95 tpr85 fpr85 pre_share95   auc lower95 upper95 passes
-         gmm_fixed                  2 0.3060 0.0325 0.467 0.110      0.0222 0.676   0.538   0.837  FALSE
-         gmm_tuned                  1 0.1940 0.0662 0.422 0.148      0.0556 0.672   0.480   0.856  FALSE
- autoencoder_tuned                  1 0.0500 0.0600 0.317 0.146      0.0167 0.627   0.305   0.883  FALSE
-       ocsvm_fixed                  1 0.1110 0.0562 0.400 0.134      0.0556 0.602   0.268   0.875  FALSE
-     iforest_fixed                  1 0.0500 0.0425 0.272 0.144      0.0444 0.591   0.366   0.790  FALSE
-     iforest_tuned                  1 0.0833 0.0262 0.289 0.106      0.0667 0.577   0.406   0.740  FALSE
-       ocsvm_tuned                  0 0.0000 0.0488 0.128 0.121      0.0333 0.574   0.327   0.842  FALSE
- autoencoder_fixed                  1 0.1390 0.0700 0.506 0.156      0.0611 0.531   0.298   0.771  FALSE
+             model faults_significant tpr95  fpr95 tpr85 fpr85 pre_share95   auc lower95 upper95 passes
+         gmm_fixed                  3 0.339 0.0188 0.472 0.135           0 0.996   0.981   1.000  FALSE
+         gmm_tuned                  3 0.561 0.0538 0.733 0.140           0 0.991   0.977   1.000  FALSE
+ autoencoder_tuned                  3 0.561 0.0538 0.733 0.140           0 0.991   0.977   1.000  FALSE
+ autoencoder_fixed                  3 0.467 0.0575 0.822 0.124           0 0.978   0.945   0.999  FALSE
+       ocsvm_fixed                  3 0.428 0.0500 0.639 0.134           0 0.975   0.931   1.000  FALSE
+     iforest_fixed                  3 0.311 0.0475 0.500 0.131           0 0.969   0.964   0.982  FALSE
+       ocsvm_tuned                  3 0.372 0.0500 0.567 0.130           0 0.959   0.876   0.994  FALSE
+     iforest_tuned                  3 0.400 0.0500 0.544 0.138           0 0.958   0.952   0.972  FALSE
 
 Per injected unit (more than 15% of pre trials above the line: TPR not due to the fault alone)
-             model  unit_id  tpr95 pre_share95 tpr_not_from_fault_alone
-     iforest_fixed INJ-SYN1 0.1000      0.0667                    FALSE
-     iforest_fixed INJ-SYN2 0.0500      0.0667                    FALSE
-     iforest_fixed INJ-SYN3 0.0000      0.0000                    FALSE
-     iforest_tuned INJ-SYN1 0.2000      0.0667                    FALSE
-     iforest_tuned INJ-SYN2 0.0500      0.1330                    FALSE
-     iforest_tuned INJ-SYN3 0.0000      0.0000                    FALSE
-       ocsvm_fixed INJ-SYN1 0.2500      0.0167                    FALSE
-       ocsvm_fixed INJ-SYN2 0.0333      0.1500                    FALSE
-       ocsvm_fixed INJ-SYN3 0.0500      0.0000                    FALSE
-       ocsvm_tuned INJ-SYN1 0.0000      0.0000                    FALSE
-       ocsvm_tuned INJ-SYN2 0.0000      0.1000                    FALSE
-       ocsvm_tuned INJ-SYN3 0.0000      0.0000                    FALSE
-         gmm_fixed INJ-SYN1 0.5500      0.0500                    FALSE
-         gmm_fixed INJ-SYN2 0.2170      0.0167                    FALSE
-         gmm_fixed INJ-SYN3 0.1500      0.0000                    FALSE
-         gmm_tuned INJ-SYN1 0.3000      0.0667                    FALSE
-         gmm_tuned INJ-SYN2 0.0667      0.1000                    FALSE
-         gmm_tuned INJ-SYN3 0.2170      0.0000                    FALSE
- autoencoder_fixed INJ-SYN1 0.3330      0.0000                    FALSE
- autoencoder_fixed INJ-SYN2 0.0833      0.1830                     TRUE
- autoencoder_fixed INJ-SYN3 0.0000      0.0000                    FALSE
- autoencoder_tuned INJ-SYN1 0.1170      0.0167                    FALSE
- autoencoder_tuned INJ-SYN2 0.0000      0.0333                    FALSE
- autoencoder_tuned INJ-SYN3 0.0333      0.0000                    FALSE
+             model  unit_id tpr95 pre_share95 tpr_not_from_fault_alone
+     iforest_fixed INJ-SYN1 0.350           0                    FALSE
+     iforest_fixed INJ-SYN2 0.200           0                    FALSE
+     iforest_fixed INJ-SYN3 0.383           0                    FALSE
+     iforest_tuned INJ-SYN1 0.517           0                    FALSE
+     iforest_tuned INJ-SYN2 0.267           0                    FALSE
+     iforest_tuned INJ-SYN3 0.417           0                    FALSE
+       ocsvm_fixed INJ-SYN1 0.517           0                    FALSE
+       ocsvm_fixed INJ-SYN2 0.333           0                    FALSE
+       ocsvm_fixed INJ-SYN3 0.433           0                    FALSE
+       ocsvm_tuned INJ-SYN1 0.383           0                    FALSE
+       ocsvm_tuned INJ-SYN2 0.333           0                    FALSE
+       ocsvm_tuned INJ-SYN3 0.400           0                    FALSE
+         gmm_fixed INJ-SYN1 0.350           0                    FALSE
+         gmm_fixed INJ-SYN2 0.333           0                    FALSE
+         gmm_fixed INJ-SYN3 0.333           0                    FALSE
+         gmm_tuned INJ-SYN1 0.667           0                    FALSE
+         gmm_tuned INJ-SYN2 0.400           0                    FALSE
+         gmm_tuned INJ-SYN3 0.617           0                    FALSE
+ autoencoder_fixed INJ-SYN1 0.600           0                    FALSE
+ autoencoder_fixed INJ-SYN2 0.367           0                    FALSE
+ autoencoder_fixed INJ-SYN3 0.433           0                    FALSE
+ autoencoder_tuned INJ-SYN1 0.667           0                    FALSE
+ autoencoder_tuned INJ-SYN2 0.400           0                    FALSE
+ autoencoder_tuned INJ-SYN3 0.617           0                    FALSE
 
 Ambient conditions of the injected units against the healthy range
   unit_id           feature unit_min unit_max healthy_min healthy_max share_outside_healthy
- INJ-SYN1 ambient_temp_mean     27.4     28.6        24.1        28.9                     0
- INJ-SYN1   ambient_rh_mean     48.2     59.1        40.7        66.2                     0
- INJ-SYN2 ambient_temp_mean     26.4     28.6        24.1        28.9                     0
- INJ-SYN2   ambient_rh_mean     49.9     62.1        40.7        66.2                     0
- INJ-SYN3 ambient_temp_mean     26.7     28.1        24.1        28.9                     0
- INJ-SYN3   ambient_rh_mean     48.0     55.3        40.7        66.2                     0
+ INJ-SYN1 ambient_temp_mean     26.2     27.7        23.8        29.1                     0
+ INJ-SYN1   ambient_rh_mean     46.8     51.3        36.6        59.3                     0
+ INJ-SYN2 ambient_temp_mean     25.8     27.7        23.8        29.1                     0
+ INJ-SYN2   ambient_rh_mean     47.4     52.0        36.6        59.3                     0
+ INJ-SYN3 ambient_temp_mean     25.9     27.5        23.8        29.1                     0
+ INJ-SYN3   ambient_rh_mean     46.5     49.8        36.6        59.3                     0
 
 Highest AUC: gmm_fixed (tied with gmm_tuned and possibly others) 
 H2a: NOT SUPPORTED 

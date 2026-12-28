@@ -1,2 +1,2 @@
 settings,times_chosen
-"{'components': 2, 'covariance': 'diag'}",1
+"{'components': 1, 'covariance': 'spherical'}",1
