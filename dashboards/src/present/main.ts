@@ -253,12 +253,12 @@ for (const type of ['pointerdown', 'wheel', 'keydown', 'touchstart'])
   }, { capture: true, passive: true });
 
 // ---- Reset and the list of keys ---------------------------------------------
-/** Back to the start. Files loaded through Setup and the theme stay. */
+/** Plays every animation from its start. The card on screen, the choices and the typed values stay. */
 function reset() {
   play(false);
-  const said = s.warning;
-  start(s.bundle); s.warning = said;
-  chart.reset(); drawAll();
+  Object.assign(s, { tick: 0, step: 0, fold: 0, cut: 0, angle: .6, scaled: s.still, sorted: false });
+  pause(false);
+  drawAll();
 }
 $('reset').onclick = reset;
 $('keysBtn').onclick = () => $<HTMLDialogElement>('keys').showModal();

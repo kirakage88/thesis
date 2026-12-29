@@ -91,8 +91,6 @@ export function makeChart({ nodes, edges, frames, columns, colNames, labels, onE
     if (drag || manual || id === picked || !(out || !zooming) || !nexts(at).includes(id)) return;
     picked = id; render();
   }
-  /* As when the page was opened: the first card, no history, zoom on. */
-  function reset() { history_ = []; at = 'live'; out = false; everything = false; picked = null; zooming = true; manual = false; entered = null; zoomLabel(); render(); }
   function overview() { out = true; everything = true; picked = null; render(); }
   const zoomLabel = () => { $('zoom').textContent = 'Zoom: ' + (zooming ? 'on' : 'off'); $('zoom').setAttribute('aria-pressed', zooming); };
   function into(id) {
@@ -192,7 +190,7 @@ export function makeChart({ nodes, edges, frames, columns, colNames, labels, onE
   addEventListener('resize', render);
 
   return {
-    go, next, back, peek, overview, render, reset,
+    go, next, back, peek, overview, render,
     at: () => at, isOut: () => out,
     body: id => slide(id).querySelector('.body'),
     subtitle: (id, text) => slide(id).querySelector('header p').textContent = text,
