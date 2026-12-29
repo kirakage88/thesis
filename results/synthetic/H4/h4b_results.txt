@@ -1,20 +1,20 @@
 
-H4b results, SYNTHETIC data, 2026-12-28 01:08 
+H4b results, SYNTHETIC data, 2026-12-30 02:45 
 MADE-UP DATA: shows only that the scripts run. Not for the paper.
 model: gmm_fixed
-threshold (tau95): 25.7299
+threshold (tau95): 36.5972
 
 Description only, no pass rule. 95% bootstrap over units, B = 2000 
 Visits: 40  ( 18 morning, 22 afternoon )
                                         item estimate lower95 upper95 units note
-       temperature, across visits (Spearman)  0.30600 -0.0373  0.6030    20     
-          humidity, across visits (Spearman) -0.50600 -0.8410 -0.0227    20     
-        temperature, within units (Spearman) -0.00375 -0.3430  0.3540    20     
-           humidity, within units (Spearman) -0.50000 -0.7900 -0.1030    20     
- afternoon minus morning (median over units)  1.59000 -0.2550  2.3900    18     
-        College of Engineering minus SBM-AVR  0.65100 -3.2400  3.4400    20     
+       temperature, across visits (Spearman)   0.0448  -0.321   0.424    20     
+          humidity, across visits (Spearman)  -0.3470  -0.749   0.133    20     
+        temperature, within units (Spearman)  -0.0634  -0.459   0.398    20     
+           humidity, within units (Spearman)  -0.3300  -0.670   0.105    20     
+ afternoon minus morning (median over units)   2.6400  -0.248   5.410    18     
+        College of Engineering minus SBM-AVR   1.1800  -9.090   4.610    20     
 
 Sites
                    site units median_score
- College of Engineering    10         17.3
-                SBM-AVR    10         16.7
+ College of Engineering    10         22.0
+                SBM-AVR    10         20.8

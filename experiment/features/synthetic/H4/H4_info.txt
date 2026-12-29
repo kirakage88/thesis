@@ -1,2 +1,2 @@
 model: gmm_fixed
-threshold (tau95): 25.7299
+threshold (tau95): 36.5972

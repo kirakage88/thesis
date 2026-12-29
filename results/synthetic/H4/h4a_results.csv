@@ -1,2 +1,2 @@
 units,trials,fpr_out,fpr_in,delta_fpr,lower90,upper90,verdict
-20,800,0.0325,0,0.0325,0.01,0.06,INCONCLUSIVE
+20,800,0.01875,0,0.01875,0.00375,0.03625,SUPPORTED

@@ -40,7 +40,7 @@ Options:
 - A finished model is not repeated unless the data, its model file or `models/common.py` changed. `--rerun` repeats it; use it after editing `h2.py` itself.
 - `--yes` runs without asking.
 
-Model settings are at the top of each file in `models/`. They are proposed values, to be fixed before real data.
+Model settings are at the top of each file in `models/`.
 
 Needs `scikit-learn` and `torch` (`codes/python/requirements.txt`) and R with tidyverse. Tests: `python -m unittest test_h2` inside this folder.
 

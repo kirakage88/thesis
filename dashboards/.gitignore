@@ -4,3 +4,4 @@ dist-online/
 
 .vercel
 .env*
+dist-present/

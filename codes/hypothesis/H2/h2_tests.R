@@ -112,12 +112,41 @@ if (step == "auc") {
                 single_best = quantile(lead, 0.025) > 0)
   write_csv(gap, file.path(results, "h2a_auc_gap.csv"))
 
+  # Best threshold on the ROC curve (Youden: share of post flagged minus share of pre flagged), and where it
+  # falls among the healthy held-out trial scores. DESCRIPTIVE ONLY: it is chosen with the fault trials, so it
+  # must not replace the line of H2a, which comes from healthy data alone (95th percentile).
+  healthy_of <- function(label) {
+    if (!str_detect(label, "_(fixed|tuned)$")) return(read(tables, paste0("C_", label, "_healthy_scores.csv"))$score)
+    folder <- file.path(dirname(tables), if (str_ends(label, "_fixed")) "original" else "short")
+    read(folder, paste0("C_", str_remove(label, "_(fixed|tuned)$"), "_healthy_scores.csv"))$score
+  }
+  lines <- read(results, "h2a_summary.csv")
+  best_threshold <- function(label) {
+    m <- by_model[[label]]
+    post <- m$score[m$phase == "post"]
+    pre <- m$score[m$phase == "pre"]
+    values <- sort(unique(m$score))
+    cuts <- (head(values, -1) + tail(values, -1)) / 2
+    j <- sapply(cuts, \(t) mean(post > t) - mean(pre > t))
+    t <- max(cuts[j >= max(j) - 1e-12])  # a tie goes to the highest, which flags fewer healthy trials
+    healthy <- healthy_of(label)
+    tau95 <- lines$tau95[lines$model == label]
+    tibble(model = label, auc = pooled[[label]], best_auc = label == order[1],
+           threshold = t, percentile = 100 * mean(healthy <= t), tpr = mean(post > t), pre_share = mean(pre > t),
+           healthy_share = mean(healthy > t),
+           tau95 = tau95, tpr95 = mean(post > tau95), pre_share95 = mean(pre > tau95))
+  }
+  thresholds <- bind_rows(lapply(models, best_threshold))
+  write_csv(thresholds, file.path(results, "h2a_auc_threshold.csv"))
+
   cat("\nAUC, pre against post, 95% bootstrap over", length(units), "units, B =", B, "\n")
   show(table)
   cat("\nPer unit\n")
   show(per_unit |> pivot_wider(names_from = unit_id, values_from = auc))
   cat("\nBest against runner-up\n")
   show(gap)
+  cat("\nBest threshold on the ROC curve (descriptive; chosen with the fault trials, not the H2a line)\n")
+  show(thresholds)
 }
 
 # ---- D4: verdict ------------------------------------------------------------
