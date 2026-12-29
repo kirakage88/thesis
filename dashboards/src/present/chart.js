@@ -91,6 +91,8 @@ export function makeChart({ nodes, edges, frames, columns, colNames, labels, onE
     if (drag || manual || id === picked || !(out || !zooming) || !nexts(at).includes(id)) return;
     picked = id; render();
   }
+  /* As when the page was opened: the first card, no history, zoom on. */
+  function reset() { history_ = []; at = 'live'; out = false; everything = false; picked = null; zooming = true; manual = false; entered = null; zoomLabel(); render(); }
   function overview() { out = true; everything = true; picked = null; render(); }
   const zoomLabel = () => { $('zoom').textContent = 'Zoom: ' + (zooming ? 'on' : 'off'); $('zoom').setAttribute('aria-pressed', zooming); };
   function into(id) {
@@ -155,7 +157,7 @@ export function makeChart({ nodes, edges, frames, columns, colNames, labels, onE
   addEventListener('wheel', e => {
     if (e.ctrlKey) {
       e.preventDefault();
-      if (!$('settings').open) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015));
+      if (!document.querySelector('dialog[open]')) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015));
       return;
     }
     if (e.target.closest?.('dialog, .scroll')) return;
@@ -170,13 +172,13 @@ export function makeChart({ nodes, edges, frames, columns, colNames, labels, onE
   }, { passive: false });
   addEventListener('touchstart', e => touch = e.touches[0].clientY, { passive: true });
   addEventListener('touchend', e => { if (e.target.closest?.('dialog, .scroll, input')) return; const d = touch - e.changedTouches[0].clientY; if (Math.abs(d) > 60) d > 0 ? next() : back(); }, { passive: true });
-  const typing = e => $('settings').open || e.target.matches?.('input, select, textarea');
+  const typing = e => document.querySelector('dialog[open]') || e.target.matches?.('input, select, textarea');
   addEventListener('keyup', e => { if (e.code === 'Space' && !typing(e)) e.preventDefault(); });
   addEventListener('keydown', e => {
     /* The browser's zoom keys zoom the chart instead. */
     if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '0'].includes(e.key)) {
       e.preventDefault();
-      if ($('settings').open) return;
+      if (document.querySelector('dialog[open]')) return;
       return e.key === '0' ? render() : zoomAt(innerWidth / 2, innerHeight / 2, e.key === '-' ? 1 / 1.2 : 1.2);
     }
     if (typing(e)) return;
@@ -190,7 +192,7 @@ export function makeChart({ nodes, edges, frames, columns, colNames, labels, onE
   addEventListener('resize', render);
 
   return {
-    go, next, back, peek, overview, render,
+    go, next, back, peek, overview, render, reset,
     at: () => at, isOut: () => out,
     body: id => slide(id).querySelector('.body'),
     subtitle: (id, text) => slide(id).querySelector('header p').textContent = text,

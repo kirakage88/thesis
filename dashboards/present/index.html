@@ -13,6 +13,8 @@
   <button class="btn" id="zoom" aria-pressed="true">Zoom: on</button>
   <button class="btn" id="setupBtn">Setup</button>
   <button class="btn" id="theme">Theme</button>
+  <button class="btn" id="keysBtn" title="Keyboard shortcuts (?)">Keys</button>
+  <button class="btn" id="reset" title="Back to the start (R)">Reset</button>
 </header>
 <div id="view"><div id="world"></div></div>
 <footer>
@@ -28,6 +30,23 @@
   <label class="load">Mean and SD of the 20 features, optional (CSV or JSON, as A2_scaler.csv)<input type="file" id="scalerFile" accept=".csv,.json"></label>
   <label class="load">PCA eigenvectors, optional (CSV or JSON, as E1_pca_loadings.csv)<input type="file" id="pcaFile" accept=".csv,.json"></label>
   <p class="note" id="setupSaid" role="status">Fixed or tuned settings are chosen on the model cards.</p>
+  <form method="dialog"><button class="btn well">Done</button></form>
+</dialog>
+<dialog id="keys" aria-label="Keyboard shortcuts">
+  <h2>Keyboard and mouse</h2>
+  <table>
+    <tr><th><kbd>R</kbd></th><td>Reset: back to the first card, with the starting choices and values</td></tr>
+    <tr><th><kbd>→ &nbsp;↓ &nbsp;Page Down</kbd></th><td>Next card</td></tr>
+    <tr><th><kbd>← &nbsp;↑ &nbsp;Page Up</kbd></th><td>Previous card</td></tr>
+    <tr><th><kbd>Space</kbd></th><td>Pause or play the animation</td></tr>
+    <tr><th><kbd>Esc</kbd></th><td>Whole chart</td></tr>
+    <tr><th><kbd>Ctrl + plus, Ctrl + minus</kbd></th><td>Zoom the chart in or out</td></tr>
+    <tr><th><kbd>Ctrl + 0</kbd></th><td>Frame the current card again</td></tr>
+    <tr><th><kbd>?</kbd></th><td>Show this list</td></tr>
+    <tr><th><kbd>Scroll</kbd></th><td>Next or previous card</td></tr>
+    <tr><th><kbd>Ctrl + scroll</kbd></th><td>Zoom the chart</td></tr>
+    <tr><th><kbd>Right or middle drag</kbd></th><td>Move the chart</td></tr>
+  </table>
   <form method="dialog"><button class="btn well">Done</button></form>
 </dialog>
 <script type="module" src="../src/present/main.ts"></script>

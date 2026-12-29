@@ -141,3 +141,6 @@ html, body { touch-action: pan-x pan-y; }
 .layout caption { text-align: left; font-weight: 700; padding: 2px 0; }
 .sheets { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
 .sheets > table { width: auto; flex: 1 1 0; min-width: 260px; }
+#keys table { border-collapse: collapse; margin-bottom: 14px; }
+#keys th { text-align: left; padding: 4px 18px 4px 0; white-space: nowrap; }
+#keys td { text-align: left; padding: 4px 0; }

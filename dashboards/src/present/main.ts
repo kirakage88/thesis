@@ -252,6 +252,24 @@ for (const type of ['pointerdown', 'wheel', 'keydown', 'touchstart'])
     if (auto && (e as KeyboardEvent).code !== 'Space' && e.target !== $('auto')) play(false);
   }, { capture: true, passive: true });
 
+// ---- Reset and the list of keys ---------------------------------------------
+/** Back to the start. Files loaded through Setup and the theme stay. */
+function reset() {
+  play(false);
+  const said = s.warning;
+  start(s.bundle); s.warning = said;
+  chart.reset(); drawAll();
+}
+$('reset').onclick = reset;
+$('keysBtn').onclick = () => $<HTMLDialogElement>('keys').showModal();
+addEventListener('keydown', e => {
+  // Not with Ctrl (Ctrl + R reloads the page), and not while something is being typed or chosen.
+  const t = e.target as Element;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('dialog[open]') || t.matches?.('input:not([type=range]), select, textarea')) return;
+  if (e.key.toLowerCase() === 'r') reset();
+  if (e.key === '?') $<HTMLDialogElement>('keys').showModal();
+});
+
 // ---- Setup ------------------------------------------------------------------
 function warn(text: string) {
   s.warning = text;

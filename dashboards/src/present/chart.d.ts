@@ -1,6 +1,6 @@
 export type Nodes = Record<string, [column: string, row: number, title: string, subtitle: string]>;
 export type Chart = {
-  go(id: string): void; next(): void; back(): void; peek(): void; overview(): void; render(): void;
+  go(id: string): void; next(): void; back(): void; peek(): void; overview(): void; render(): void; reset(): void;
   at(): string; isOut(): boolean;
   body(id: string): HTMLElement;
   subtitle(id: string, text: string): void;
