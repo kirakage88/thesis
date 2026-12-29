@@ -375,1573 +375,1573 @@ Leave it long enough, and that dust builds up until the air can barely squeeze t
 To imitate this, we don't wait months for dust. We fix a thin sheet over part of the filter.
 
 95
-00:07:50,027 --> 00:07:55,560
+00:07:50,027 --> 00:07:55,493
 Safety first: the power goes off at the breaker before anyone opens the unit.
 
 96
-00:07:55,560 --> 00:08:01,027
+00:07:55,493 --> 00:07:59,593
 With the sheet in place, less air can get through the coil.
 
 97
-00:08:01,027 --> 00:08:05,127
+00:07:59,593 --> 00:08:05,460
 Our sensors keep an eye on airflow, temperatures, current and vibration the whole time.
 
 98
-00:08:05,127 --> 00:08:10,627
+00:08:05,460 --> 00:08:12,627
 Our paper notes that a lasting drop in airflow can point to a blocked return, a clogged filter or a failing fan.
 
 99
-00:08:10,627 --> 00:08:16,493
+00:08:12,627 --> 00:08:18,660
 We record it in three stages: before the sheet, with the sheet, and after taking it out.
 
 100
-00:08:16,493 --> 00:08:22,693
+00:08:18,660 --> 00:08:23,993
 Each stage gets twenty one-minute trials, on each of the three fault units.
 
 101
-00:08:22,693 --> 00:08:28,560
+00:08:23,993 --> 00:08:28,493
 Once the sheet comes out, we record the unit again without it.
 
 102
-00:08:28,560 --> 00:08:35,127
+00:08:28,493 --> 00:08:33,793
 Next up is our second fault: a fan that just isn't spinning fast enough.
 
 103
-00:08:35,130 --> 00:08:40,263
+00:08:33,790 --> 00:08:38,923
 Our second fault is a tired fan, one that moves less air than it should.
 
 104
-00:08:40,263 --> 00:08:45,597
+00:08:38,923 --> 00:08:44,257
 Inside the indoor unit, a long blower pushes room air across the cold coil.
 
 105
-00:08:45,597 --> 00:08:50,763
+00:08:44,257 --> 00:08:48,457
 Turn that blower slower, and less air gets through.
 
 106
-00:08:50,763 --> 00:08:56,097
+00:08:48,457 --> 00:08:53,790
 We can't wear out someone's motor on purpose, so we imitate it with the remote.
 
 107
-00:08:56,097 --> 00:09:02,197
+00:08:53,790 --> 00:08:59,890
 We simply switch the fan from maximum down to the lowest speed, and photograph the display.
 
 108
-00:09:02,197 --> 00:09:06,830
+00:08:59,890 --> 00:09:04,523
 This one needs no tools, and nobody has to open the unit.
 
 109
-00:09:06,830 --> 00:09:11,863
+00:09:04,523 --> 00:09:09,557
 It's also the only time we record with the fan at anything other than maximum.
 
 110
-00:09:11,863 --> 00:09:18,230
+00:09:09,557 --> 00:09:15,923
 Slower fan, less air. You can feel that just by holding your hand near the louver.
 
 111
-00:09:18,230 --> 00:09:23,397
+00:09:15,923 --> 00:09:21,790
 Our sensors keep an eye on airflow, temperatures, current and vibration the whole time.
 
 112
-00:09:23,397 --> 00:09:29,263
+00:09:21,790 --> 00:09:28,957
 Our paper notes that a lasting drop in airflow can point to a blocked return, a clogged filter or a failing fan.
 
 113
-00:09:29,263 --> 00:09:33,063
+00:09:28,957 --> 00:09:34,657
 We record before the change, at low speed, and again after returning to maximum.
 
 114
-00:09:33,063 --> 00:09:39,963
+00:09:34,657 --> 00:09:40,290
 Just like before, that's twenty trials per stage, on all three fault units.
 
 115
-00:09:39,963 --> 00:09:46,697
+00:09:40,290 --> 00:09:45,190
 Next is the fault you can really feel: a blower that's out of balance.
 
 116
-00:09:46,700 --> 00:09:53,400
+00:09:45,190 --> 00:09:51,890
 Ever heard an aircon hum, then slowly start to rattle? Let's talk about why that happens.
 
 117
-00:09:53,400 --> 00:10:00,900
+00:09:51,890 --> 00:09:59,390
 We'll go through vibration, spectra, imbalance, the ISO guidelines, and what our thesis actually uses.
 
 118
-00:10:00,900 --> 00:10:07,967
+00:09:59,390 --> 00:10:06,457
 First, vibration. Every running machine shakes a little, and the way it shakes tells us something.
 
 119
-00:10:07,967 --> 00:10:16,000
+00:10:06,457 --> 00:10:14,490
 To catch it, we use a small accelerometer. It feels motion in three directions, a hundred times a second.
 
 120
-00:10:16,000 --> 00:10:22,967
+00:10:14,490 --> 00:10:21,457
 From every ten seconds, we keep three numbers: how strong it shakes, how sharp, and how fast.
 
 121
-00:10:22,967 --> 00:10:31,000
+00:10:21,457 --> 00:10:29,490
 To find how fast, we use the Fourier transform. It turns a wiggly signal into a chart of frequencies.
 
 122
-00:10:31,000 --> 00:10:38,600
+00:10:29,490 --> 00:10:37,090
 The tallest bar is the main rhythm. Our other clip, on vibration features, takes this apart properly.
 
 123
-00:10:38,600 --> 00:10:45,200
+00:10:37,090 --> 00:10:43,690
 Now, the blower. When its weight is spread evenly all around, it spins quietly.
 
 124
-00:10:45,200 --> 00:10:50,667
+00:10:43,690 --> 00:10:49,157
 But stick a little extra mass on one side, and suddenly it isn't balanced anymore.
 
 125
-00:10:50,667 --> 00:10:56,100
+00:10:49,157 --> 00:10:54,590
 To keep that mass going in a circle, the fan has to keep pulling it toward the centre.
 
 126
-00:10:56,100 --> 00:11:03,667
+00:10:54,590 --> 00:11:02,157
 That inward pull is the centripetal force. Without it, the mass would simply fly off in a straight line.
 
 127
-00:11:03,667 --> 00:11:10,767
+00:11:02,157 --> 00:11:09,257
 And the mass pulls back just as hard, outward. That is the part the bearings and the casing feel.
 
 128
-00:11:10,767 --> 00:11:16,333
+00:11:09,257 --> 00:11:14,823
 Because the mass keeps going around, the direction of that pull keeps going around with it.
 
 129
-00:11:16,333 --> 00:11:24,100
+00:11:14,823 --> 00:11:22,590
 So the unit gets one push per turn. At about fourteen hundred turns a minute, that's twenty three a second.
 
 130
-00:11:24,100 --> 00:11:30,900
+00:11:22,590 --> 00:11:29,390
 How big is that force? Mass, times radius, times the spin speed squared.
 
 131
-00:11:30,900 --> 00:11:38,733
+00:11:29,390 --> 00:11:37,223
 Let's use our numbers: two point two grams, at forty seven point six millimetres, at thirteen ninety rpm.
 
 132
-00:11:38,733 --> 00:11:46,500
+00:11:37,223 --> 00:11:44,990
 That gives about two point two newtons. Not huge, but it pushes twenty three times every second.
 
 133
-00:11:46,500 --> 00:11:52,967
+00:11:44,990 --> 00:11:51,457
 Here is a way to picture it. How heavy would a hanging weight be, to pull that hard?
 
 134
-00:11:52,967 --> 00:12:00,533
+00:11:51,457 --> 00:11:59,023
 Divide the force by gravity, and you get about two hundred twenty six grams. From a two gram piece!
 
 135
-00:12:00,533 --> 00:12:06,067
+00:11:59,023 --> 00:12:04,557
 That is around a hundred times its own weight, which is why ordinary tape couldn't hold it.
 
 136
-00:12:06,067 --> 00:12:13,533
+00:12:04,557 --> 00:12:12,023
 Balancing has its own kind of equivalent weight too. What counts is mass times distance from the shaft.
 
 137
-00:12:13,533 --> 00:12:20,067
+00:12:12,023 --> 00:12:18,557
 So two point two grams at the rim unbalances the fan as much as about four grams, closer in.
 
 138
-00:12:20,067 --> 00:12:25,900
+00:12:18,557 --> 00:12:24,390
 So how much imbalance is too much? This is where the standards come in.
 
 139
-00:12:25,900 --> 00:12:33,200
+00:12:24,390 --> 00:12:31,690
 They give every kind of rotor a balance grade, written as G. The smaller the number, the stricter.
 
 140
-00:12:33,200 --> 00:12:41,000
+00:12:31,690 --> 00:12:39,490
 Small residential fans get G sixteen. Applying it to our split type blower is our own assumption.
 
 141
-00:12:41,000 --> 00:12:47,367
+00:12:39,490 --> 00:12:45,857
 From the grade, the fan's mass and its speed, we can work out the imbalance that is still acceptable.
 
 142
-00:12:47,367 --> 00:12:54,800
+00:12:45,857 --> 00:12:53,290
 We assume the fan weighs half a kilogram. That gives fifty five gram millimetres for the whole fan.
 
 143
-00:12:54,800 --> 00:13:00,733
+00:12:53,290 --> 00:12:59,223
 A long blower is shared between two ends, so each end is allowed only half of that.
 
 144
-00:13:00,733 --> 00:13:08,233
+00:12:59,223 --> 00:13:06,723
 At the rim, that is barely half a gram. Our two point two grams is almost four times over.
 
 145
-00:13:08,233 --> 00:13:15,500
+00:13:06,723 --> 00:13:13,990
 To be clear, the standard only helps us size the test weight. We aren't grading anyone's aircon.
 
 146
-00:13:15,500 --> 00:13:23,000
+00:13:13,990 --> 00:13:21,490
 So, what does our thesis use? A vibration node on the indoor unit, with that three axis sensor.
 
 147
-00:13:23,000 --> 00:13:30,000
+00:13:21,490 --> 00:13:28,490
 Blower imbalance is one of our three injected faults. It took the place of a loose front panel.
 
 148
-00:13:30,000 --> 00:13:36,200
+00:13:28,490 --> 00:13:34,690
 The power goes off, a technician opens the unit, and the weight is fixed firmly near one end.
 
 149
-00:13:36,200 --> 00:13:41,800
+00:13:34,690 --> 00:13:40,290
 We record before adding the weight, while it is on, and again after taking it off.
 
 150
-00:13:41,800 --> 00:13:48,100
+00:13:40,290 --> 00:13:46,590
 Then we ask two things: does the vibration score notice the fault, and does it improve detection?
 
 151
-00:13:48,100 --> 00:13:54,733
+00:13:46,590 --> 00:13:53,223
 And here's a first test on one unit. Blue is normal, red is with the weight on.
 
 152
-00:13:54,733 --> 00:14:00,933
+00:13:53,223 --> 00:13:59,423
 A sharp peak shows up near twenty four hertz, and the overall shaking grows about six times.
 
 153
-00:14:00,933 --> 00:14:07,500
+00:13:59,423 --> 00:14:05,990
 So that's the whole story: a small heavy spot, one push per turn, and a sensor that can feel it.
 
 154
-00:14:07,500 --> 00:14:13,800
+00:14:05,990 --> 00:14:12,290
 Those are our three faults. Next, how raw readings turn into numbers.
 
 155
-00:14:13,800 --> 00:14:20,500
+00:14:12,290 --> 00:14:18,990
 Sensors give us a flood of raw readings. So how do we turn them into something useful?
 
 156
-00:14:20,500 --> 00:14:25,000
+00:14:18,990 --> 00:14:23,490
 We start with one trial, which is sixty seconds of recording.
 
 157
-00:14:25,000 --> 00:14:29,500
+00:14:23,490 --> 00:14:27,990
 Then we cut it into six windows, each ten seconds long.
 
 158
-00:14:29,500 --> 00:14:34,133
+00:14:27,990 --> 00:14:32,623
 For every window, we summarise what each group of sensors saw.
 
 159
-00:14:34,133 --> 00:14:38,633
+00:14:32,623 --> 00:14:37,123
 Altogether, that boils every window down to twenty numbers.
 
 160
-00:14:38,633 --> 00:14:45,100
+00:14:37,123 --> 00:14:43,590
 Each window gets its own score, and the trial takes the middle one, so one odd blip can't fool it.
 
 161
-00:14:45,100 --> 00:14:50,233
+00:14:43,590 --> 00:14:48,723
 Three of those twenty numbers come from vibration, so let's look at them next.
 
 162
-00:14:50,230 --> 00:14:58,230
+00:14:48,720 --> 00:14:56,720
 Each ten seconds of vibration is a thousand readings per axis. That is far too much to read one by one.
 
 163
-00:14:58,230 --> 00:15:04,930
+00:14:56,720 --> 00:15:03,420
 So we boil it down to three numbers. RMS, kurtosis, and peak frequency.
 
 164
-00:15:04,930 --> 00:15:12,230
+00:15:03,420 --> 00:15:10,720
 First, we subtract the average. That removes gravity and any offset, leaving only the shaking.
 
 165
-00:15:12,230 --> 00:15:19,630
+00:15:10,720 --> 00:15:18,120
 RMS stands for root mean square. Square each reading, take the average, then the square root.
 
 166
-00:15:19,630 --> 00:15:27,097
+00:15:18,120 --> 00:15:25,587
 Try it with one, minus one, two and minus two. The answer is about one point six.
 
 167
-00:15:27,097 --> 00:15:34,163
+00:15:25,587 --> 00:15:32,653
 We do this across all three axes together. A higher value simply means stronger shaking.
 
 168
-00:15:34,163 --> 00:15:40,930
+00:15:32,653 --> 00:15:39,420
 Kurtosis asks a different question. Not how strong, but how spiky is the motion?
 
 169
-00:15:40,930 --> 00:15:49,763
+00:15:39,420 --> 00:15:48,253
 A smooth repeating wave scores below zero. Random noise sits near zero. Sharp knocks push it high.
 
 170
-00:15:49,763 --> 00:15:56,563
+00:15:48,253 --> 00:15:55,053
 Now the Fourier transform. Imagine holding up a pure test wave next to our recording.
 
 171
-00:15:56,563 --> 00:16:01,897
+00:15:55,053 --> 00:16:00,387
 If they rise and fall together, that rhythm is in there, and it gets a high score.
 
 172
-00:16:01,897 --> 00:16:07,597
+00:16:00,387 --> 00:16:06,087
 If they don't match, the ups and downs cancel out, and the score stays near zero.
 
 173
-00:16:07,597 --> 00:16:15,030
+00:16:06,087 --> 00:16:13,520
 Repeat this for every frequency, and you get the spectrum. The fast version is just a clever shortcut.
 
 174
-00:16:15,030 --> 00:16:20,830
+00:16:13,520 --> 00:16:19,320
 With a hundred readings a second, we can tell apart frequencies only up to fifty hertz.
 
 175
-00:16:20,830 --> 00:16:26,997
+00:16:19,320 --> 00:16:25,487
 Anything faster can disguise itself as something slower, so a filter turns it down first.
 
 176
-00:16:26,997 --> 00:16:33,263
+00:16:25,487 --> 00:16:31,753
 The peak frequency is the tallest bar. It tells us the main rhythm of the shaking.
 
 177
-00:16:33,263 --> 00:16:41,097
+00:16:31,753 --> 00:16:39,587
 Multiply by sixty to get turns per minute. Our peak of twenty four point three is about fourteen sixty.
 
 178
-00:16:41,097 --> 00:16:48,063
+00:16:39,587 --> 00:16:46,553
 In our first test, imbalance raised the RMS, pushed kurtosis down, and left the peak where it was.
 
 179
-00:16:48,063 --> 00:16:55,297
+00:16:46,553 --> 00:16:53,787
 Strength, spikiness and rhythm. Three small numbers that say a lot about a spinning fan.
 
 180
-00:16:55,297 --> 00:17:00,463
+00:16:53,787 --> 00:16:58,953
 With the features ready, the next step is putting them all on a common scale.
 
 181
-00:17:00,460 --> 00:17:04,660
+00:16:58,950 --> 00:17:03,150
 Quick question: is a hundred and eighty centimetres tall?
 
 182
-00:17:04,660 --> 00:17:08,627
+00:17:03,150 --> 00:17:07,117
 Honestly, it depends on who's standing around you.
 
 183
-00:17:08,627 --> 00:17:12,693
+00:17:07,117 --> 00:17:11,183
 So first, we find the average height of the class.
 
 184
-00:17:12,693 --> 00:17:17,060
+00:17:11,183 --> 00:17:15,550
 Then we check how much people usually differ from that average.
 
 185
-00:17:17,060 --> 00:17:21,893
+00:17:15,550 --> 00:17:20,383
 A z-score simply counts how many of those steps you are from the average.
 
 186
-00:17:21,893 --> 00:17:27,593
+00:17:20,383 --> 00:17:26,083
 Zero means perfectly typical. Three means really unusual.
 
 187
-00:17:27,593 --> 00:17:32,327
+00:17:26,083 --> 00:17:30,817
 We do the same with each reading, comparing it against healthy units.
 
 188
-00:17:32,327 --> 00:17:35,893
+00:17:30,817 --> 00:17:34,383
 But why does machine learning care about this?
 
 189
-00:17:35,893 --> 00:17:40,060
+00:17:34,383 --> 00:17:38,550
 Our twenty numbers come in all sorts of units and sizes.
 
 190
-00:17:40,060 --> 00:17:45,093
+00:17:38,550 --> 00:17:43,583
 A change of two hertz looks bigger than a change of zero point eight amps.
 
 191
-00:17:45,093 --> 00:17:51,060
+00:17:43,583 --> 00:17:49,550
 But hertz usually wanders by four, while the current only wanders by zero point four.
 
 192
-00:17:51,060 --> 00:17:55,460
+00:17:49,550 --> 00:17:53,950
 So it's really just half a step, against two whole steps.
 
 193
-00:17:55,460 --> 00:18:00,460
+00:17:53,950 --> 00:17:58,950
 Without this scaling, big numbers can easily drown out the small ones.
 
 194
-00:18:00,460 --> 00:18:05,160
+00:17:58,950 --> 00:18:03,650
 That matters most for the One-Class SVM and the Autoencoder.
 
 195
-00:18:05,160 --> 00:18:10,593
+00:18:03,650 --> 00:18:09,083
 The Gaussian Mixture feels it a little, and Isolation Forest barely notices.
 
 196
-00:18:10,593 --> 00:18:15,293
+00:18:09,083 --> 00:18:13,783
 We work out the average and spread using healthy training data only.
 
 197
-00:18:15,293 --> 00:18:20,093
+00:18:13,783 --> 00:18:18,583
 Then we reuse those same two numbers on every reading that comes later.
 
 198
-00:18:20,093 --> 00:18:26,827
+00:18:18,583 --> 00:18:25,317
 Scaling just shifts and stretches. Unusual still only means: go and check.
 
 199
-00:18:26,827 --> 00:18:31,993
+00:18:25,317 --> 00:18:30,483
 With the numbers on equal footing, we can meet the first of our four models.
 
 200
-00:18:31,990 --> 00:18:36,657
+00:18:30,480 --> 00:18:35,147
 Picture a classroom where one person just isn't quite like the others.
 
 201
-00:18:36,657 --> 00:18:39,990
+00:18:35,147 --> 00:18:38,480
 Think of every classmate as one dot.
 
 202
-00:18:39,990 --> 00:18:44,423
+00:18:38,480 --> 00:18:42,913
 Now we start asking random yes-or-no questions about them.
 
 203
-00:18:44,423 --> 00:18:48,423
+00:18:42,913 --> 00:18:46,913
 With each answer, the group we're looking at gets smaller.
 
 204
-00:18:48,423 --> 00:18:52,723
+00:18:46,913 --> 00:18:51,213
 The unusual person usually ends up on their own first.
 
 205
-00:18:52,723 --> 00:18:56,923
+00:18:51,213 --> 00:18:55,413
 Our aircon readings get sorted in just the same way.
 
 206
-00:18:56,923 --> 00:19:04,023
+00:18:55,413 --> 00:19:02,513
 Back to the aircon. It looks perfectly fine, but is it really behaving the way it normally does?
 
 207
-00:19:04,023 --> 00:19:10,690
+00:19:02,513 --> 00:19:09,180
 Let's picture it simply. Every ten seconds of readings becomes a single dot on a chart.
 
 208
-00:19:10,690 --> 00:19:18,157
+00:19:09,180 --> 00:19:16,647
 Here's the important part. The model only ever learns from healthy units, never from faulty ones.
 
 209
-00:19:18,157 --> 00:19:23,623
+00:19:16,647 --> 00:19:22,113
 Isolation Forest keeps slicing the chart at random, splitting the dots apart.
 
 210
-00:19:23,623 --> 00:19:27,957
+00:19:22,113 --> 00:19:26,447
 A dot that ends up alone very quickly is an unusual one.
 
 211
-00:19:27,957 --> 00:19:31,257
+00:19:26,447 --> 00:19:29,747
 So what's really happening under the hood?
 
 212
-00:19:31,257 --> 00:19:35,257
+00:19:29,747 --> 00:19:33,747
 All that slicing is stored as a tree.
 
 213
-00:19:35,257 --> 00:19:39,457
+00:19:33,747 --> 00:19:37,947
 Every cut becomes one branch with a yes-or-no question.
 
 214
-00:19:39,457 --> 00:19:43,857
+00:19:37,947 --> 00:19:42,347
 Each tree only gets to see a random sample of the windows.
 
 215
-00:19:43,857 --> 00:19:49,057
+00:19:42,347 --> 00:19:47,547
 With two hundred and fifty six windows, a tree stops after eight levels.
 
 216
-00:19:49,057 --> 00:19:53,523
+00:19:47,547 --> 00:19:52,013
 A short path means that dot was easy to separate from the rest.
 
 217
-00:19:53,523 --> 00:19:59,923
+00:19:52,013 --> 00:19:58,413
 We don't trust just one tree. We ask many, and average their path lengths.
 
 218
-00:19:59,923 --> 00:20:04,323
+00:19:58,413 --> 00:20:02,813
 That average is turned into a score between zero and one.
 
 219
-00:20:04,323 --> 00:20:10,257
+00:20:02,813 --> 00:20:08,747
 Close to one is very unusual. Around a half is nothing special.
 
 220
-00:20:10,257 --> 00:20:14,490
+00:20:08,747 --> 00:20:12,980
 Now, parameters are the things a model builds from the data.
 
 221
-00:20:14,490 --> 00:20:18,890
+00:20:12,980 --> 00:20:17,380
 Here, that's which number each cut uses, and where it cuts.
 
 222
-00:20:18,890 --> 00:20:23,990
+00:20:17,380 --> 00:20:22,480
 Interestingly, these are picked at random rather than carefully optimised.
 
 223
-00:20:23,990 --> 00:20:29,857
+00:20:22,480 --> 00:20:28,347
 Hyperparameters are different. We choose those before training starts.
 
 224
-00:20:29,857 --> 00:20:33,957
+00:20:28,347 --> 00:20:32,447
 More trees give a steadier score, but take longer.
 
 225
-00:20:33,957 --> 00:20:38,757
+00:20:32,447 --> 00:20:37,247
 The sample size decides how many windows each tree gets to see.
 
 226
-00:20:38,757 --> 00:20:42,223
+00:20:37,247 --> 00:20:40,713
 We try three different sample sizes.
 
 227
-00:20:42,223 --> 00:20:47,423
+00:20:40,713 --> 00:20:45,913
 Combined with a hundred or two hundred trees, that gives six settings.
 
 228
-00:20:47,423 --> 00:20:52,323
+00:20:45,913 --> 00:20:50,813
 And it does all this with twenty numbers at once, not just the two we drew.
 
 229
-00:20:52,323 --> 00:20:58,623
+00:20:50,813 --> 00:20:57,113
 And if a reading is unusual enough to cross the line, that simply means: go and check that unit.
 
 230
-00:20:58,623 --> 00:21:03,657
+00:20:57,113 --> 00:21:02,147
 Next, a model that takes a completely different approach: drawing a boundary.
 
 231
-00:21:03,660 --> 00:21:08,327
+00:21:02,150 --> 00:21:06,817
 Picture a classroom where one person just isn't quite like the others.
 
 232
-00:21:08,327 --> 00:21:12,727
+00:21:06,817 --> 00:21:11,217
 Now imagine where everyone is standing out in the school yard.
 
 233
-00:21:12,727 --> 00:21:16,660
+00:21:11,217 --> 00:21:15,150
 We stretch a rope around the area where most of them are.
 
 234
-00:21:16,660 --> 00:21:21,560
+00:21:15,150 --> 00:21:20,050
 The rope bends to fit the crowd, and leaves a few people outside.
 
 235
-00:21:21,560 --> 00:21:26,027
+00:21:20,050 --> 00:21:24,517
 Someone standing far outside the rope is the unusual one.
 
 236
-00:21:26,027 --> 00:21:29,927
+00:21:24,517 --> 00:21:28,417
 Our aircon readings get roped in just like this.
 
 237
-00:21:29,927 --> 00:21:37,027
+00:21:28,417 --> 00:21:35,517
 Back to the aircon. It looks perfectly fine, but is it really behaving the way it normally does?
 
 238
-00:21:37,027 --> 00:21:43,693
+00:21:35,517 --> 00:21:42,183
 Let's picture it simply. Every ten seconds of readings becomes a single dot on a chart.
 
 239
-00:21:43,693 --> 00:21:51,160
+00:21:42,183 --> 00:21:49,650
 Here's the important part. The model only ever learns from healthy units, never from faulty ones.
 
 240
-00:21:51,160 --> 00:21:56,127
+00:21:49,650 --> 00:21:54,617
 The One-Class SVM draws a boundary around those healthy dots.
 
 241
-00:21:56,127 --> 00:22:00,460
+00:21:54,617 --> 00:21:58,950
 A dot that lands far outside the boundary is unusual.
 
 242
-00:22:00,460 --> 00:22:03,960
+00:21:58,950 --> 00:22:02,450
 So how is that boundary actually made?
 
 243
-00:22:03,960 --> 00:22:08,493
+00:22:02,450 --> 00:22:06,983
 Think of every dot as spreading a little influence around itself.
 
 244
-00:22:08,493 --> 00:22:12,893
+00:22:06,983 --> 00:22:11,383
 A function called a kernel measures how alike any two dots are.
 
 245
-00:22:12,893 --> 00:22:19,160
+00:22:11,383 --> 00:22:17,650
 Dots close together score nearly one. Dots far apart score nearly zero.
 
 246
-00:22:19,160 --> 00:22:23,993
+00:22:17,650 --> 00:22:22,483
 The model adds up how alike a new dot is to a handful of key dots.
 
 247
-00:22:23,993 --> 00:22:27,793
+00:22:22,483 --> 00:22:26,283
 Those key dots have a name: support vectors.
 
 248
-00:22:27,793 --> 00:22:31,793
+00:22:26,283 --> 00:22:30,283
 Enough likeness, and the new dot counts as inside.
 
 249
-00:22:31,793 --> 00:22:36,193
+00:22:30,283 --> 00:22:34,683
 Our score is simply how far outside a dot falls.
 
 250
-00:22:36,193 --> 00:22:40,093
+00:22:34,683 --> 00:22:38,583
 Parameters are what gets learned from the healthy data.
 
 251
-00:22:40,093 --> 00:22:44,760
+00:22:38,583 --> 00:22:43,250
 Here, that's the support vectors, their weights, and an offset.
 
 252
-00:22:44,760 --> 00:22:48,560
+00:22:43,250 --> 00:22:47,050
 Hyperparameters are what we choose before training.
 
 253
-00:22:48,560 --> 00:22:53,827
+00:22:47,050 --> 00:22:52,317
 The first, nu, limits how many training dots may be left outside.
 
 254
-00:22:53,827 --> 00:22:57,793
+00:22:52,317 --> 00:22:56,283
 Turn nu up, and the boundary is drawn tighter.
 
 255
-00:22:57,793 --> 00:23:02,927
+00:22:56,283 --> 00:23:01,417
 The second, gamma, sets how far each dot's influence reaches.
 
 256
-00:23:02,927 --> 00:23:06,927
+00:23:01,417 --> 00:23:05,417
 A high gamma gives a wiggly boundary that can overfit.
 
 257
-00:23:06,927 --> 00:23:10,393
+00:23:05,417 --> 00:23:08,883
 A low gamma gives a smooth and roomy one.
 
 258
-00:23:10,393 --> 00:23:14,693
+00:23:08,883 --> 00:23:13,183
 We try three values of each, which makes nine settings.
 
 259
-00:23:14,693 --> 00:23:19,593
+00:23:13,183 --> 00:23:18,083
 And it does all this with twenty numbers at once, not just the two we drew.
 
 260
-00:23:19,593 --> 00:23:25,893
+00:23:18,083 --> 00:23:24,383
 And if a reading is unusual enough to cross the line, that simply means: go and check that unit.
 
 261
-00:23:25,893 --> 00:23:30,293
+00:23:24,383 --> 00:23:28,783
 Our third model sees the healthy data as soft clouds.
 
 262
-00:23:30,290 --> 00:23:34,957
+00:23:28,780 --> 00:23:33,447
 Picture a classroom where one person just isn't quite like the others.
 
 263
-00:23:34,957 --> 00:23:39,290
+00:23:33,447 --> 00:23:37,780
 This time, think about where everyone sits in the canteen.
 
 264
-00:23:39,290 --> 00:23:43,090
+00:23:37,780 --> 00:23:41,580
 Friends tend to gather in a few usual groups.
 
 265
-00:23:43,090 --> 00:23:46,757
+00:23:41,580 --> 00:23:45,247
 We take note of where each group normally is.
 
 266
-00:23:46,757 --> 00:23:50,990
+00:23:45,247 --> 00:23:49,480
 Someone sitting far from every group is the unusual one.
 
 267
-00:23:50,990 --> 00:23:54,857
+00:23:49,480 --> 00:23:53,347
 Our aircon readings get grouped in the same way.
 
 268
-00:23:54,857 --> 00:24:01,957
+00:23:53,347 --> 00:24:00,447
 Back to the aircon. It looks perfectly fine, but is it really behaving the way it normally does?
 
 269
-00:24:01,957 --> 00:24:08,623
+00:24:00,447 --> 00:24:07,113
 Let's picture it simply. Every ten seconds of readings becomes a single dot on a chart.
 
 270
-00:24:08,623 --> 00:24:16,090
+00:24:07,113 --> 00:24:14,580
 Here's the important part. The model only ever learns from healthy units, never from faulty ones.
 
 271
-00:24:16,090 --> 00:24:21,323
+00:24:14,580 --> 00:24:19,813
 A Gaussian Mixture describes those healthy dots as a few soft clouds.
 
 272
-00:24:21,323 --> 00:24:25,490
+00:24:19,813 --> 00:24:23,980
 A dot sitting where the clouds are very thin is unusual.
 
 273
-00:24:25,490 --> 00:24:28,957
+00:24:23,980 --> 00:24:27,447
 So how does it decide where the clouds go?
 
 274
-00:24:28,957 --> 00:24:33,723
+00:24:27,447 --> 00:24:32,213
 Each cloud is called a Gaussian, which is a bell shape seen from above.
 
 275
-00:24:33,723 --> 00:24:36,457
+00:24:32,213 --> 00:24:34,947
 We begin with rough guesses.
 
 276
-00:24:36,457 --> 00:24:40,690
+00:24:34,947 --> 00:24:39,180
 Step one: every dot is shared out among the clouds.
 
 277
-00:24:40,690 --> 00:24:45,323
+00:24:39,180 --> 00:24:43,813
 Step two: each cloud moves and reshapes to suit its share.
 
 278
-00:24:45,323 --> 00:24:49,290
+00:24:43,813 --> 00:24:47,780
 Then we repeat, until the fit stops getting better.
 
 279
-00:24:49,290 --> 00:24:54,623
+00:24:47,780 --> 00:24:53,113
 This back and forth is called expectation maximisation, or E M.
 
 280
-00:24:54,623 --> 00:24:58,623
+00:24:53,113 --> 00:24:57,113
 The score is how unlikely the clouds think a dot is.
 
 281
-00:24:58,623 --> 00:25:02,523
+00:24:57,113 --> 00:25:01,013
 Parameters are what gets learned from the healthy data.
 
 282
-00:25:02,523 --> 00:25:07,323
+00:25:01,013 --> 00:25:05,813
 That means each cloud's centre, its shape, and its share of the dots.
 
 283
-00:25:07,323 --> 00:25:11,123
+00:25:05,813 --> 00:25:09,613
 Hyperparameters are what we choose before training.
 
 284
-00:25:11,123 --> 00:25:15,757
+00:25:09,613 --> 00:25:14,247
 With too few clouds, different patterns get blurred together.
 
 285
-00:25:15,757 --> 00:25:19,623
+00:25:14,247 --> 00:25:18,113
 With too many, they start chasing single dots.
 
 286
-00:25:19,623 --> 00:25:23,757
+00:25:18,113 --> 00:25:22,247
 Diagonal clouds can stretch, but they can't tilt.
 
 287
-00:25:23,757 --> 00:25:28,623
+00:25:22,247 --> 00:25:27,113
 Full clouds can tilt, which lets them follow readings that move together.
 
 288
-00:25:28,623 --> 00:25:34,790
+00:25:27,113 --> 00:25:33,280
 The basic run picks between one and five clouds, using a score called B I C.
 
 289
-00:25:34,790 --> 00:25:39,057
+00:25:33,280 --> 00:25:37,547
 Tuning tries one to five clouds, in both shapes.
 
 290
-00:25:39,057 --> 00:25:43,957
+00:25:37,547 --> 00:25:42,447
 And it does all this with twenty numbers at once, not just the two we drew.
 
 291
-00:25:43,957 --> 00:25:50,257
+00:25:42,447 --> 00:25:48,747
 And if a reading is unusual enough to cross the line, that simply means: go and check that unit.
 
 292
-00:25:50,257 --> 00:25:55,190
+00:25:48,747 --> 00:25:53,680
 Our last model is a little neural network that learns by redrawing.
 
 293
-00:25:55,190 --> 00:25:59,690
+00:25:53,680 --> 00:25:58,180
 Could an artist redraw someone using only a few short notes?
 
 294
-00:25:59,690 --> 00:26:04,223
+00:25:58,180 --> 00:26:02,713
 Our artist has only ever practised on the usual classmates.
 
 295
-00:26:04,223 --> 00:26:08,423
+00:26:02,713 --> 00:26:06,913
 Each face gets squeezed down into a few quick notes.
 
 296
-00:26:08,423 --> 00:26:12,957
+00:26:06,913 --> 00:26:11,447
 Then the artist draws it again, using nothing but those notes.
 
 297
-00:26:12,957 --> 00:26:16,490
+00:26:11,447 --> 00:26:14,980
 The unusual face comes out looking wrong.
 
 298
-00:26:16,490 --> 00:26:20,357
+00:26:14,980 --> 00:26:18,847
 Our aircon readings get redrawn the same way.
 
 299
-00:26:20,357 --> 00:26:27,457
+00:26:18,847 --> 00:26:25,947
 Back to the aircon. It looks perfectly fine, but is it really behaving the way it normally does?
 
 300
-00:26:27,457 --> 00:26:32,957
+00:26:25,947 --> 00:26:31,447
 This time, keep in mind that every ten seconds of readings becomes twenty numbers.
 
 301
-00:26:32,957 --> 00:26:40,457
+00:26:31,447 --> 00:26:38,947
 Here's the important part. The model only ever learns from healthy units, never from faulty ones.
 
 302
-00:26:40,457 --> 00:26:45,623
+00:26:38,947 --> 00:26:44,113
 An Autoencoder squeezes those numbers down, then tries to rebuild them.
 
 303
-00:26:45,623 --> 00:26:50,223
+00:26:44,113 --> 00:26:48,713
 When the rebuild comes out badly, that reading is unusual.
 
 304
-00:26:50,223 --> 00:26:52,690
+00:26:48,713 --> 00:26:51,180
 So what's inside it?
 
 305
-00:26:52,690 --> 00:26:56,523
+00:26:51,180 --> 00:26:55,013
 It's a small neural network, built in layers.
 
 306
-00:26:56,523 --> 00:27:02,123
+00:26:55,013 --> 00:27:00,613
 Twenty numbers shrink to twelve, then six, then grow back to twelve and twenty.
 
 307
-00:27:02,123 --> 00:27:06,257
+00:27:00,613 --> 00:27:04,747
 Each unit adds up its inputs, giving every one a weight.
 
 308
-00:27:06,257 --> 00:27:10,423
+00:27:04,747 --> 00:27:08,913
 The narrow middle is too small to simply copy everything.
 
 309
-00:27:10,423 --> 00:27:14,490
+00:27:08,913 --> 00:27:12,980
 So it's forced to learn how healthy readings move together.
 
 310
-00:27:14,490 --> 00:27:18,790
+00:27:12,980 --> 00:27:17,280
 During training, it compares what came out with what went in.
 
 311
-00:27:18,790 --> 00:27:23,457
+00:27:17,280 --> 00:27:21,947
 Then every weight is nudged, a tiny bit, to shrink the error.
 
 312
-00:27:23,457 --> 00:27:27,723
+00:27:21,947 --> 00:27:26,213
 It goes through the whole training data two hundred times.
 
 313
-00:27:27,723 --> 00:27:31,690
+00:27:26,213 --> 00:27:30,180
 The score is the average squared error of the rebuild.
 
 314
-00:27:31,690 --> 00:27:35,823
+00:27:30,180 --> 00:27:34,313
 Parameters are the weights and biases the network learns.
 
 315
-00:27:35,823 --> 00:27:39,290
+00:27:34,313 --> 00:27:37,780
 Ours has six hundred and seventy four of them.
 
 316
-00:27:39,290 --> 00:27:43,357
+00:27:37,780 --> 00:27:41,847
 Hyperparameters are set by us, not learned.
 
 317
-00:27:43,357 --> 00:27:48,123
+00:27:41,847 --> 00:27:46,613
 For the middle layer, we try three, six, or ten numbers.
 
 318
-00:27:48,123 --> 00:27:52,490
+00:27:46,613 --> 00:27:50,980
 Make it too wide, and it might copy the odd readings too.
 
 319
-00:27:52,490 --> 00:27:56,690
+00:27:50,980 --> 00:27:55,180
 Another setting, weight decay, keeps the weights small.
 
 320
-00:27:56,690 --> 00:28:01,357
+00:27:55,180 --> 00:27:59,847
 For now, the two hundred passes and the step size stay fixed.
 
 321
-00:28:01,357 --> 00:28:05,690
+00:27:59,847 --> 00:28:04,180
 Three sizes and two decay values make six settings.
 
 322
-00:28:05,690 --> 00:28:11,990
+00:28:04,180 --> 00:28:10,480
 And if a reading is unusual enough to cross the line, that simply means: go and check that unit.
 
 323
-00:28:11,990 --> 00:28:18,190
+00:28:10,480 --> 00:28:16,680
 So four models, each with settings to choose. How do we pick them fairly?
 
 324
-00:28:18,190 --> 00:28:21,790
+00:28:16,680 --> 00:28:20,280
 So what is hyperparameter tuning, really?
 
 325
-00:28:21,790 --> 00:28:26,090
+00:28:20,280 --> 00:28:24,580
 Remember, parameters are what a model learns from the data.
 
 326
-00:28:26,090 --> 00:28:30,390
+00:28:24,580 --> 00:28:28,880
 Hyperparameters are what we decide before it starts learning.
 
 327
-00:28:30,390 --> 00:28:35,823
+00:28:28,880 --> 00:28:34,313
 It's like baking: you set the oven first, and only then does the cake go in.
 
 328
-00:28:35,823 --> 00:28:41,390
+00:28:34,313 --> 00:28:39,880
 Set them badly and it may overfit, so even new healthy units look strange.
 
 329
-00:28:41,390 --> 00:28:45,523
+00:28:39,880 --> 00:28:44,013
 Or it may underfit, and miss the healthy pattern altogether.
 
 330
-00:28:45,523 --> 00:28:50,223
+00:28:44,013 --> 00:28:48,713
 Grid search keeps it simple: try every combination on a list.
 
 331
-00:28:50,223 --> 00:28:54,357
+00:28:48,713 --> 00:28:52,847
 Isolation Forest has six combinations to try.
 
 332
-00:28:54,357 --> 00:28:57,557
+00:28:52,847 --> 00:28:56,047
 The One-Class SVM has nine.
 
 333
-00:28:57,557 --> 00:29:00,490
+00:28:56,047 --> 00:28:58,980
 The Gaussian Mixture has ten.
 
 334
-00:29:00,490 --> 00:29:03,490
+00:28:58,980 --> 00:29:01,980
 And the Autoencoder has six.
 
 335
-00:29:03,490 --> 00:29:08,990
+00:29:01,980 --> 00:29:07,480
 That's thirty one settings in all. So how do we judge each one?
 
 336
-00:29:08,990 --> 00:29:12,790
+00:29:07,480 --> 00:29:11,280
 We split the healthy units into five groups.
 
 337
-00:29:12,790 --> 00:29:16,723
+00:29:11,280 --> 00:29:15,213
 We train on four groups, and hold one back.
 
 338
-00:29:16,723 --> 00:29:20,623
+00:29:15,213 --> 00:29:19,113
 The alarm line is set using the training scores.
 
 339
-00:29:20,623 --> 00:29:26,523
+00:29:19,113 --> 00:29:25,013
 Then we count false alarms on both sides: the training units and the held-back ones.
 
 340
-00:29:26,523 --> 00:29:30,823
+00:29:25,013 --> 00:29:29,313
 The gap is the held-back alarm rate minus the training one.
 
 341
-00:29:30,823 --> 00:29:35,490
+00:29:29,313 --> 00:29:33,980
 We repeat this until every group has had its turn being held back.
 
 342
-00:29:35,490 --> 00:29:39,723
+00:29:33,980 --> 00:29:38,213
 We keep the settings whose gap is five points or less.
 
 343
-00:29:39,723 --> 00:29:44,257
+00:29:38,213 --> 00:29:42,747
 If none of them passes, we take whichever has the smallest gap.
 
 344
-00:29:44,257 --> 00:29:49,490
+00:29:42,747 --> 00:29:47,980
 Among those, the Autoencoder picks the one with the smallest rebuild error.
 
 345
-00:29:49,490 --> 00:29:53,957
+00:29:47,980 --> 00:29:52,447
 The Gaussian Mixture picks the best fit on the held-back units.
 
 346
-00:29:53,957 --> 00:29:58,223
+00:29:52,447 --> 00:29:56,713
 The other two pick false alarms closest to five percent.
 
 347
-00:29:58,223 --> 00:30:02,090
+00:29:56,713 --> 00:30:00,580
 When it's nearly a tie, the simpler setting wins.
 
 348
-00:30:02,090 --> 00:30:08,657
+00:30:00,580 --> 00:30:07,147
 We tune each model once. Retuning before every single fit was simply too slow.
 
 349
-00:30:08,657 --> 00:30:12,390
+00:30:07,147 --> 00:30:10,880
 And no fault data is ever used for tuning.
 
 350
-00:30:12,390 --> 00:30:19,357
+00:30:10,880 --> 00:30:17,847
 Now, how do we judge whether a model is any good? Start with catches and false alarms.
 
 351
-00:30:19,360 --> 00:30:22,560
+00:30:17,850 --> 00:30:21,050
 Think about a smoke alarm in a kitchen.
 
 352
-00:30:22,560 --> 00:30:26,660
+00:30:21,050 --> 00:30:25,150
 If there's a real fire and it rings, that's a catch.
 
 353
-00:30:26,660 --> 00:30:30,793
+00:30:25,150 --> 00:30:29,283
 If you burn the toast and it rings, that's a false alarm.
 
 354
-00:30:30,793 --> 00:30:36,393
+00:30:29,283 --> 00:30:34,883
 The true positive rate asks: of all the real fires, how many did it catch?
 
 355
-00:30:36,393 --> 00:30:42,060
+00:30:34,883 --> 00:30:40,550
 The false positive rate asks: of all the harmless moments, how often did it ring?
 
 356
-00:30:42,060 --> 00:30:47,193
+00:30:40,550 --> 00:30:45,683
 For us, the fire is a fault, and the burnt toast is a healthy aircon.
 
 357
-00:30:47,193 --> 00:30:52,760
+00:30:45,683 --> 00:30:51,250
 We want at least eighty percent caught, with false alarms at fifteen percent at most.
 
 358
-00:30:52,760 --> 00:30:58,593
+00:30:51,250 --> 00:30:57,083
 But those depend on where the alarm line sits. Is there a score that doesn't?
 
 359
-00:30:58,590 --> 00:31:02,257
+00:30:57,080 --> 00:31:00,747
 So what does A U C actually tell us?
 
 360
-00:31:02,257 --> 00:31:06,123
+00:31:00,747 --> 00:31:04,613
 Take one trial with a fault, and one without.
 
 361
-00:31:06,123 --> 00:31:09,757
+00:31:04,613 --> 00:31:08,247
 Did the model give the faulty one a higher score?
 
 362
-00:31:09,757 --> 00:31:13,157
+00:31:08,247 --> 00:31:11,647
 Now try that with every possible pair.
 
 363
-00:31:13,157 --> 00:31:17,690
+00:31:11,647 --> 00:31:16,180
 A U C is simply the share of pairs the model gets right.
 
 364
-00:31:17,690 --> 00:31:23,957
+00:31:16,180 --> 00:31:22,447
 We can also draw it. Imagine sliding the alarm line from high down to low.
 
 365
-00:31:23,957 --> 00:31:28,523
+00:31:22,447 --> 00:31:27,013
 Each time it passes a faulty dot, the curve takes a step up.
 
 366
-00:31:28,523 --> 00:31:33,190
+00:31:27,013 --> 00:31:31,680
 Each time it passes a healthy dot, it takes a step to the right.
 
 367
-00:31:33,190 --> 00:31:38,023
+00:31:31,680 --> 00:31:36,513
 The area under that curve, its integral, is the A U C.
 
 368
-00:31:38,023 --> 00:31:42,657
+00:31:36,513 --> 00:31:41,147
 Count the squares, and you get the same fifteen out of sixteen.
 
 369
-00:31:42,657 --> 00:31:48,223
+00:31:41,147 --> 00:31:46,713
 One means perfect. A half is no better than tossing a coin.
 
 370
-00:31:48,223 --> 00:31:53,323
+00:31:46,713 --> 00:31:51,813
 It judges how well the model ranks things, before any line is drawn.
 
 371
-00:31:53,323 --> 00:31:57,723
+00:31:51,813 --> 00:31:56,213
 Next, how we test on aircons the model has never met.
 
 372
-00:31:57,720 --> 00:32:02,087
+00:31:56,210 --> 00:32:00,577
 First things first: what is k-fold cross-validation?
 
 373
-00:32:02,087 --> 00:32:06,653
+00:32:00,577 --> 00:32:05,143
 You cut your data into k equal parts, called folds.
 
 374
-00:32:06,653 --> 00:32:10,753
+00:32:05,143 --> 00:32:09,243
 You train on all of them but one, and test on that one.
 
 375
-00:32:10,753 --> 00:32:15,153
+00:32:09,243 --> 00:32:13,643
 Then you repeat, until every fold has had a turn as the test.
 
 376
-00:32:15,153 --> 00:32:20,287
+00:32:13,643 --> 00:32:18,777
 In our study, k is twenty, and each fold is one whole aircon.
 
 377
-00:32:20,287 --> 00:32:25,220
+00:32:18,777 --> 00:32:23,710
 So we train on nineteen units, then score the one we left out.
 
 378
-00:32:25,220 --> 00:32:30,220
+00:32:23,710 --> 00:32:28,710
 After twenty turns, every unit has been scored as a complete stranger.
 
 379
-00:32:30,220 --> 00:32:34,987
+00:32:28,710 --> 00:32:33,477
 The alarm line sits at the ninety fifth percentile of those scores.
 
 380
-00:32:34,987 --> 00:32:39,587
+00:32:33,477 --> 00:32:38,077
 But there's a catch: every unit helped decide where that line went.
 
 381
-00:32:39,587 --> 00:32:44,753
+00:32:38,077 --> 00:32:43,243
 So to count false alarms honestly, we set one unit aside first.
 
 382
-00:32:44,753 --> 00:32:49,453
+00:32:43,243 --> 00:32:47,943
 We build the line from the other nineteen, in the very same way.
 
 383
-00:32:49,453 --> 00:32:54,020
+00:32:47,943 --> 00:32:52,510
 Then a model of those nineteen scores the unit we set aside.
 
 384
-00:32:54,020 --> 00:33:00,420
+00:32:52,510 --> 00:32:58,910
 We do this for all twenty. The share that gets flagged is the false positive rate.
 
 385
-00:33:00,420 --> 00:33:04,353
+00:32:58,910 --> 00:33:02,843
 Our pass rule allows fifteen percent at the most.
 
 386
-00:33:04,353 --> 00:33:08,853
+00:33:02,843 --> 00:33:07,343
 Last comes the gap, which helps us choose the model settings.
 
 387
-00:33:08,853 --> 00:33:13,587
+00:33:07,343 --> 00:33:12,077
 For that, the twenty units are split into five folds of four.
 
 388
-00:33:13,587 --> 00:33:17,820
+00:33:12,077 --> 00:33:16,310
 We train on sixteen units, and set the line from them.
 
 389
-00:33:17,820 --> 00:33:22,487
+00:33:16,310 --> 00:33:20,977
 Then we count false alarms on those sixteen, and on the other four.
 
 390
-00:33:22,487 --> 00:33:26,687
+00:33:20,977 --> 00:33:25,177
 The gap is the held-out alarm rate minus the training one.
 
 391
-00:33:26,687 --> 00:33:30,820
+00:33:25,177 --> 00:33:29,310
 A big gap means the model memorised its own units.
 
 392
-00:33:30,820 --> 00:33:35,453
+00:33:29,310 --> 00:33:33,943
 We allow up to five points, averaged over the five folds.
 
 393
-00:33:35,453 --> 00:33:40,087
+00:33:33,943 --> 00:33:38,577
 Now that we can score fairly, how do we know a change is real?
 
 394
-00:33:40,080 --> 00:33:45,313
+00:33:38,570 --> 00:33:43,803
 Are the changes in our scores shaped like a bell? Let's check.
 
 395
-00:33:45,313 --> 00:33:48,980
+00:33:43,803 --> 00:33:47,470
 The tool for that is called the Shapiro-Wilk test.
 
 396
-00:33:48,980 --> 00:33:53,413
+00:33:47,470 --> 00:33:51,903
 First, we line up the changes from smallest to largest.
 
 397
-00:33:53,413 --> 00:33:57,347
+00:33:51,903 --> 00:33:55,837
 Then we ask where a perfect bell would have put each one.
 
 398
-00:33:57,347 --> 00:34:01,813
+00:33:55,837 --> 00:34:00,303
 Plot one against the other, and a true bell gives a straight line.
 
 399
-00:34:01,813 --> 00:34:07,147
+00:34:00,303 --> 00:34:05,637
 A number called W measures the fit. Close to one is good.
 
 400
-00:34:07,147 --> 00:34:12,613
+00:34:05,637 --> 00:34:11,103
 If the data leans to one side, the line bends, and W drops.
 
 401
-00:34:12,613 --> 00:34:17,847
+00:34:11,103 --> 00:34:16,337
 A p-value below zero point zero five says it doesn't look like a bell.
 
 402
-00:34:17,847 --> 00:34:22,047
+00:34:16,337 --> 00:34:20,537
 A higher value, though, doesn't prove that it is one.
 
 403
-00:34:22,047 --> 00:34:26,213
+00:34:20,537 --> 00:34:24,703
 And with only a few values, it can easily miss a bend.
 
 404
-00:34:26,213 --> 00:34:31,780
+00:34:24,703 --> 00:34:30,270
 In our first hypothesis, we report this result, but still use Wilcoxon.
 
 405
-00:34:31,780 --> 00:34:36,847
+00:34:30,270 --> 00:34:35,337
 That way the test is chosen in advance, not picked after seeing the data.
 
 406
-00:34:36,847 --> 00:34:40,380
+00:34:35,337 --> 00:34:38,870
 So what is this Wilcoxon test, then?
 
 407
-00:34:40,380 --> 00:34:44,847
+00:34:38,870 --> 00:34:43,337
 Did the fault really change the readings, or was it just chance?
 
 408
-00:34:44,847 --> 00:34:49,813
+00:34:43,337 --> 00:34:48,303
 We compare each reading before with its partner after, pair by pair.
 
 409
-00:34:49,813 --> 00:34:53,547
+00:34:48,303 --> 00:34:52,037
 The usual tool for this is the paired t-test.
 
 410
-00:34:53,547 --> 00:34:57,480
+00:34:52,037 --> 00:34:55,970
 But it expects the changes to form a neat bell shape.
 
 411
-00:34:57,480 --> 00:35:02,213
+00:34:55,970 --> 00:35:00,703
 Our scores may lean to one side, with a few wild values.
 
 412
-00:35:02,213 --> 00:35:05,647
+00:35:00,703 --> 00:35:04,137
 So we don't assume any bell shape at all.
 
 413
-00:35:05,647 --> 00:35:11,313
+00:35:04,137 --> 00:35:09,803
 Wilcoxon is the non-parametric partner. It works with ranks.
 
 414
-00:35:11,313 --> 00:35:15,713
+00:35:09,803 --> 00:35:14,203
 And if the data was a bell after all, we lose very little.
 
 415
-00:35:15,713 --> 00:35:19,613
+00:35:14,203 --> 00:35:18,103
 We rank the changes from smallest to largest.
 
 416
-00:35:19,613 --> 00:35:24,080
+00:35:18,103 --> 00:35:22,570
 Then we add up the ranks that went up, and the ones that went down.
 
 417
-00:35:24,080 --> 00:35:28,813
+00:35:22,570 --> 00:35:27,303
 If nearly all of them went up, luck is an unlikely explanation.
 
 418
-00:35:28,813 --> 00:35:34,580
+00:35:27,303 --> 00:35:33,070
 That chance is the p-value. The smaller it is, the more convincing.
 
 419
-00:35:34,580 --> 00:35:39,313
+00:35:33,070 --> 00:35:37,803
 But run fifteen tests, and one might pass purely by luck.
 
 420
-00:35:39,313 --> 00:35:44,413
+00:35:37,803 --> 00:35:42,903
 The Holm correction sets a stricter bar, starting with the strongest result.
 
 421
-00:35:44,413 --> 00:35:48,013
+00:35:42,903 --> 00:35:46,503
 At the first one that fails, we stop.
 
 422
-00:35:48,013 --> 00:35:53,747
+00:35:46,503 --> 00:35:52,237
 We also want to know how sure we are about a number. Enter the bootstrap.
 
 423
-00:35:53,750 --> 00:35:57,250
+00:35:52,240 --> 00:35:55,740
 How sure can we be about one single number?
 
 424
-00:35:57,250 --> 00:36:00,917
+00:35:55,740 --> 00:35:59,407
 We can't repeat the whole study over and over.
 
 425
-00:36:00,917 --> 00:36:05,483
+00:35:59,407 --> 00:36:03,973
 So instead, we redraw from the data we already have.
 
 426
-00:36:05,483 --> 00:36:09,883
+00:36:03,973 --> 00:36:08,373
 It's like pulling names from a hat, and putting each one back.
 
 427
-00:36:09,883 --> 00:36:15,017
+00:36:08,373 --> 00:36:13,507
 Some names come out twice. Others never come out at all.
 
 428
-00:36:15,017 --> 00:36:19,117
+00:36:13,507 --> 00:36:17,607
 We work out the number again, two thousand times.
 
 429
-00:36:19,117 --> 00:36:23,683
+00:36:17,607 --> 00:36:22,173
 How spread out those answers are gives us the uncertainty range.
 
 430
-00:36:23,683 --> 00:36:27,150
+00:36:22,173 --> 00:36:25,640
 A narrow range means a steadier result.
 
 431
-00:36:27,150 --> 00:36:31,917
+00:36:25,640 --> 00:36:30,407
 Careful: ninety five percent isn't the chance for this one range.
 
 432
-00:36:31,917 --> 00:36:36,983
+00:36:30,407 --> 00:36:35,473
 The true value is fixed, so this range either holds it or it doesn't.
 
 433
-00:36:36,983 --> 00:36:42,483
+00:36:35,473 --> 00:36:40,973
 But imagine repeating the whole study many times, getting a new range each time.
 
 434
-00:36:42,483 --> 00:36:47,550
+00:36:40,973 --> 00:36:46,040
 About ninety five out of a hundred of those ranges would hold the true value.
 
 435
-00:36:47,550 --> 00:36:51,783
+00:36:46,040 --> 00:36:50,273
 Now we have every tool we need for the first hypothesis.
 
 436
-00:36:51,780 --> 00:36:56,980
+00:36:50,270 --> 00:36:55,470
 Our first question is simple: do the sensors actually react to a fault?
 
 437
-00:36:56,980 --> 00:37:02,947
+00:36:55,470 --> 00:37:01,437
 We try three faults: blocked return air, a slower fan, and blower imbalance.
 
 438
-00:37:02,947 --> 00:37:07,313
+00:37:01,437 --> 00:37:05,803
 For each, we record before, during, and after.
 
 439
-00:37:07,313 --> 00:37:12,047
+00:37:05,803 --> 00:37:10,537
 Then, for every group of sensors, we compare before against during.
 
 440
-00:37:12,047 --> 00:37:16,280
+00:37:10,537 --> 00:37:14,770
 The next question: does adding vibration really help?
 
 441
-00:37:16,280 --> 00:37:21,147
+00:37:14,770 --> 00:37:19,637
 We run it once with vibration and once without, and compare the two.
 
 442
-00:37:21,147 --> 00:37:25,813
+00:37:19,637 --> 00:37:24,303
 If the sensors react, the next question is which model to trust.
 
 443
-00:37:25,810 --> 00:37:29,377
+00:37:24,300 --> 00:37:27,867
 Twenty numbers is a lot to look at all at once.
 
 444
-00:37:29,377 --> 00:37:32,677
+00:37:27,867 --> 00:37:31,167
 And many of them rise and fall together.
 
 445
-00:37:32,677 --> 00:37:37,410
+00:37:31,167 --> 00:37:35,900
 P C A looks for the direction where the data spreads out the most.
 
 446
-00:37:37,410 --> 00:37:41,710
+00:37:35,900 --> 00:37:40,200
 Then it finds the next one, at a right angle to the first.
 
 447
-00:37:41,710 --> 00:37:45,510
+00:37:40,200 --> 00:37:44,000
 It's like choosing the best angle to cast a shadow.
 
 448
-00:37:45,510 --> 00:37:51,010
+00:37:44,000 --> 00:37:49,500
 Each of these new directions, or components, is a weighted mix of our numbers.
 
 449
-00:37:51,010 --> 00:37:55,577
+00:37:49,500 --> 00:37:54,067
 Those weights are called loadings, and the most spread comes first.
 
 450
-00:37:55,577 --> 00:37:59,110
+00:37:54,067 --> 00:37:57,600
 Square a loading, and you get its percentage.
 
 451
-00:37:59,110 --> 00:38:03,377
+00:37:57,600 --> 00:38:01,867
 Within one component, the percentages add up to a hundred.
 
 452
-00:38:03,377 --> 00:38:07,677
+00:38:01,867 --> 00:38:06,167
 But a big share doesn't prove that it's good at spotting faults.
 
 453
-00:38:07,677 --> 00:38:12,710
+00:38:06,167 --> 00:38:11,200
 We keep just enough components to cover ninety five percent of the spread.
 
 454
-00:38:12,710 --> 00:38:16,210
+00:38:11,200 --> 00:38:14,700
 Fewer numbers, and nearly the same picture.
 
 455
-00:38:16,210 --> 00:38:20,777
+00:38:14,700 --> 00:38:19,267
 Think of compressing a photo, which is really a grid of numbers.
 
 456
-00:38:20,777 --> 00:38:25,510
+00:38:19,267 --> 00:38:24,000
 It can be split into layers, with the most important ones first.
 
 457
-00:38:25,510 --> 00:38:30,010
+00:38:24,000 --> 00:38:28,500
 Add the layers back one by one, and the picture gets sharper.
 
 458
-00:38:30,010 --> 00:38:34,077
+00:38:28,500 --> 00:38:32,567
 Just a few layers already look a lot like the original.
 
 459
-00:38:34,077 --> 00:38:38,910
+00:38:32,567 --> 00:38:37,400
 The tiny details come last, and a small fault could be hiding there.
 
 460
-00:38:38,910 --> 00:38:43,477
+00:38:37,400 --> 00:38:41,967
 With that idea in hand, we can tackle the second hypothesis.
 
 461
-00:38:43,480 --> 00:38:47,947
+00:38:41,970 --> 00:38:46,437
 Our second question is: which model can we actually trust?
 
 462
-00:38:47,947 --> 00:38:51,480
+00:38:46,437 --> 00:38:49,970
 All four of them learn from healthy units only.
 
 463
-00:38:51,480 --> 00:38:56,547
+00:38:49,970 --> 00:38:55,037
 To pass, a model must catch at least eighty percent of the fault trials.
 
 464
-00:38:56,547 --> 00:39:01,847
+00:38:55,037 --> 00:39:00,337
 And it may raise false alarms on no more than fifteen percent of healthy ones.
 
 465
-00:39:01,847 --> 00:39:07,980
+00:39:00,337 --> 00:39:06,470
 Why ask for both? Picture a fever line set at thirty eight degrees.
 
 466
-00:39:07,980 --> 00:39:14,113
+00:39:06,470 --> 00:39:12,603
 Now say everyone warms up, from thirty six point five to about thirty seven point three.
 
 467
-00:39:14,113 --> 00:39:18,513
+00:39:12,603 --> 00:39:17,003
 The Wilcoxon test passes, because the rise is real.
 
 468
-00:39:18,513 --> 00:39:23,080
+00:39:17,003 --> 00:39:21,570
 Yet detection fails, because nobody ever crosses the line.
 
 469
-00:39:23,080 --> 00:39:27,647
+00:39:21,570 --> 00:39:26,137
 After that, we shrink the twenty numbers using P C A.
 
 470
-00:39:27,647 --> 00:39:32,980
+00:39:26,137 --> 00:39:31,470
 It passes if it loses less than zero point zero three in A U C.
 
 471
-00:39:32,980 --> 00:39:38,113
+00:39:31,470 --> 00:39:36,603
 The third question involves comfort, so first, what is P M V?
 
 472
-00:39:38,110 --> 00:39:42,177
+00:39:36,600 --> 00:39:40,667
 How warm does a room actually feel to the people in it?
 
 473
-00:39:42,177 --> 00:39:46,743
+00:39:40,667 --> 00:39:45,233
 P M V predicts the average vote a group of people would give.
 
 474
-00:39:46,743 --> 00:39:50,977
+00:39:45,233 --> 00:39:49,467
 Minus three means cold, and plus three means hot.
 
 475
-00:39:50,977 --> 00:39:54,510
+00:39:49,467 --> 00:39:53,000
 Zero is right in the middle: neutral.
 
 476
-00:39:54,510 --> 00:39:59,277
+00:39:53,000 --> 00:39:57,767
 It takes into account air temperature, humidity and air speed.
 
 477
-00:39:59,277 --> 00:40:03,710
+00:39:57,767 --> 00:40:02,200
 It also considers how active you are, and what you're wearing.
 
 478
-00:40:03,710 --> 00:40:08,710
+00:40:02,200 --> 00:40:07,200
 We keep those last two fixed: seated work, in light clothes.
 
 479
-00:40:08,710 --> 00:40:12,577
+00:40:07,200 --> 00:40:11,067
 So one number can stand for how the room feels.
 
 480
-00:40:12,577 --> 00:40:16,643
+00:40:11,067 --> 00:40:15,133
 Now let's put it to work, in the last two questions.
 
 481
-00:40:16,640 --> 00:40:19,440
+00:40:15,130 --> 00:40:17,930
 We have two questions left.
 
 482
-00:40:19,440 --> 00:40:23,807
+00:40:17,930 --> 00:40:22,297
 Can a single comfort number take the place of four room readings?
 
 483
-00:40:23,807 --> 00:40:27,873
+00:40:22,297 --> 00:40:26,363
 It only counts if the A U C clearly goes up.
 
 484
-00:40:27,873 --> 00:40:32,540
+00:40:26,363 --> 00:40:31,030
 And do false alarms climb on aircons the model has never seen?
 
 485
-00:40:32,540 --> 00:40:36,740
+00:40:31,030 --> 00:40:35,230
 A rise of five points or less is something we can accept.
 
 486
-00:40:36,740 --> 00:40:41,440
+00:40:35,230 --> 00:40:39,930
 Finally, we describe how the room's conditions affect the scores.
 
 487
-00:40:41,440 --> 00:40:47,207
+00:40:39,930 --> 00:40:45,697
 And that's the study: listen to healthy units, then notice when one starts to differ.
