@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:02,800
+We have two questions left.
+
+2
+00:00:02,800 --> 00:00:07,167
+Can a single comfort number take the place of four room readings?
+
+3
+00:00:07,167 --> 00:00:11,233
+It only counts if the A U C clearly goes up.
+
+4
+00:00:11,233 --> 00:00:15,900
+And do false alarms climb on aircons the model has never seen?
+
+5
+00:00:15,900 --> 00:00:20,100
+A rise of five points or less is something we can accept.
+
+6
+00:00:20,100 --> 00:00:24,800
+Finally, we describe how the room's conditions affect the scores.
+
+7
+00:00:24,800 --> 00:00:30,567
+And that's the study: listen to healthy units, then notice when one starts to differ.

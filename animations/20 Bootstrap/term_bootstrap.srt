@@ -1,0 +1,51 @@
+1
+00:00:00,000 --> 00:00:03,500
+How sure can we be about one single number?
+
+2
+00:00:03,500 --> 00:00:07,167
+We can't repeat the whole study over and over.
+
+3
+00:00:07,167 --> 00:00:11,733
+So instead, we redraw from the data we already have.
+
+4
+00:00:11,733 --> 00:00:16,133
+It's like pulling names from a hat, and putting each one back.
+
+5
+00:00:16,133 --> 00:00:21,267
+Some names come out twice. Others never come out at all.
+
+6
+00:00:21,267 --> 00:00:25,367
+We work out the number again, two thousand times.
+
+7
+00:00:25,367 --> 00:00:29,933
+How spread out those answers are gives us the uncertainty range.
+
+8
+00:00:29,933 --> 00:00:33,400
+A narrow range means a steadier result.
+
+9
+00:00:33,400 --> 00:00:38,167
+Careful: ninety five percent isn't the chance for this one range.
+
+10
+00:00:38,167 --> 00:00:43,233
+The true value is fixed, so this range either holds it or it doesn't.
+
+11
+00:00:43,233 --> 00:00:48,733
+But imagine repeating the whole study many times, getting a new range each time.
+
+12
+00:00:48,733 --> 00:00:53,800
+About ninety five out of a hundred of those ranges would hold the true value.
+
+13
+00:00:53,800 --> 00:00:58,033
+Now we have every tool we need for the first hypothesis.

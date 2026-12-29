@@ -3,3 +3,4 @@ media/
 __pycache__/
 intro3d/node_modules/
 intro3d/public/
+output/

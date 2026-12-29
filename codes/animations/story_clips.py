@@ -273,7 +273,7 @@ class CrossValidation(Clip):
                   run_time=0.8)
 
 
-FAULTS = ("blocked\nreturn air", "reduced\nfan speed", "loose\nfront panel")
+FAULTS = ("blocked\nreturn air", "reduced\nfan speed", "blower\nimbalance")
 SENSORS = ("room air", "temperatures", "current", "vibration", "airflow")
 
 

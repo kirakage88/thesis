@@ -1,0 +1,63 @@
+1
+00:00:00,000 --> 00:00:04,467
+Did the fault really change the readings, or was it just chance?
+
+2
+00:00:04,467 --> 00:00:09,433
+We compare each reading before with its partner after, pair by pair.
+
+3
+00:00:09,433 --> 00:00:13,167
+The usual tool for this is the paired t-test.
+
+4
+00:00:13,167 --> 00:00:17,100
+But it expects the changes to form a neat bell shape.
+
+5
+00:00:17,100 --> 00:00:21,833
+Our scores may lean to one side, with a few wild values.
+
+6
+00:00:21,833 --> 00:00:25,267
+So we don't assume any bell shape at all.
+
+7
+00:00:25,267 --> 00:00:30,933
+Wilcoxon is the non-parametric partner. It works with ranks.
+
+8
+00:00:30,933 --> 00:00:35,333
+And if the data was a bell after all, we lose very little.
+
+9
+00:00:35,333 --> 00:00:39,233
+We rank the changes from smallest to largest.
+
+10
+00:00:39,233 --> 00:00:43,700
+Then we add up the ranks that went up, and the ones that went down.
+
+11
+00:00:43,700 --> 00:00:48,433
+If nearly all of them went up, luck is an unlikely explanation.
+
+12
+00:00:48,433 --> 00:00:54,200
+That chance is the p-value. The smaller it is, the more convincing.
+
+13
+00:00:54,200 --> 00:00:58,933
+But run fifteen tests, and one might pass purely by luck.
+
+14
+00:00:58,933 --> 00:01:04,033
+The Holm correction sets a stricter bar, starting with the strongest result.
+
+15
+00:01:04,033 --> 00:01:07,633
+At the first one that fails, we stop.
+
+16
+00:01:07,633 --> 00:01:13,367
+We also want to know how sure we are about a number. Enter the bootstrap.

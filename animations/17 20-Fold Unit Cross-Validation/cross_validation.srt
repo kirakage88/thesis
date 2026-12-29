@@ -1,0 +1,87 @@
+1
+00:00:00,000 --> 00:00:04,367
+First things first: what is k-fold cross-validation?
+
+2
+00:00:04,367 --> 00:00:08,933
+You cut your data into k equal parts, called folds.
+
+3
+00:00:08,933 --> 00:00:13,033
+You train on all of them but one, and test on that one.
+
+4
+00:00:13,033 --> 00:00:17,433
+Then you repeat, until every fold has had a turn as the test.
+
+5
+00:00:17,433 --> 00:00:22,567
+In our study, k is twenty, and each fold is one whole aircon.
+
+6
+00:00:22,567 --> 00:00:27,500
+So we train on nineteen units, then score the one we left out.
+
+7
+00:00:27,500 --> 00:00:32,500
+After twenty turns, every unit has been scored as a complete stranger.
+
+8
+00:00:32,500 --> 00:00:37,267
+The alarm line sits at the ninety fifth percentile of those scores.
+
+9
+00:00:37,267 --> 00:00:41,867
+But there's a catch: every unit helped decide where that line went.
+
+10
+00:00:41,867 --> 00:00:47,033
+So to count false alarms honestly, we set one unit aside first.
+
+11
+00:00:47,033 --> 00:00:51,733
+We build the line from the other nineteen, in the very same way.
+
+12
+00:00:51,733 --> 00:00:56,300
+Then a model of those nineteen scores the unit we set aside.
+
+13
+00:00:56,300 --> 00:01:02,700
+We do this for all twenty. The share that gets flagged is the false positive rate.
+
+14
+00:01:02,700 --> 00:01:06,633
+Our pass rule allows fifteen percent at the most.
+
+15
+00:01:06,633 --> 00:01:11,133
+Last comes the gap, which helps us choose the model settings.
+
+16
+00:01:11,133 --> 00:01:15,867
+For that, the twenty units are split into five folds of four.
+
+17
+00:01:15,867 --> 00:01:20,100
+We train on sixteen units, and set the line from them.
+
+18
+00:01:20,100 --> 00:01:24,767
+Then we count false alarms on those sixteen, and on the other four.
+
+19
+00:01:24,767 --> 00:01:28,967
+The gap is the held-out alarm rate minus the training one.
+
+20
+00:01:28,967 --> 00:01:33,100
+A big gap means the model memorised its own units.
+
+21
+00:01:33,100 --> 00:01:37,733
+We allow up to five points, averaged over the five folds.
+
+22
+00:01:37,733 --> 00:01:42,367
+Now that we can score fairly, how do we know a change is real?

@@ -1,23 +1,27 @@
 1
-00:00:00,000 --> 00:00:05,000
-This is a split-type aircon, cooling a room.
+00:00:00,000 --> 00:00:08,000
+Meet a split-type aircon, quietly doing its job and cooling a room.
 
 2
-00:00:05,000 --> 00:00:10,000
-It seems fine. But problems can start quietly.
+00:00:08,000 --> 00:00:16,000
+Everything seems fine. The trouble is, problems often start without making any noise.
 
 3
-00:00:10,000 --> 00:00:15,000
-Slightly weaker cooling is easy to miss.
+00:00:16,000 --> 00:00:24,000
+If the cooling gets just a little weaker, would you even notice? Most people wouldn't.
 
 4
-00:00:15,000 --> 00:00:20,000
-So we place sensors on and around the unit.
+00:00:24,000 --> 00:00:32,000
+So we place a few small sensors on and around the unit, and let them watch for us.
 
 5
-00:00:20,000 --> 00:00:25,000
-A model learns what healthy looks like.
+00:00:32,000 --> 00:00:40,000
+A computer model studies those readings and learns what healthy looks like.
 
 6
-00:00:25,000 --> 00:00:30,000
-If something looks unusual, check the unit.
+00:00:40,000 --> 00:00:48,000
+Then, when something looks unusual, it tells us to go and check the unit.
+
+7
+00:00:48,000 --> 00:00:56,000
+First, let's clear up what we mean by AI and machine learning.

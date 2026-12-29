@@ -1,0 +1,51 @@
+1
+00:00:00,000 --> 00:00:05,700
+Our first fault is one that almost every aircon owner has met: blocked return air.
+
+2
+00:00:05,700 --> 00:00:11,767
+An indoor unit pulls warm room air in at the top, cools it, and blows it back out below.
+
+3
+00:00:11,767 --> 00:00:16,467
+On the way in, the air passes through a filter that catches dust.
+
+4
+00:00:16,467 --> 00:00:21,833
+Leave it long enough, and that dust builds up until the air can barely squeeze through.
+
+5
+00:00:21,833 --> 00:00:28,767
+To imitate this, we don't wait months for dust. We fix a thin sheet over part of the filter.
+
+6
+00:00:28,767 --> 00:00:34,300
+Safety first: the power goes off at the breaker before anyone opens the unit.
+
+7
+00:00:34,300 --> 00:00:39,767
+With the sheet in place, less air can get through the coil.
+
+8
+00:00:39,767 --> 00:00:43,867
+Our sensors keep an eye on airflow, temperatures, current and vibration the whole time.
+
+9
+00:00:43,867 --> 00:00:49,367
+Our paper notes that a lasting drop in airflow can point to a blocked return, a clogged filter or a failing fan.
+
+10
+00:00:49,367 --> 00:00:55,233
+We record it in three stages: before the sheet, with the sheet, and after taking it out.
+
+11
+00:00:55,233 --> 00:01:01,433
+Each stage gets twenty one-minute trials, on each of the three fault units.
+
+12
+00:01:01,433 --> 00:01:07,300
+Once the sheet comes out, we record the unit again without it.
+
+13
+00:01:07,300 --> 00:01:13,867
+Next up is our second fault: a fan that just isn't spinning fast enough.

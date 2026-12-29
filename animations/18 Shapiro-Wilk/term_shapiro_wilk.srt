@@ -1,0 +1,51 @@
+1
+00:00:00,000 --> 00:00:05,233
+Are the changes in our scores shaped like a bell? Let's check.
+
+2
+00:00:05,233 --> 00:00:08,900
+The tool for that is called the Shapiro-Wilk test.
+
+3
+00:00:08,900 --> 00:00:13,333
+First, we line up the changes from smallest to largest.
+
+4
+00:00:13,333 --> 00:00:17,267
+Then we ask where a perfect bell would have put each one.
+
+5
+00:00:17,267 --> 00:00:21,733
+Plot one against the other, and a true bell gives a straight line.
+
+6
+00:00:21,733 --> 00:00:27,067
+A number called W measures the fit. Close to one is good.
+
+7
+00:00:27,067 --> 00:00:32,533
+If the data leans to one side, the line bends, and W drops.
+
+8
+00:00:32,533 --> 00:00:37,767
+A p-value below zero point zero five says it doesn't look like a bell.
+
+9
+00:00:37,767 --> 00:00:41,967
+A higher value, though, doesn't prove that it is one.
+
+10
+00:00:41,967 --> 00:00:46,133
+And with only a few values, it can easily miss a bend.
+
+11
+00:00:46,133 --> 00:00:51,700
+In our first hypothesis, we report this result, but still use Wilcoxon.
+
+12
+00:00:51,700 --> 00:00:56,767
+That way the test is chosen in advance, not picked after seeing the data.
+
+13
+00:00:56,767 --> 00:01:00,300
+So what is this Wilcoxon test, then?

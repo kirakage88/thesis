@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:03,200
+Think about a smoke alarm in a kitchen.
+
+2
+00:00:03,200 --> 00:00:07,300
+If there's a real fire and it rings, that's a catch.
+
+3
+00:00:07,300 --> 00:00:11,433
+If you burn the toast and it rings, that's a false alarm.
+
+4
+00:00:11,433 --> 00:00:17,033
+The true positive rate asks: of all the real fires, how many did it catch?
+
+5
+00:00:17,033 --> 00:00:22,700
+The false positive rate asks: of all the harmless moments, how often did it ring?
+
+6
+00:00:22,700 --> 00:00:27,833
+For us, the fire is a fault, and the burnt toast is a healthy aircon.
+
+7
+00:00:27,833 --> 00:00:33,400
+We want at least eighty percent caught, with false alarms at fifteen percent at most.
+
+8
+00:00:33,400 --> 00:00:39,233
+But those depend on where the alarm line sits. Is there a score that doesn't?

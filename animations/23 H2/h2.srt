@@ -1,0 +1,43 @@
+1
+00:00:00,000 --> 00:00:04,467
+Our second question is: which model can we actually trust?
+
+2
+00:00:04,467 --> 00:00:08,000
+All four of them learn from healthy units only.
+
+3
+00:00:08,000 --> 00:00:13,067
+To pass, a model must catch at least eighty percent of the fault trials.
+
+4
+00:00:13,067 --> 00:00:18,367
+And it may raise false alarms on no more than fifteen percent of healthy ones.
+
+5
+00:00:18,367 --> 00:00:24,500
+Why ask for both? Picture a fever line set at thirty eight degrees.
+
+6
+00:00:24,500 --> 00:00:30,633
+Now say everyone warms up, from thirty six point five to about thirty seven point three.
+
+7
+00:00:30,633 --> 00:00:35,033
+The Wilcoxon test passes, because the rise is real.
+
+8
+00:00:35,033 --> 00:00:39,600
+Yet detection fails, because nobody ever crosses the line.
+
+9
+00:00:39,600 --> 00:00:44,167
+After that, we shrink the twenty numbers using P C A.
+
+10
+00:00:44,167 --> 00:00:49,500
+It passes if it loses less than zero point zero three in A U C.
+
+11
+00:00:49,500 --> 00:00:54,633
+The third question involves comfort, so first, what is P M V?

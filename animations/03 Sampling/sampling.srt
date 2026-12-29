@@ -1,71 +1,75 @@
 1
-00:00:00,000 --> 00:00:05,000
-How do we collect the data?
+00:00:00,000 --> 00:00:05,400
+So how do we actually collect our data? Let's walk through it.
 
 2
-00:00:05,000 --> 00:00:10,000
-One trial is 60 seconds of readings.
+00:00:05,400 --> 00:00:11,000
+The basic building block is a trial: sixty seconds of readings from one aircon.
 
 3
-00:00:10,000 --> 00:00:15,000
-It is cut into six windows of 10 seconds.
+00:00:11,000 --> 00:00:16,033
+We then slice each trial into six smaller windows of ten seconds.
 
 4
-00:00:15,000 --> 00:00:20,000
-Healthy units: 20 split-type aircons on campus.
+00:00:16,033 --> 00:00:20,933
+For the healthy side, we use twenty split-type aircons on campus.
 
 5
-00:00:20,000 --> 00:00:25,000
-One visit to a unit records 20 trials.
+00:00:20,933 --> 00:00:25,367
+Every time we visit one of them, we record twenty trials.
 
 6
-00:00:25,000 --> 00:00:30,000
-One round is one visit to each of the 20 units.
+00:00:25,367 --> 00:00:30,267
+Once we've visited all twenty units, that counts as one round.
 
 7
-00:00:30,000 --> 00:00:35,000
-The visit order is shuffled at random.
+00:00:30,267 --> 00:00:35,900
+The order of the visits is shuffled, so no unit always gets the same time slot.
 
 8
-00:00:35,000 --> 00:00:40,000
-We aim for 3 rounds, and at least 2.
+00:00:35,900 --> 00:00:40,100
+We're aiming for three rounds, and we need at least two.
 
 9
-00:00:40,000 --> 00:00:45,000
-Two rounds make 800 trials.
+00:00:40,100 --> 00:00:43,933
+Two rounds already give us eight hundred trials.
 
 10
-00:00:45,000 --> 00:00:50,000
-Injected units: 3 home aircons, kept separate.
+00:00:43,933 --> 00:00:49,167
+Separately, we have three home aircons where we deliberately create faults.
 
 11
-00:00:50,000 --> 00:00:55,000
-Three faults: blocked air, slow fan, loose panel.
+00:00:49,167 --> 00:00:55,267
+There are three faults: blocked return air, reduced fan speed, and blower imbalance.
 
 12
-00:00:55,000 --> 00:01:00,000
-Each is recorded before, during, and after.
+00:00:55,267 --> 00:01:01,100
+For each one, we record before the fault, during it, and after removing it.
 
 13
-00:01:00,000 --> 00:01:05,000
-That is 20 trials at each stage.
+00:01:01,100 --> 00:01:04,433
+That's twenty trials at every stage.
 
 14
-00:01:05,000 --> 00:01:10,000
-So 180 trials per unit, and 540 in all.
+00:01:04,433 --> 00:01:10,367
+Add it up, and that's a hundred and eighty trials per unit, or five hundred and forty in total.
 
 15
-00:01:10,000 --> 00:01:15,000
-The same setup each time: cooling at 20 degrees.
+00:01:10,367 --> 00:01:16,467
+To keep things fair, the setup never changes: cooling mode, set to twenty degrees.
 
 16
-00:01:15,000 --> 00:01:20,000
-Only healthy units teach the models.
+00:01:16,467 --> 00:01:20,367
+Only the healthy units are used to teach the models.
 
 17
-00:01:20,000 --> 00:01:25,000
-Injected units are used only to test them.
+00:01:20,367 --> 00:01:24,500
+The fault units are kept aside, purely to test them.
 
 18
-00:01:25,000 --> 00:01:30,000
-Trials from one visit are alike, not independent.
+00:01:24,500 --> 00:01:30,333
+One caution: trials from the same visit look alike, so they aren't truly independent.
+
+19
+00:01:30,333 --> 00:01:35,633
+Next, let's meet the faults one at a time, starting with a blocked return.

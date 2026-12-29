@@ -457,7 +457,7 @@ class Sampling(Scenes):
 
     def faults(self):
         self.rows = VGroup(*[card(t, RED, 3.4, 0.8, 26) for t in
-                             ("blocked return air", "reduced fan speed", "loose front panel")])
+                             ("blocked return air", "reduced fan speed", "blower imbalance")])
         self.rows.arrange(DOWN, buff=0.3).move_to([-4.2, -0.8, 0])
         self.show(*self.rows, run_time=1.8, lag=0.5)
 
@@ -691,9 +691,9 @@ class Tuning(Scenes):
         self.show(note("within one standard error of the best", -1.7, 28))
 
     def open_choice(self):
-        self.fresh("still to decide")
-        a = card("tune once,\nreuse everywhere\n(fast)", BLUE, 4.8, 2.2, 30).move_to([-3.0, 0.1, 0])
-        b = card("tune again\nin every test\n(slow, stricter)", GREEN, 4.8, 2.2, 30).move_to([3.0, 0.1, 0])
+        self.fresh("how often to tune")
+        a = card("tune once per model\n(what we do)", BLUE, 4.8, 2.2, 30).move_to([-3.0, 0.1, 0])
+        b = card("retune before every fit\n(dropped: too slow)", GREEN, 4.8, 2.2, 30).move_to([3.0, 0.1, 0])
         self.show(a, b, run_time=1.8, lag=0.5)
 
     def nofault(self):

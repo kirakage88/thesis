@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:03,567
+Twenty numbers is a lot to look at all at once.
+
+2
+00:00:03,567 --> 00:00:06,867
+And many of them rise and fall together.
+
+3
+00:00:06,867 --> 00:00:11,600
+P C A looks for the direction where the data spreads out the most.
+
+4
+00:00:11,600 --> 00:00:15,900
+Then it finds the next one, at a right angle to the first.
+
+5
+00:00:15,900 --> 00:00:19,700
+It's like choosing the best angle to cast a shadow.
+
+6
+00:00:19,700 --> 00:00:25,200
+Each of these new directions, or components, is a weighted mix of our numbers.
+
+7
+00:00:25,200 --> 00:00:29,767
+Those weights are called loadings, and the most spread comes first.
+
+8
+00:00:29,767 --> 00:00:33,300
+Square a loading, and you get its percentage.
+
+9
+00:00:33,300 --> 00:00:37,567
+Within one component, the percentages add up to a hundred.
+
+10
+00:00:37,567 --> 00:00:41,867
+But a big share doesn't prove that it's good at spotting faults.
+
+11
+00:00:41,867 --> 00:00:46,900
+We keep just enough components to cover ninety five percent of the spread.
+
+12
+00:00:46,900 --> 00:00:50,400
+Fewer numbers, and nearly the same picture.
+
+13
+00:00:50,400 --> 00:00:54,967
+Think of compressing a photo, which is really a grid of numbers.
+
+14
+00:00:54,967 --> 00:00:59,700
+It can be split into layers, with the most important ones first.
+
+15
+00:00:59,700 --> 00:01:04,200
+Add the layers back one by one, and the picture gets sharper.
+
+16
+00:01:04,200 --> 00:01:08,267
+Just a few layers already look a lot like the original.
+
+17
+00:01:08,267 --> 00:01:13,100
+The tiny details come last, and a small fault could be hiding there.
+
+18
+00:01:13,100 --> 00:01:17,667
+With that idea in hand, we can tackle the second hypothesis.

@@ -1,0 +1,51 @@
+1
+00:00:00,000 --> 00:00:05,133
+Our second fault is a tired fan, one that moves less air than it should.
+
+2
+00:00:05,133 --> 00:00:10,467
+Inside the indoor unit, a long blower pushes room air across the cold coil.
+
+3
+00:00:10,467 --> 00:00:15,633
+Turn that blower slower, and less air gets through.
+
+4
+00:00:15,633 --> 00:00:20,967
+We can't wear out someone's motor on purpose, so we imitate it with the remote.
+
+5
+00:00:20,967 --> 00:00:27,067
+We simply switch the fan from maximum down to the lowest speed, and photograph the display.
+
+6
+00:00:27,067 --> 00:00:31,700
+This one needs no tools, and nobody has to open the unit.
+
+7
+00:00:31,700 --> 00:00:36,733
+It's also the only time we record with the fan at anything other than maximum.
+
+8
+00:00:36,733 --> 00:00:43,100
+Slower fan, less air. You can feel that just by holding your hand near the louver.
+
+9
+00:00:43,100 --> 00:00:48,267
+Our sensors keep an eye on airflow, temperatures, current and vibration the whole time.
+
+10
+00:00:48,267 --> 00:00:54,133
+Our paper notes that a lasting drop in airflow can point to a blocked return, a clogged filter or a failing fan.
+
+11
+00:00:54,133 --> 00:00:57,933
+We record before the change, at low speed, and again after returning to maximum.
+
+12
+00:00:57,933 --> 00:01:04,833
+Just like before, that's twenty trials per stage, on all three fault units.
+
+13
+00:01:04,833 --> 00:01:11,567
+Next is the fault you can really feel: a blower that's out of balance.

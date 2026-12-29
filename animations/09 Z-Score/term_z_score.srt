@@ -1,0 +1,75 @@
+1
+00:00:00,000 --> 00:00:04,200
+Quick question: is a hundred and eighty centimetres tall?
+
+2
+00:00:04,200 --> 00:00:08,167
+Honestly, it depends on who's standing around you.
+
+3
+00:00:08,167 --> 00:00:12,233
+So first, we find the average height of the class.
+
+4
+00:00:12,233 --> 00:00:16,600
+Then we check how much people usually differ from that average.
+
+5
+00:00:16,600 --> 00:00:21,433
+A z-score simply counts how many of those steps you are from the average.
+
+6
+00:00:21,433 --> 00:00:27,133
+Zero means perfectly typical. Three means really unusual.
+
+7
+00:00:27,133 --> 00:00:31,867
+We do the same with each reading, comparing it against healthy units.
+
+8
+00:00:31,867 --> 00:00:35,433
+But why does machine learning care about this?
+
+9
+00:00:35,433 --> 00:00:39,600
+Our twenty numbers come in all sorts of units and sizes.
+
+10
+00:00:39,600 --> 00:00:44,633
+A change of two hertz looks bigger than a change of zero point eight amps.
+
+11
+00:00:44,633 --> 00:00:50,600
+But hertz usually wanders by four, while the current only wanders by zero point four.
+
+12
+00:00:50,600 --> 00:00:55,000
+So it's really just half a step, against two whole steps.
+
+13
+00:00:55,000 --> 00:01:00,000
+Without this scaling, big numbers can easily drown out the small ones.
+
+14
+00:01:00,000 --> 00:01:04,700
+That matters most for the One-Class SVM and the Autoencoder.
+
+15
+00:01:04,700 --> 00:01:10,133
+The Gaussian Mixture feels it a little, and Isolation Forest barely notices.
+
+16
+00:01:10,133 --> 00:01:14,833
+We work out the average and spread using healthy training data only.
+
+17
+00:01:14,833 --> 00:01:19,633
+Then we reuse those same two numbers on every reading that comes later.
+
+18
+00:01:19,633 --> 00:01:26,367
+Scaling just shifts and stretches. Unusual still only means: go and check.
+
+19
+00:01:26,367 --> 00:01:31,533
+With the numbers on equal footing, we can meet the first of our four models.

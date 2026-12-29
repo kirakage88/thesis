@@ -1,0 +1,107 @@
+1
+00:00:00,000 --> 00:00:03,600
+So what is hyperparameter tuning, really?
+
+2
+00:00:03,600 --> 00:00:07,900
+Remember, parameters are what a model learns from the data.
+
+3
+00:00:07,900 --> 00:00:12,200
+Hyperparameters are what we decide before it starts learning.
+
+4
+00:00:12,200 --> 00:00:17,633
+It's like baking: you set the oven first, and only then does the cake go in.
+
+5
+00:00:17,633 --> 00:00:23,200
+Set them badly and it may overfit, so even new healthy units look strange.
+
+6
+00:00:23,200 --> 00:00:27,333
+Or it may underfit, and miss the healthy pattern altogether.
+
+7
+00:00:27,333 --> 00:00:32,033
+Grid search keeps it simple: try every combination on a list.
+
+8
+00:00:32,033 --> 00:00:36,167
+Isolation Forest has six combinations to try.
+
+9
+00:00:36,167 --> 00:00:39,367
+The One-Class SVM has nine.
+
+10
+00:00:39,367 --> 00:00:42,300
+The Gaussian Mixture has ten.
+
+11
+00:00:42,300 --> 00:00:45,300
+And the Autoencoder has six.
+
+12
+00:00:45,300 --> 00:00:50,800
+That's thirty one settings in all. So how do we judge each one?
+
+13
+00:00:50,800 --> 00:00:54,600
+We split the healthy units into five groups.
+
+14
+00:00:54,600 --> 00:00:58,533
+We train on four groups, and hold one back.
+
+15
+00:00:58,533 --> 00:01:02,433
+The alarm line is set using the training scores.
+
+16
+00:01:02,433 --> 00:01:08,333
+Then we count false alarms on both sides: the training units and the held-back ones.
+
+17
+00:01:08,333 --> 00:01:12,633
+The gap is the held-back alarm rate minus the training one.
+
+18
+00:01:12,633 --> 00:01:17,300
+We repeat this until every group has had its turn being held back.
+
+19
+00:01:17,300 --> 00:01:21,533
+We keep the settings whose gap is five points or less.
+
+20
+00:01:21,533 --> 00:01:26,067
+If none of them passes, we take whichever has the smallest gap.
+
+21
+00:01:26,067 --> 00:01:31,300
+Among those, the Autoencoder picks the one with the smallest rebuild error.
+
+22
+00:01:31,300 --> 00:01:35,767
+The Gaussian Mixture picks the best fit on the held-back units.
+
+23
+00:01:35,767 --> 00:01:40,033
+The other two pick false alarms closest to five percent.
+
+24
+00:01:40,033 --> 00:01:43,900
+When it's nearly a tie, the simpler setting wins.
+
+25
+00:01:43,900 --> 00:01:50,467
+We tune each model once. Retuning before every single fit was simply too slow.
+
+26
+00:01:50,467 --> 00:01:54,200
+And no fault data is ever used for tuning.
+
+27
+00:01:54,200 --> 00:02:01,167
+Now, how do we judge whether a model is any good? Start with catches and false alarms.

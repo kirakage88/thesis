@@ -1,8 +1,9 @@
 [
-  "This is a split-type aircon, cooling a room.",
-  "It seems fine. But problems can start quietly.",
-  "Slightly weaker cooling is easy to miss.",
-  "So we place sensors on and around the unit.",
-  "A model learns what healthy looks like.",
-  "If something looks unusual, check the unit."
+  "Meet a split-type aircon, quietly doing its job and cooling a room.",
+  "Everything seems fine. The trouble is, problems often start without making any noise.",
+  "If the cooling gets just a little weaker, would you even notice? Most people wouldn't.",
+  "So we place a few small sensors on and around the unit, and let them watch for us.",
+  "A computer model studies those readings and learns what healthy looks like.",
+  "Then, when something looks unusual, it tells us to go and check the unit.",
+  "First, let's clear up what we mean by AI and machine learning."
 ]

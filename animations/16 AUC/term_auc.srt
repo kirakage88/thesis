@@ -1,0 +1,51 @@
+1
+00:00:00,000 --> 00:00:03,667
+So what does A U C actually tell us?
+
+2
+00:00:03,667 --> 00:00:07,533
+Take one trial with a fault, and one without.
+
+3
+00:00:07,533 --> 00:00:11,167
+Did the model give the faulty one a higher score?
+
+4
+00:00:11,167 --> 00:00:14,567
+Now try that with every possible pair.
+
+5
+00:00:14,567 --> 00:00:19,100
+A U C is simply the share of pairs the model gets right.
+
+6
+00:00:19,100 --> 00:00:25,367
+We can also draw it. Imagine sliding the alarm line from high down to low.
+
+7
+00:00:25,367 --> 00:00:29,933
+Each time it passes a faulty dot, the curve takes a step up.
+
+8
+00:00:29,933 --> 00:00:34,600
+Each time it passes a healthy dot, it takes a step to the right.
+
+9
+00:00:34,600 --> 00:00:39,433
+The area under that curve, its integral, is the A U C.
+
+10
+00:00:39,433 --> 00:00:44,067
+Count the squares, and you get the same fifteen out of sixteen.
+
+11
+00:00:44,067 --> 00:00:49,633
+One means perfect. A half is no better than tossing a coin.
+
+12
+00:00:49,633 --> 00:00:54,733
+It judges how well the model ranks things, before any line is drawn.
+
+13
+00:00:54,733 --> 00:00:59,133
+Next, how we test on aircons the model has never met.

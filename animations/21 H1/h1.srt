@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:05,200
+Our first question is simple: do the sensors actually react to a fault?
+
+2
+00:00:05,200 --> 00:00:11,167
+We try three faults: blocked return air, a slower fan, and blower imbalance.
+
+3
+00:00:11,167 --> 00:00:15,533
+For each, we record before, during, and after.
+
+4
+00:00:15,533 --> 00:00:20,267
+Then, for every group of sensors, we compare before against during.
+
+5
+00:00:20,267 --> 00:00:24,500
+The next question: does adding vibration really help?
+
+6
+00:00:24,500 --> 00:00:29,367
+We run it once with vibration and once without, and compare the two.
+
+7
+00:00:29,367 --> 00:00:34,033
+If the sensors react, the next question is which model to trust.

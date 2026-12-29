@@ -1,0 +1,123 @@
+1
+00:00:00,000 --> 00:00:04,667
+Picture a classroom where one person just isn't quite like the others.
+
+2
+00:00:04,667 --> 00:00:08,000
+Think of every classmate as one dot.
+
+3
+00:00:08,000 --> 00:00:12,433
+Now we start asking random yes-or-no questions about them.
+
+4
+00:00:12,433 --> 00:00:16,433
+With each answer, the group we're looking at gets smaller.
+
+5
+00:00:16,433 --> 00:00:20,733
+The unusual person usually ends up on their own first.
+
+6
+00:00:20,733 --> 00:00:24,933
+Our aircon readings get sorted in just the same way.
+
+7
+00:00:24,933 --> 00:00:32,033
+Back to the aircon. It looks perfectly fine, but is it really behaving the way it normally does?
+
+8
+00:00:32,033 --> 00:00:38,700
+Let's picture it simply. Every ten seconds of readings becomes a single dot on a chart.
+
+9
+00:00:38,700 --> 00:00:46,167
+Here's the important part. The model only ever learns from healthy units, never from faulty ones.
+
+10
+00:00:46,167 --> 00:00:51,633
+Isolation Forest keeps slicing the chart at random, splitting the dots apart.
+
+11
+00:00:51,633 --> 00:00:55,967
+A dot that ends up alone very quickly is an unusual one.
+
+12
+00:00:55,967 --> 00:00:59,267
+So what's really happening under the hood?
+
+13
+00:00:59,267 --> 00:01:03,267
+All that slicing is stored as a tree.
+
+14
+00:01:03,267 --> 00:01:07,467
+Every cut becomes one branch with a yes-or-no question.
+
+15
+00:01:07,467 --> 00:01:11,867
+Each tree only gets to see a random sample of the windows.
+
+16
+00:01:11,867 --> 00:01:17,067
+With two hundred and fifty six windows, a tree stops after eight levels.
+
+17
+00:01:17,067 --> 00:01:21,533
+A short path means that dot was easy to separate from the rest.
+
+18
+00:01:21,533 --> 00:01:27,933
+We don't trust just one tree. We ask many, and average their path lengths.
+
+19
+00:01:27,933 --> 00:01:32,333
+That average is turned into a score between zero and one.
+
+20
+00:01:32,333 --> 00:01:38,267
+Close to one is very unusual. Around a half is nothing special.
+
+21
+00:01:38,267 --> 00:01:42,500
+Now, parameters are the things a model builds from the data.
+
+22
+00:01:42,500 --> 00:01:46,900
+Here, that's which number each cut uses, and where it cuts.
+
+23
+00:01:46,900 --> 00:01:52,000
+Interestingly, these are picked at random rather than carefully optimised.
+
+24
+00:01:52,000 --> 00:01:57,867
+Hyperparameters are different. We choose those before training starts.
+
+25
+00:01:57,867 --> 00:02:01,967
+More trees give a steadier score, but take longer.
+
+26
+00:02:01,967 --> 00:02:06,767
+The sample size decides how many windows each tree gets to see.
+
+27
+00:02:06,767 --> 00:02:10,233
+We try three different sample sizes.
+
+28
+00:02:10,233 --> 00:02:15,433
+Combined with a hundred or two hundred trees, that gives six settings.
+
+29
+00:02:15,433 --> 00:02:20,333
+And it does all this with twenty numbers at once, not just the two we drew.
+
+30
+00:02:20,333 --> 00:02:26,633
+And if a reading is unusual enough to cross the line, that simply means: go and check that unit.
+
+31
+00:02:26,633 --> 00:02:31,667
+Next, a model that takes a completely different approach: drawing a boundary.

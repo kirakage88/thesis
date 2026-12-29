@@ -483,7 +483,7 @@ class AutoencoderDeep(Deep, AutoencoderData):
         self.play(FadeIn(self.net), run_time=1.6)
 
     def layers(self):
-        names = VGroup(*[words(str(n), 36, GREEN if n == 6 else GOLD).move_to([x, -2.75, 0])
+        names = VGroup(*[words(str(n), 36, GREEN if n == 6 else GOLD).move_to([x, -2.5, 0])
                          for x, n in zip((-2.6, -1.3, 0, 1.3, 2.6), (20, 12, 6, 12, 20))])
         self.show(*names, run_time=2.2, lag=0.5)
 

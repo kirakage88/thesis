@@ -1,0 +1,35 @@
+1
+00:00:00,000 --> 00:00:04,067
+How warm does a room actually feel to the people in it?
+
+2
+00:00:04,067 --> 00:00:08,633
+P M V predicts the average vote a group of people would give.
+
+3
+00:00:08,633 --> 00:00:12,867
+Minus three means cold, and plus three means hot.
+
+4
+00:00:12,867 --> 00:00:16,400
+Zero is right in the middle: neutral.
+
+5
+00:00:16,400 --> 00:00:21,167
+It takes into account air temperature, humidity and air speed.
+
+6
+00:00:21,167 --> 00:00:25,600
+It also considers how active you are, and what you're wearing.
+
+7
+00:00:25,600 --> 00:00:30,600
+We keep those last two fixed: seated work, in light clothes.
+
+8
+00:00:30,600 --> 00:00:34,467
+So one number can stand for how the room feels.
+
+9
+00:00:34,467 --> 00:00:38,533
+Now let's put it to work, in the last two questions.

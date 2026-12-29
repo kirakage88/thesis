@@ -1,0 +1,155 @@
+1
+00:00:00,000 --> 00:00:06,700
+Ever heard an aircon hum, then slowly start to rattle? Let's talk about why that happens.
+
+2
+00:00:06,700 --> 00:00:14,200
+We'll go through vibration, spectra, imbalance, the ISO guidelines, and what our thesis actually uses.
+
+3
+00:00:14,200 --> 00:00:21,267
+First, vibration. Every running machine shakes a little, and the way it shakes tells us something.
+
+4
+00:00:21,267 --> 00:00:29,300
+To catch it, we use a small accelerometer. It feels motion in three directions, a hundred times a second.
+
+5
+00:00:29,300 --> 00:00:36,267
+From every ten seconds, we keep three numbers: how strong it shakes, how sharp, and how fast.
+
+6
+00:00:36,267 --> 00:00:44,300
+To find how fast, we use the Fourier transform. It turns a wiggly signal into a chart of frequencies.
+
+7
+00:00:44,300 --> 00:00:51,900
+The tallest bar is the main rhythm. Our other clip, on vibration features, takes this apart properly.
+
+8
+00:00:51,900 --> 00:00:58,500
+Now, the blower. When its weight is spread evenly all around, it spins quietly.
+
+9
+00:00:58,500 --> 00:01:03,967
+But stick a little extra mass on one side, and suddenly it isn't balanced anymore.
+
+10
+00:01:03,967 --> 00:01:09,400
+To keep that mass going in a circle, the fan has to keep pulling it toward the centre.
+
+11
+00:01:09,400 --> 00:01:16,967
+That inward pull is the centripetal force. Without it, the mass would simply fly off in a straight line.
+
+12
+00:01:16,967 --> 00:01:24,067
+And the mass pulls back just as hard, outward. That is the part the bearings and the casing feel.
+
+13
+00:01:24,067 --> 00:01:29,633
+Because the mass keeps going around, the direction of that pull keeps going around with it.
+
+14
+00:01:29,633 --> 00:01:37,400
+So the unit gets one push per turn. At about fourteen hundred turns a minute, that's twenty three a second.
+
+15
+00:01:37,400 --> 00:01:44,200
+How big is that force? Mass, times radius, times the spin speed squared.
+
+16
+00:01:44,200 --> 00:01:52,033
+Let's use our numbers: two point two grams, at forty seven point six millimetres, at thirteen ninety rpm.
+
+17
+00:01:52,033 --> 00:01:59,800
+That gives about two point two newtons. Not huge, but it pushes twenty three times every second.
+
+18
+00:01:59,800 --> 00:02:06,267
+Here is a way to picture it. How heavy would a hanging weight be, to pull that hard?
+
+19
+00:02:06,267 --> 00:02:13,833
+Divide the force by gravity, and you get about two hundred twenty six grams. From a two gram piece!
+
+20
+00:02:13,833 --> 00:02:19,367
+That is around a hundred times its own weight, which is why ordinary tape couldn't hold it.
+
+21
+00:02:19,367 --> 00:02:26,833
+Balancing has its own kind of equivalent weight too. What counts is mass times distance from the shaft.
+
+22
+00:02:26,833 --> 00:02:33,367
+So two point two grams at the rim unbalances the fan as much as about four grams, closer in.
+
+23
+00:02:33,367 --> 00:02:39,200
+So how much imbalance is too much? This is where the standards come in.
+
+24
+00:02:39,200 --> 00:02:46,500
+They give every kind of rotor a balance grade, written as G. The smaller the number, the stricter.
+
+25
+00:02:46,500 --> 00:02:54,300
+Small residential fans get G sixteen. Applying it to our split type blower is our own assumption.
+
+26
+00:02:54,300 --> 00:03:00,667
+From the grade, the fan's mass and its speed, we can work out the imbalance that is still acceptable.
+
+27
+00:03:00,667 --> 00:03:08,100
+We assume the fan weighs half a kilogram. That gives fifty five gram millimetres for the whole fan.
+
+28
+00:03:08,100 --> 00:03:14,033
+A long blower is shared between two ends, so each end is allowed only half of that.
+
+29
+00:03:14,033 --> 00:03:21,533
+At the rim, that is barely half a gram. Our two point two grams is almost four times over.
+
+30
+00:03:21,533 --> 00:03:28,800
+To be clear, the standard only helps us size the test weight. We aren't grading anyone's aircon.
+
+31
+00:03:28,800 --> 00:03:36,300
+So, what does our thesis use? A vibration node on the indoor unit, with that three axis sensor.
+
+32
+00:03:36,300 --> 00:03:43,300
+Blower imbalance is one of our three injected faults. It took the place of a loose front panel.
+
+33
+00:03:43,300 --> 00:03:49,500
+The power goes off, a technician opens the unit, and the weight is fixed firmly near one end.
+
+34
+00:03:49,500 --> 00:03:55,100
+We record before adding the weight, while it is on, and again after taking it off.
+
+35
+00:03:55,100 --> 00:04:01,400
+Then we ask two things: does the vibration score notice the fault, and does it improve detection?
+
+36
+00:04:01,400 --> 00:04:08,033
+And here's a first test on one unit. Blue is normal, red is with the weight on.
+
+37
+00:04:08,033 --> 00:04:14,233
+A sharp peak shows up near twenty four hertz, and the overall shaking grows about six times.
+
+38
+00:04:14,233 --> 00:04:20,800
+So that's the whole story: a small heavy spot, one push per turn, and a sensor that can feel it.
+
+39
+00:04:20,800 --> 00:04:27,100
+Those are our three faults. Next, how raw readings turn into numbers.

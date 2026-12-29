@@ -1,0 +1,123 @@
+1
+00:00:00,000 --> 00:00:04,667
+Picture a classroom where one person just isn't quite like the others.
+
+2
+00:00:04,667 --> 00:00:09,067
+Now imagine where everyone is standing out in the school yard.
+
+3
+00:00:09,067 --> 00:00:13,000
+We stretch a rope around the area where most of them are.
+
+4
+00:00:13,000 --> 00:00:17,900
+The rope bends to fit the crowd, and leaves a few people outside.
+
+5
+00:00:17,900 --> 00:00:22,367
+Someone standing far outside the rope is the unusual one.
+
+6
+00:00:22,367 --> 00:00:26,267
+Our aircon readings get roped in just like this.
+
+7
+00:00:26,267 --> 00:00:33,367
+Back to the aircon. It looks perfectly fine, but is it really behaving the way it normally does?
+
+8
+00:00:33,367 --> 00:00:40,033
+Let's picture it simply. Every ten seconds of readings becomes a single dot on a chart.
+
+9
+00:00:40,033 --> 00:00:47,500
+Here's the important part. The model only ever learns from healthy units, never from faulty ones.
+
+10
+00:00:47,500 --> 00:00:52,467
+The One-Class SVM draws a boundary around those healthy dots.
+
+11
+00:00:52,467 --> 00:00:56,800
+A dot that lands far outside the boundary is unusual.
+
+12
+00:00:56,800 --> 00:01:00,300
+So how is that boundary actually made?
+
+13
+00:01:00,300 --> 00:01:04,833
+Think of every dot as spreading a little influence around itself.
+
+14
+00:01:04,833 --> 00:01:09,233
+A function called a kernel measures how alike any two dots are.
+
+15
+00:01:09,233 --> 00:01:15,500
+Dots close together score nearly one. Dots far apart score nearly zero.
+
+16
+00:01:15,500 --> 00:01:20,333
+The model adds up how alike a new dot is to a handful of key dots.
+
+17
+00:01:20,333 --> 00:01:24,133
+Those key dots have a name: support vectors.
+
+18
+00:01:24,133 --> 00:01:28,133
+Enough likeness, and the new dot counts as inside.
+
+19
+00:01:28,133 --> 00:01:32,533
+Our score is simply how far outside a dot falls.
+
+20
+00:01:32,533 --> 00:01:36,433
+Parameters are what gets learned from the healthy data.
+
+21
+00:01:36,433 --> 00:01:41,100
+Here, that's the support vectors, their weights, and an offset.
+
+22
+00:01:41,100 --> 00:01:44,900
+Hyperparameters are what we choose before training.
+
+23
+00:01:44,900 --> 00:01:50,167
+The first, nu, limits how many training dots may be left outside.
+
+24
+00:01:50,167 --> 00:01:54,133
+Turn nu up, and the boundary is drawn tighter.
+
+25
+00:01:54,133 --> 00:01:59,267
+The second, gamma, sets how far each dot's influence reaches.
+
+26
+00:01:59,267 --> 00:02:03,267
+A high gamma gives a wiggly boundary that can overfit.
+
+27
+00:02:03,267 --> 00:02:06,733
+A low gamma gives a smooth and roomy one.
+
+28
+00:02:06,733 --> 00:02:11,033
+We try three values of each, which makes nine settings.
+
+29
+00:02:11,033 --> 00:02:15,933
+And it does all this with twenty numbers at once, not just the two we drew.
+
+30
+00:02:15,933 --> 00:02:22,233
+And if a reading is unusual enough to cross the line, that simply means: go and check that unit.
+
+31
+00:02:22,233 --> 00:02:26,633
+Our third model sees the healthy data as soft clouds.

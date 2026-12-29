@@ -1,0 +1,123 @@
+1
+00:00:00,000 --> 00:00:04,667
+Picture a classroom where one person just isn't quite like the others.
+
+2
+00:00:04,667 --> 00:00:09,000
+This time, think about where everyone sits in the canteen.
+
+3
+00:00:09,000 --> 00:00:12,800
+Friends tend to gather in a few usual groups.
+
+4
+00:00:12,800 --> 00:00:16,467
+We take note of where each group normally is.
+
+5
+00:00:16,467 --> 00:00:20,700
+Someone sitting far from every group is the unusual one.
+
+6
+00:00:20,700 --> 00:00:24,567
+Our aircon readings get grouped in the same way.
+
+7
+00:00:24,567 --> 00:00:31,667
+Back to the aircon. It looks perfectly fine, but is it really behaving the way it normally does?
+
+8
+00:00:31,667 --> 00:00:38,333
+Let's picture it simply. Every ten seconds of readings becomes a single dot on a chart.
+
+9
+00:00:38,333 --> 00:00:45,800
+Here's the important part. The model only ever learns from healthy units, never from faulty ones.
+
+10
+00:00:45,800 --> 00:00:51,033
+A Gaussian Mixture describes those healthy dots as a few soft clouds.
+
+11
+00:00:51,033 --> 00:00:55,200
+A dot sitting where the clouds are very thin is unusual.
+
+12
+00:00:55,200 --> 00:00:58,667
+So how does it decide where the clouds go?
+
+13
+00:00:58,667 --> 00:01:03,433
+Each cloud is called a Gaussian, which is a bell shape seen from above.
+
+14
+00:01:03,433 --> 00:01:06,167
+We begin with rough guesses.
+
+15
+00:01:06,167 --> 00:01:10,400
+Step one: every dot is shared out among the clouds.
+
+16
+00:01:10,400 --> 00:01:15,033
+Step two: each cloud moves and reshapes to suit its share.
+
+17
+00:01:15,033 --> 00:01:19,000
+Then we repeat, until the fit stops getting better.
+
+18
+00:01:19,000 --> 00:01:24,333
+This back and forth is called expectation maximisation, or E M.
+
+19
+00:01:24,333 --> 00:01:28,333
+The score is how unlikely the clouds think a dot is.
+
+20
+00:01:28,333 --> 00:01:32,233
+Parameters are what gets learned from the healthy data.
+
+21
+00:01:32,233 --> 00:01:37,033
+That means each cloud's centre, its shape, and its share of the dots.
+
+22
+00:01:37,033 --> 00:01:40,833
+Hyperparameters are what we choose before training.
+
+23
+00:01:40,833 --> 00:01:45,467
+With too few clouds, different patterns get blurred together.
+
+24
+00:01:45,467 --> 00:01:49,333
+With too many, they start chasing single dots.
+
+25
+00:01:49,333 --> 00:01:53,467
+Diagonal clouds can stretch, but they can't tilt.
+
+26
+00:01:53,467 --> 00:01:58,333
+Full clouds can tilt, which lets them follow readings that move together.
+
+27
+00:01:58,333 --> 00:02:04,500
+The basic run picks between one and five clouds, using a score called B I C.
+
+28
+00:02:04,500 --> 00:02:08,767
+Tuning tries one to five clouds, in both shapes.
+
+29
+00:02:08,767 --> 00:02:13,667
+And it does all this with twenty numbers at once, not just the two we drew.
+
+30
+00:02:13,667 --> 00:02:19,967
+And if a reading is unusual enough to cross the line, that simply means: go and check that unit.
+
+31
+00:02:19,967 --> 00:02:24,900
+Our last model is a little neural network that learns by redrawing.

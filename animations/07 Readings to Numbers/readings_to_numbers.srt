@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:06,700
+Sensors give us a flood of raw readings. So how do we turn them into something useful?
+
+2
+00:00:06,700 --> 00:00:11,200
+We start with one trial, which is sixty seconds of recording.
+
+3
+00:00:11,200 --> 00:00:15,700
+Then we cut it into six windows, each ten seconds long.
+
+4
+00:00:15,700 --> 00:00:20,333
+For every window, we summarise what each group of sensors saw.
+
+5
+00:00:20,333 --> 00:00:24,833
+Altogether, that boils every window down to twenty numbers.
+
+6
+00:00:24,833 --> 00:00:31,300
+Each window gets its own score, and the trial takes the middle one, so one odd blip can't fool it.
+
+7
+00:00:31,300 --> 00:00:36,433
+Three of those twenty numbers come from vibration, so let's look at them next.

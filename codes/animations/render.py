@@ -41,6 +41,10 @@ SCENES = {
     "ai_and_ml": ("topic_clips", "AiAndMl"),
     "sampling": ("topic_clips", "Sampling"),
     "hyperparameter_tuning": ("topic_clips", "Tuning"),
+    "blocked_return": ("fault_clips", "BlockedReturn"),
+    "reduced_fan": ("fault_clips", "ReducedFan"),
+    "weight_imbalance": ("vibration_clip", "WeightImbalance"),
+    "vibration_features": ("vibration_clip", "VibrationFeatures"),
 }
 
 

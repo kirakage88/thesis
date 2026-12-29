@@ -1,0 +1,123 @@
+1
+00:00:00,000 --> 00:00:04,500
+Could an artist redraw someone using only a few short notes?
+
+2
+00:00:04,500 --> 00:00:09,033
+Our artist has only ever practised on the usual classmates.
+
+3
+00:00:09,033 --> 00:00:13,233
+Each face gets squeezed down into a few quick notes.
+
+4
+00:00:13,233 --> 00:00:17,767
+Then the artist draws it again, using nothing but those notes.
+
+5
+00:00:17,767 --> 00:00:21,300
+The unusual face comes out looking wrong.
+
+6
+00:00:21,300 --> 00:00:25,167
+Our aircon readings get redrawn the same way.
+
+7
+00:00:25,167 --> 00:00:32,267
+Back to the aircon. It looks perfectly fine, but is it really behaving the way it normally does?
+
+8
+00:00:32,267 --> 00:00:37,767
+This time, keep in mind that every ten seconds of readings becomes twenty numbers.
+
+9
+00:00:37,767 --> 00:00:45,267
+Here's the important part. The model only ever learns from healthy units, never from faulty ones.
+
+10
+00:00:45,267 --> 00:00:50,433
+An Autoencoder squeezes those numbers down, then tries to rebuild them.
+
+11
+00:00:50,433 --> 00:00:55,033
+When the rebuild comes out badly, that reading is unusual.
+
+12
+00:00:55,033 --> 00:00:57,500
+So what's inside it?
+
+13
+00:00:57,500 --> 00:01:01,333
+It's a small neural network, built in layers.
+
+14
+00:01:01,333 --> 00:01:06,933
+Twenty numbers shrink to twelve, then six, then grow back to twelve and twenty.
+
+15
+00:01:06,933 --> 00:01:11,067
+Each unit adds up its inputs, giving every one a weight.
+
+16
+00:01:11,067 --> 00:01:15,233
+The narrow middle is too small to simply copy everything.
+
+17
+00:01:15,233 --> 00:01:19,300
+So it's forced to learn how healthy readings move together.
+
+18
+00:01:19,300 --> 00:01:23,600
+During training, it compares what came out with what went in.
+
+19
+00:01:23,600 --> 00:01:28,267
+Then every weight is nudged, a tiny bit, to shrink the error.
+
+20
+00:01:28,267 --> 00:01:32,533
+It goes through the whole training data two hundred times.
+
+21
+00:01:32,533 --> 00:01:36,500
+The score is the average squared error of the rebuild.
+
+22
+00:01:36,500 --> 00:01:40,633
+Parameters are the weights and biases the network learns.
+
+23
+00:01:40,633 --> 00:01:44,100
+Ours has six hundred and seventy four of them.
+
+24
+00:01:44,100 --> 00:01:48,167
+Hyperparameters are set by us, not learned.
+
+25
+00:01:48,167 --> 00:01:52,933
+For the middle layer, we try three, six, or ten numbers.
+
+26
+00:01:52,933 --> 00:01:57,300
+Make it too wide, and it might copy the odd readings too.
+
+27
+00:01:57,300 --> 00:02:01,500
+Another setting, weight decay, keeps the weights small.
+
+28
+00:02:01,500 --> 00:02:06,167
+For now, the two hundred passes and the step size stay fixed.
+
+29
+00:02:06,167 --> 00:02:10,500
+Three sizes and two decay values make six settings.
+
+30
+00:02:10,500 --> 00:02:16,800
+And if a reading is unusual enough to cross the line, that simply means: go and check that unit.
+
+31
+00:02:16,800 --> 00:02:23,000
+So four models, each with settings to choose. How do we pick them fairly?

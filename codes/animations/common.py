@@ -1,5 +1,6 @@
-"""Shared look and timing of the clips: 5-second slots, burned-in subtitle, voice line, illustration label."""
+"""Shared look and timing of the clips: each line lasts as long as its voice, burned-in subtitle, illustration label."""
 import json
+import textwrap
 
 import av
 import numpy as np
@@ -47,13 +48,15 @@ def random_cuts(points, target, rng):
 
 class Clip(Scene):
     clip = ""
-    paced = False  # True: each line lasts as long as its voice plus a short pause, not a fixed slot
+    paced = True  # True: each line lasts as long as its voice plus a short pause, not a fixed slot
 
     def construct(self):
         self.subtitle = None
         self.add(words("Illustration, not real data", 20, MUTED).to_corner(UR, buff=0.3))
         starts = [0.0]
-        for number, step in enumerate(self.steps(), 1):
+        steps = list(self.steps())
+        steps += [lambda: None] * (len(CLIPS[self.clip]) - len(steps))  # extra lines hold the picture
+        for number, step in enumerate(steps, 1):
             self.start_line(number)
             step()
             if self.paced:
@@ -76,9 +79,10 @@ class Clip(Scene):
     def start_line(self, number):
         if self.subtitle:
             self.remove(self.subtitle)
-        text = words(CLIPS[self.clip][number - 1], 32)
-        band = BackgroundRectangle(text, color=BLACK, fill_opacity=0.75, buff=0.18)
-        self.subtitle = VGroup(band, text).move_to(DOWN * 3.45).set_z_index(10)
+        rows = textwrap.wrap(CLIPS[self.clip][number - 1], 62)
+        text = VGroup(*[words(r, 32 if len(rows) == 1 else 26) for r in rows]).arrange(DOWN, buff=0.1)
+        band = BackgroundRectangle(text, color=BLACK, fill_opacity=0.75, buff=0.14)
+        self.subtitle = VGroup(band, text).move_to(DOWN * (3.45 if len(rows) == 1 else 3.5)).set_z_index(10)
         self.add(self.subtitle)
         self.add_sound(str(audio_path(self.clip, number)))
 

@@ -1,5 +1,5 @@
-// 30 s intro: a room, a split-type aircon, one flat character and the sensor nodes.
-// One narration line every 5 s. Everything is driven by the frame number.
+// Intro: a room, a split-type aircon, one flat character and the sensor nodes.
+// One narration line every 8 s. Everything is driven by the frame number.
 import React, { useLayoutEffect, useMemo } from "react";
 import { AbsoluteFill, Audio, Easing, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -8,7 +8,7 @@ import * as art from "./art";
 import lines from "./lines.json";
 
 export const FPS = 30;
-const SLOT = 5 * FPS;
+const SLOT = 8 * FPS;
 export const FRAMES = SLOT * lines.length;
 
 const BLUE = "#5ab0ff";
